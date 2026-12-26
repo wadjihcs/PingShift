@@ -58,3 +58,6 @@
     misuse the relay port, but not read or change the game traffic, which WireGuard protects.
 27. **Second server comes after the first passes its test.** The user asked for it "after you finish", and the
     brief says no second VPS until there is a measured gain. Sending two copies already works with one server.
+28. **Desktop app built now, at the user's request,** ahead of the brief's "no GUI before M3". It is C# built with
+    the compiler in Windows, so there is nothing to install. It only reads League's logs.
+29. **The WireGuard tunnel is set to manual start,** so a restart can't leave League on a tunnel with no relay.

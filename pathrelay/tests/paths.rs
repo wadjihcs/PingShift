@@ -211,3 +211,21 @@ fn survives_dead_paths() {
     assert!(gap < 2.3);
     assert_eq!(summary(&run, 9.0, 12.0).2, 0.0);
 }
+
+#[test]
+fn reports_no_ping_once_the_server_is_gone() {
+    let stop = Arc::new(AtomicBool::new(false));
+    let (public, wg) = (any(), any());
+    let (server, wg_addr) = (public.local_addr().unwrap(), wg.local_addr().unwrap());
+    let running = {
+        let stop = stop.clone();
+        thread::spawn(move || server::run(public, wg_addr, TOKEN, stop).unwrap())
+    };
+    let client = Client::start(any(), Config { server, token: TOKEN, paths: 4, copies: 2 }).unwrap();
+    thread::sleep(Duration::from_secs(1));
+    assert!(client.all().iter().all(|s| s.rtt.is_some()));
+    stop.store(true, Ordering::Relaxed);
+    running.join().unwrap();
+    thread::sleep(Duration::from_millis(2800));
+    assert!(client.all().iter().all(|s| s.rtt.is_none()));
+}

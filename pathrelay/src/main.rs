@@ -1,8 +1,9 @@
 //! Command line for both ends.
 
-use pathrelay::client::{Client, Config};
+use pathrelay::client::{Client, Config, Status};
 use pathrelay::proto::parse_token;
 use pathrelay::server;
+use std::io::Write;
 use std::net::{SocketAddr, UdpSocket};
 use std::process::ExitCode;
 use std::sync::atomic::AtomicBool;
@@ -11,6 +12,7 @@ use std::time::Duration;
 
 const USAGE: &str = "usage:
   pathrelay client <server ip:port> <key file> [paths, default 16] [copies, default 2]
+  pathrelay client --lines <server ip:port> <key file>    (one status line a second, for the desktop app)
   pathrelay server <listen ip:port> <wireguard ip:port> <key file>
 
 The client listens on 127.0.0.1:51821. Point WireGuard's Endpoint there.";
@@ -19,7 +21,8 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let result = match args.as_slice() {
-        ["client", server, key, rest @ ..] if rest.len() <= 2 => client(server, key, rest),
+        ["client", "--lines", server, key] => client(server, key, &[], true),
+        ["client", server, key, rest @ ..] if rest.len() <= 2 => client(server, key, rest, false),
         ["server", listen, wireguard, key] => serve(listen, wireguard, key),
         _ => Err(USAGE.to_string()),
     };
@@ -46,7 +49,7 @@ fn number(rest: &[&str], i: usize, default: usize, max: usize) -> Result<usize, 
     text.parse().ok().filter(|n| (1..=max).contains(n)).ok_or(format!("{text} must be from 1 to {max}"))
 }
 
-fn client(server: &str, key: &str, rest: &[&str]) -> Result<(), String> {
+fn client(server: &str, key: &str, rest: &[&str], lines: bool) -> Result<(), String> {
     let config = Config {
         server: address(server)?,
         token: token(key)?,
@@ -55,6 +58,9 @@ fn client(server: &str, key: &str, rest: &[&str]) -> Result<(), String> {
     };
     let local = UdpSocket::bind("127.0.0.1:51821").map_err(|e| format!("cannot use 127.0.0.1:51821: {e}"))?;
     let client = Client::start(local, config).map_err(|e| e.to_string())?;
+    if lines {
+        report_lines(&client);
+    }
     println!("Running. Leave this window open while you play, and press Ctrl+C to stop.");
     loop {
         std::thread::sleep(Duration::from_secs(5));
@@ -68,6 +74,21 @@ fn client(server: &str, key: &str, rest: &[&str]) -> Result<(), String> {
         all.sort_by(f64::total_cmp);
         let all: Vec<String> = all.iter().map(|r| format!("{r:.0}")).collect();
         println!("in use: {} | all paths, ms: {}", active.join(", "), all.join(" "));
+    }
+}
+
+/// Prints one line a second: `status in_use=<ms>:<loss %>,... all=<ms>:<loss %>,...`, with `-` for no answer yet.
+fn report_lines(client: &Client) -> ! {
+    let show = |list: Vec<Status>| -> String {
+        let one = |s: &Status| format!("{}:{:.0}", s.rtt.map_or("-".into(), |r| format!("{r:.0}")), 100.0 * s.loss);
+        list.iter().map(one).collect::<Vec<_>>().join(",")
+    };
+    loop {
+        std::thread::sleep(Duration::from_secs(1));
+        // Keep carrying the game even if the app that reads these lines is gone.
+        let mut out = std::io::stdout();
+        let _ = writeln!(out, "status in_use={} all={}", show(client.active()), show(client.all()));
+        let _ = out.flush();
     }
 }
 

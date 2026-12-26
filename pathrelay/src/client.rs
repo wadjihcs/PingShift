@@ -45,7 +45,7 @@ struct State {
 pub struct Status {
     /// Local port of the path.
     pub port: u16,
-    /// Round trip in ms, if measured.
+    /// Round trip in ms. None if the path is dead or not measured yet.
     pub rtt: Option<f64>,
     /// Share of probes lost, from 0 to 1.
     pub loss: f64,
@@ -98,7 +98,8 @@ impl Drop for Client {
 fn status(p: &Path) -> Status {
     Status {
         port: p.socket.local_addr().map(|a| a.port()).unwrap_or(0),
-        rtt: p.stats.rtt(),
+        // A dead path keeps its last measurement, which must not be shown as if it still worked.
+        rtt: p.stats.score(Instant::now()).and_then(|_| p.stats.rtt()),
         loss: p.stats.loss(),
     }
 }
