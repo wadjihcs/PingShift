@@ -41,3 +41,6 @@
     datacenter city, but during the 20:15 lag Frankfurt took 260 ms and Madrid 28 ms.
 19. **Lighter logger** (one row every 2 s, until 22:30) replaces the two per-second loggers, in case they
     added to the freezes.
+20. **User chose the Madrid relay test.** Files are in `relay-test/`; the user rents the server and installs
+    WireGuard after the 21:30 run. League's own ping log replaces the brief's `crates/measure` UDP probe,
+    because the match server is not expected to answer probes. The relay carries only 162.249.72.0/24.
