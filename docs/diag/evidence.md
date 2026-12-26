@@ -27,5 +27,6 @@ RTT below is the median of each match's median, in ms.
 ## Still missing
 
 1. Night run of ping, pathping, tracert and bufferbloat (while streaming).
-2. Router pings taken during a bad match, on Wi-Fi (5 GHz). Slow router = local; clean router = the line
+2. Router pings taken during a bad match, on Wi-Fi (5 GHz). Slow router = local;
+   clean router = our own line or the ISP, which bufferbloat at night then separates.
 3. `household_streaming` for new matches.
