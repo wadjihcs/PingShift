@@ -21,7 +21,8 @@ RTT below is the median of each match's median, in ms.
   match, on Wi-Fi at 19:54, ran at 158. Only two wired matches exist, so this could be chance.
 - **BUFFERBLOAT not shown:** grade A at 18:35, but not tested at night or while streaming.
 - **Route at 18:29:** router 1 ms average, 0/200 lost. First ISP hop 0/200 lost, with 3 replies over
-  50 ms (one 3580 ms). Nothing past hop 7 answers, so tracert and pathping cannot see Riot's side.
+  50 ms (one 3580 ms). Hop 7 (195.22.205.13) left 9/200 unanswered at 38 ms average; the 16:12 match
+  the same day logged 0 % loss, so that may be the hop limiting ping replies. Nothing past hop 7 answers, so tracert and pathping cannot see Riot's side.
 
 ## Still missing
 
