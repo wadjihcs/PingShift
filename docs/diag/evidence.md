@@ -67,6 +67,23 @@ Same line and Wi-Fi, 36 samples from 20:15:41 to 20:16:51 (`raw/*_routelog.csv`)
 - Madrid and Paris stayed clean, so a cleaner way out exists. **Not measured:** Madrid or Paris to the match server.
 - The game moves between about 40 and 145 ms in steps, so its traffic probably changes route. Not proven.
 
+## Correction, 20:28: the path depends on the connection, not the city
+
+Ping alone was misleading. From 20:25:47 to 20:26:19 Madrid answered ping in 28 ms (median), but new TCP connections took
+28 to 366 ms (median 280). Paris: ping 33, TCP median 249 (`raw/2026-12-26T20-25_tcp-vs-ping.csv`).
+
+Tests with fixed source ports show why. Most ports stay fast or slow in every round, while ports to the same server differ:
+
+- TCP (`raw/2026-12-26T20-27_path-per-port.txt`): Paris port 40101 took 40-44 ms, port 40104 took 325-368.
+  Frankfurt also has fast ports, at 38-40 ms.
+- UDP to 9.9.9.9 (`raw/2026-12-26T20-28_udp-path-per-port.txt`): a few ports are fast and most are slow, on every round.
+
+This fits a network that spreads connections over several international links, some of them congested.
+
+- It explains why one match is fine and the next is bad on the same server. League's own path was not tested directly.
+- Paths also change over time: the game went from 47 to 147 ms and back at 20:25 within one match.
+- "Madrid and Paris are clean" (above) described one ping path each, not the cities.
+- A relay is not clean because of its city. It needs a port on a good path, and may need to change it during a match.
 ## Separate problem: short freezes
 
 League's frame times fit single freezes of about 0.5 s in 32 % of this match's 10 s windows by 20:14 (usually 1-5 %).

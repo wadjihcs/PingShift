@@ -1,0 +1,48 @@
+﻿mad-es-ping.vultr.com (208.76.222.30) at 20:27:00, ms per round
+  source port 40100:  265    -    -  259
+  source port 40101:  337  349  357  311
+  source port 40102:  260    -  267  257
+  source port 40103:   59   36   31   32
+  source port 40104:  292  310  326  328
+  source port 40105:  319  314  355  354
+  source port 40106:   35   54   81   74
+  source port 40107:   69   69   69   69
+  source port 40108:    -   62   70  108
+  source port 40109:   27   84  179  169
+  port medians, sorted: [34.0, 64.0, 69.0, 70, 126.5, 260, 262.0, 318.0, 336.5, 343.0]
+par-fr-ping.vultr.com (108.61.209.127) at 20:27:02, ms per round
+  source port 40100:    -   79    -   79
+  source port 40101:   41   44   41   40
+  source port 40102:  220  265  257  275
+  source port 40103:   67   67    -   69
+  source port 40104:  360  325  368  339
+  source port 40105:  253  350  279  348
+  source port 40106:  318  344  344  293
+  source port 40107:   66   65   65   65
+  source port 40108:  358  360  319  319
+  source port 40109:  357  313  336  337
+  port medians, sorted: [41.0, 65.0, 67, 79.0, 261.0, 313.5, 331.0, 336.5, 338.5, 349.5]
+fra-de-ping.vultr.com (108.61.210.117) at 20:26:58, ms per round
+  source port 40100:  291  360  359  338
+  source port 40101:   40    -    -   39
+  source port 40102:    -  344  318    -
+  source port 40103:    -   38   39   39
+  source port 40104:    -    -   73    -
+  source port 40105:   72   72   73   72
+  source port 40106:    -   39   38   40
+  source port 40107:  223  267  261  267
+  source port 40108:   40   93   74   74
+  source port 40109:  307    -    -  306
+  port medians, sorted: [39, 39, 39.5, 72.0, 73, 74.0, 264.0, 306.5, 331.0, 348.5]
+fsn1-speed.hetzner.com (78.46.170.2) at 20:26:56, ms per round
+  source port 40100:    -   80   79    -
+  source port 40101:   79   79   80   80
+  source port 40102:    -   55   55   51
+  source port 40103:   89  104  114  118
+  source port 40104:    -   46   56   46
+  source port 40105:    -   47    -   46
+  source port 40106:   49   47   52    -
+  source port 40107:    -   47   49   80
+  source port 40108:   49   49    -   46
+  source port 40109:  139    -  150  154
+  port medians, sorted: [46, 46.5, 49, 49, 49, 55, 79.5, 79.5, 109.0, 150]

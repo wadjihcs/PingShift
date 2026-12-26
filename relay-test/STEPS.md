@@ -3,15 +3,24 @@
 Do this after the 21:30 checks. It answers one question: is League's ping lower through the relay?
 Only traffic to Riot's match network (162.249.72.0/24) uses the relay. The router is not touched.
 
+## 0. Free trial first (you)
+
+1. Close Opera, so freezes and ping can be judged separately.
+2. Try a gaming VPN's free trial in the Practice Tool on a laggy evening. ExitLag's help page lists 3 days on PC
+   without a card. GearUP's asks for a payment method. Check the terms on screen before you sign up.
+3. If ping drops, there may be nothing to build. If it doesn't, try another of its routes before giving up.
+
+I found no official Riot statement about these apps and Vanguard. It is your account, so this is your decision.
+
 ## 1. Rent the server (you)
 
-**Wait until Claude names the city.** At 20:20 on 2026-12-26 Madrid rose from 28 to about 100 ms while Paris
-stayed at 31, so the route log that runs until 22:30 decides. Rent nothing if neither city stays steady.
+**Wait until Claude names the city.** Each connection gets its own fast or slow path, so the city alone does not
+make a relay clean.
 
 1. Create a Vultr account and deploy the cheapest regular Cloud Compute server: **the city Claude named**, **Ubuntu 24.04**, with IPv4.
    Check the hourly price on the order page. Skip paid extras such as backups.
 2. Send Claude the server's IP address. Never send the password.
-3. Claude pings that address first. If it isn't near 30 ms, destroy the server and stop here.
+3. Claude tests that address from several ports first. If no port is fast, destroy the server and stop here.
 
 **Stopping a server does not stop the charges. Only destroying it does.** The minimum charge is one hour.
 
@@ -37,7 +46,8 @@ I found no official Riot statement about WireGuard and Vanguard. It is your acco
 
 Use the Practice Tool, not a real match: switching the relay can disconnect the game for a moment.
 
-1. Claude starts `relay-test/log-relay.ps1 -Relay RELAY_IP`.
+1. Claude starts `relay-test/log-relay.ps1 -Relay RELAY_IP`. If the tunnel ping is slow, switch WireGuard off and on:
+   that should pick a new port, and so perhaps a new path.
 2. Play 3 minutes with WireGuard off, 3 minutes on, then repeat both. Do it in the evening, when it lags.
 3. Claude runs `python relay-test/compare.py <the log>`.
 

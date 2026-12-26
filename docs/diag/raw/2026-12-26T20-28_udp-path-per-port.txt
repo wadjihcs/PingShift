@@ -1,0 +1,28 @@
+﻿UDP to 9.9.9.9 at 20:28:34, ms per round
+  source port 40200:  203  267  385  233  228
+  source port 40201:  306  328  307  321  300
+  source port 40202:  232    -  213  272  277
+  source port 40203:  353  359  293  264  260
+  source port 40204:  336  353  257  276  262
+  source port 40205:   37   38   37   40    -
+  source port 40206:  331  333  315  324  304
+  source port 40207:  343  430  299  320  304
+  source port 40208:   64   65   64   65   64
+  source port 40209:  387  340  350  330  367
+  source port 40210:  317  286  357  352  343
+  source port 40211:  371  362  326  302  319
+  port medians, sorted: [37.5, 64, 233, 252.0, 276, 293, 307, 320, 324, 326, 343, 350]
+UDP to 1.1.1.1 at 20:28:43, ms per round
+  source port 40200:   18   19   18   18   18
+  source port 40201:   12   11   12   13   11
+  source port 40202:  242    -   20   19   26
+  source port 40203:   12   32   11   11    -
+  source port 40204:   12   37   11   11   12
+  source port 40205:  133  268  154  280   13
+  source port 40206:   13   36   12   12   12
+  source port 40207:  249  270   21   21   21
+  source port 40208:   13   12   11   12  213
+  source port 40209:   21   18   20   19    -
+  source port 40210:   12   13   12   11   12
+  source port 40211:   13  255  264   12  251
+  port medians, sorted: [11.5, 12, 12, 12, 12, 12, 18, 19.5, 21, 23.0, 154, 251]
