@@ -23,3 +23,7 @@
 10. **Extra file.** `match_stats.csv` holds whole-match figures, because readings at 5 and 15 minutes
     miss spikes between them.
 11. **Region.** EUW, read from the game's launch parameters. Location, ISP and budget are still blank.
+12. **No cable test.** The PC and router are in different rooms. Router pings during a match (32 and
+    1400 bytes, 300 each) replace it, starting with the 21:30 run on 2026-12-26.
+13. **Wi-Fi band.** 5 GHz, reported by the user; Windows blocks `netsh wlan` while Location services
+    are off, so channel and signal are unknown. Link speed is 288 Mbps, which matches a 20 MHz channel.
