@@ -63,3 +63,6 @@
 29. **The WireGuard tunnel is set to manual start,** so a restart can't leave League on a tunnel with no relay.
 30. **Server pick: Hetzner, Falkenstein, without waiting for 22:30.** From 20:37 to 20:50 the second-best of 16
     test paths never went above 63 ms, also while the game sat near 160 ms at 20:41. Hourly billing keeps the risk low.
+31. **The user wants a free server.** At 20:54, 85 % of new connections to AWS Paris took under 70 ms (Milan 87 %,
+    Oracle Marseille 72 %, Hetzner 42 %; `raw/2026-12-26T20-55_free-servers.txt`). AWS Paris on its free plan comes
+    first, then Oracle Marseille. These are AWS and Oracle service addresses, not a server of ours.

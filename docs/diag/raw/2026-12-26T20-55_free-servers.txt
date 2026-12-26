@@ -1,0 +1,15 @@
+﻿20:54:58 40 new connections each
+| place | fastest | median | under 70 ms | no answer |
+|---|---|---|---|---|
+| AWS Milan | 36 | 48 | 87 % | 0 |
+| AWS Paris | 40 | 50 | 85 % | 0 |
+| Oracle Marseille | 36 | 57 | 72 % | 1 |
+| Oracle Madrid | 33 | 55 | 60 % | 0 |
+| Oracle Zurich | 45 | 64 | 55 % | 0 |
+| Oracle Frankfurt | 51 | 70 | 52 % | 0 |
+| Oracle Amsterdam | 55 | 67 | 52 % | 0 |
+| AWS Frankfurt | 48 | 70 | 50 % | 0 |
+| AWS Spain | 46 | 73 | 47 % | 0 |
+| Hetzner Falkenstein | 50 | 79 | 42 % | 0 |
+| Oracle Paris | 248 | 326 | 0 % | 0 |
+| Oracle Milan | 233 | 299 | 0 % | 1 |
