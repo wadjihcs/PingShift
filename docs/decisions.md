@@ -1,0 +1,25 @@
+# Decisions
+
+## M-1 (2026-12-26)
+
+1. **Past matches used instead of eight new ones.** League already logs server address, RTT, jitter,
+   loss and adapter every 10 s in `GameLogs\*\*_netstats.csv`. All rows in `matches.csv` come from
+   those files, read-only. Nothing in the Riot folders was changed.
+2. **Log path.** The install is on `D:\Riot Games\League of Legends`, not `C:`.
+3. **Server address source.** The text `Game server address` does not occur in these logs, so the
+   address is taken from `network.peer_address` in the netstats file.
+4. **Ping source.** `ping_at_5min` and `ping_at_15min` are `network.rtt_average` at the sample nearest
+   300 s and 900 s of game time (within 15 s), not the on-screen figure.
+5. **Night window.** The brief left it blank; its example, 21:00-01:00 local, is used. A match counts as
+   night if any part of it overlaps the window. This matters for one match: 2026-12-22 started 20:52.
+   Day = started 06:00-18:00, evening = 18:00-21:00, late = after 01:00.
+6. **Reconnects.** Log folders sharing a GameID are one match.
+7. **Exclusions from `matches.csv`.** Two games that ended before 5 minutes, and one folder
+   (2026-12-02) with no netstats file. The two short games are still in `match_stats.csv`.
+8. **Unknown columns.** `household_streaming` and `match_outcome` are not recorded in the logs and are
+   written `unknown`, not guessed.
+9. **Queue type.** Client logs from 2026-12-21 on show only queue 2400 (ARAM: Mayhem). Older client
+   logs are gone, so the queue of earlier matches is not confirmed.
+10. **Extra file.** `match_stats.csv` holds whole-match figures, because readings at 5 and 15 minutes
+    miss spikes between them.
+11. **Region.** EUW, read from the game's launch parameters. Location, ISP and budget are still blank.
