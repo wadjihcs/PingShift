@@ -37,3 +37,7 @@
 16. **League deletes its oldest logs.** The 12-04 07:00 file vanished when a new match started, so copies
     are kept in `docs/diag/raw/netstats` without the player id. `matches.csv` keeps that row.
 17. **Verdict set to NETWORK-EDGE** from the 20:10 lag, pending the 21:30 run. M0 not started: the brief says stop.
+18. **If M0 is approved, test Madrid or Paris, not Frankfurt.** The brief asks for a VPS in the game's
+    datacenter city, but during the 20:15 lag Frankfurt took 260 ms and Madrid 28 ms.
+19. **Lighter logger** (one row every 2 s, until 22:30) replaces the two per-second loggers, in case they
+    added to the freezes.

@@ -45,6 +45,34 @@ Medians per 10 s from League's log, `raw/*_matchlog.csv` and `raw/*_lag-per-hop.
   So they show congestion on that route, but do not prove the game's packets were in it.
 - **Same level as earlier bad matches:** 12-04 (160) and 12-12 (158).
 - **Limits:** one lag of about 50 s, before the 21:00 night window. A relay helps only if its own route avoids the congestion.
+## Second lag, from 20:15:05, and where the congestion is
+
+Game 139-148 ms from 20:15:05 to 20:16:25, 122-123 at 20:16:45 (last row read). Router 1-2 ms, first ISP hop 3-6 ms.
+Same line and Wi-Fi, 36 samples from 20:15:41 to 20:16:51 (`raw/*_routelog.csv`):
+
+| destination | median ms | unanswered of 36 |
+|---|---|---|
+| ISP hop 5 (172.29.23.10) | 7 | 0 |
+| 8.8.8.8 / 1.1.1.1 | 17 / 22 | 4 / 1 |
+| **Vultr Madrid** | **28** | 1 |
+| **Vultr Paris** | **31** | 2 |
+| OVH | 105 | 9 |
+| Hetzner Falkenstein | 150 | 12 |
+| Vultr Frankfurt | 260 | 22 |
+| Sparkle hops 6 / 7 (toward the match server) | 275 / 243 | 19 / 24 |
+
+- The delay appears between the ISP's inside network and several foreign carriers, not only Sparkle
+  (`raw/2026-12-26T20-13_routes.txt`: 193.251.154.82, 80.84.23.86 and 130.117.49.189 were slow too).
+  Congested international links at the ISP fit this; the ISP's own load data would be needed to prove it.
+- Madrid and Paris stayed clean, so a cleaner way out exists. **Not measured:** Madrid or Paris to the match server.
+- The game moves between about 40 and 145 ms in steps, so its traffic probably changes route. Not proven.
+
+## Separate problem: short freezes
+
+League's frame times fit single freezes of about 0.5 s in 32 % of this match's 10 s windows by 20:14 (usually 1-5 %).
+At 20:13:38, when the user reported lag, ping was 40 ms, so that one fits a freeze. Free RAM was 1.6 of 15.7 GB,
+with Opera using 6.4 GB. The cause is unknown: switching windows to chat, low RAM, or this diagnosis's own loggers.
+The two per-second loggers were stopped about 20:15 and replaced with one lighter logger.
 ## Still missing
 
 1. Night run of ping, pathping, tracert and bufferbloat (while streaming).

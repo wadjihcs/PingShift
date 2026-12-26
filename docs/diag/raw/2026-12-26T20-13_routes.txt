@@ -1,0 +1,178 @@
+﻿##### match server (162.249.72.5)
+  1     1 ms     1 ms     2 ms  192.168.1.1 
+  2     2 ms     2 ms     2 ms  10.104.25.101 
+  3     3 ms     2 ms     3 ms  10.104.25.5 
+  4     *        *        *     Request timed out.
+  5     6 ms     6 ms     6 ms  172.29.23.10 
+  6    99 ms    96 ms    97 ms  195.22.198.20 
+  7     *      283 ms     *     195.22.205.13 
+  8     *        *        *     Request timed out.
+  9     *        *        *     Request timed out.
+ 10     *        *        *     Request timed out.
+ 11     *        *        *     Request timed out.
+ 12     *        *        *     Request timed out.
+ 13     *        *        *     Request timed out.
+ 14     *        *        *     Request timed out.
+Packets: Sent = 20, Received = 0, Lost = 20 (100% loss),
+##### Riot EUW test address (104.160.141.3)
+  1     2 ms     1 ms     1 ms  192.168.1.1 
+  2     3 ms     3 ms     3 ms  10.104.25.101 
+  3     2 ms     2 ms     2 ms  10.104.25.5 
+  4     *        *        *     Request timed out.
+  5     6 ms     6 ms     6 ms  172.29.23.74 
+  6    99 ms   104 ms   113 ms  195.22.198.20 
+  7   112 ms   112 ms     *     195.22.205.39 
+  8   105 ms   106 ms   105 ms  195.22.205.39 
+  9     *        *        *     Request timed out.
+ 10     *        *        *     Request timed out.
+ 11     *        *        *     Request timed out.
+ 12     *        *        *     Request timed out.
+ 13     *        *        *     Request timed out.
+ 14     *        *        *     Request timed out.
+Packets: Sent = 20, Received = 0, Lost = 20 (100% loss),
+##### Riot EUNE test address (104.160.142.3)
+  1     1 ms     1 ms     1 ms  192.168.1.1 
+  2     4 ms     5 ms     6 ms  10.104.25.101 
+  3    34 ms     3 ms     3 ms  10.104.25.5 
+  4     *        *        *     Request timed out.
+  5     9 ms     8 ms     9 ms  172.29.23.62 
+  6   256 ms     *      237 ms  193.251.154.82 
+  7     *        *        *     Request timed out.
+  8     *        *        *     Request timed out.
+  9     *        *        *     Request timed out.
+ 10     *        *        *     Request timed out.
+ 11     *        *        *     Request timed out.
+ 12     *        *        *     Request timed out.
+ 13     *        *        *     Request timed out.
+ 14     *        *        *     Request timed out.
+Packets: Sent = 20, Received = 0, Lost = 20 (100% loss),
+##### Cloudflare (1.1.1.1)
+  1     1 ms     1 ms     1 ms  192.168.1.1 
+  2     9 ms     6 ms     6 ms  10.104.25.101 
+  3     3 ms     2 ms     2 ms  10.104.25.17 
+  4     6 ms     7 ms     7 ms  172.29.23.101 
+  5    11 ms    10 ms    10 ms  172.29.32.2 
+  6     8 ms     7 ms     7 ms  172.17.123.0 
+  7    21 ms    21 ms    20 ms  172.17.116.80 
+  8    39 ms    37 ms    46 ms  41.110.36.3 
+  9    14 ms    16 ms    16 ms  1.1.1.1 
+Packets: Sent = 20, Received = 19, Lost = 1 (5% loss),
+Minimum = 11ms, Maximum = 58ms, Average = 19ms
+##### Google (8.8.8.8)
+  1     2 ms     2 ms     1 ms  192.168.1.1 
+  2     3 ms     2 ms     2 ms  10.104.25.101 
+  3     2 ms     3 ms     2 ms  10.104.25.17 
+  4     5 ms     5 ms     7 ms  10.23.123.23 
+  5     5 ms     5 ms     5 ms  172.29.23.62 
+  6     *       15 ms    16 ms  72.14.195.218 
+  7    16 ms    16 ms    15 ms  192.178.105.29 
+  8    20 ms    20 ms    20 ms  142.251.78.79 
+  9    14 ms    16 ms    16 ms  8.8.8.8 
+Packets: Sent = 20, Received = 19, Lost = 1 (5% loss),
+Minimum = 14ms, Maximum = 61ms, Average = 18ms
+##### Quad9 (9.9.9.9)
+  1     1 ms     1 ms     1 ms  192.168.1.1 
+  2     6 ms     2 ms     2 ms  10.104.25.101 
+  3     2 ms     2 ms     2 ms  10.104.25.5 
+  4     5 ms     5 ms     5 ms  172.29.32.1 
+  5     7 ms     6 ms     6 ms  172.29.23.38 
+  6    95 ms    96 ms    94 ms  195.22.198.20 
+  7   119 ms     *      157 ms  195.22.196.7 
+  8   150 ms   134 ms   130 ms  195.22.196.7 
+  9   148 ms     *      121 ms  80.81.194.42 
+ 10   284 ms     *      295 ms  74.63.24.198 
+ 11   275 ms     *      280 ms  9.9.9.9 
+Packets: Sent = 20, Received = 19, Lost = 1 (5% loss),
+Minimum = 235ms, Maximum = 384ms, Average = 302ms
+##### OpenDNS (208.67.222.222)
+  1     1 ms     1 ms     2 ms  192.168.1.1 
+  2     7 ms     9 ms    13 ms  10.104.25.101 
+  3     3 ms     2 ms     2 ms  10.104.25.5 
+  4     *        *        *     Request timed out.
+  5    16 ms     6 ms     6 ms  172.29.23.10 
+  6     *        *      107 ms  80.84.23.86 
+  7     *        *        *     Request timed out.
+  8   189 ms   135 ms   147 ms  208.67.222.222 
+Packets: Sent = 20, Received = 19, Lost = 1 (5% loss),
+Minimum = 91ms, Maximum = 175ms, Average = 123ms
+##### OVH (proof.ovh.net)
+  1     1 ms     *        3 ms  192.168.1.1 
+  2     2 ms     3 ms     2 ms  10.104.25.101 
+  3     3 ms    21 ms     2 ms  10.104.25.5 
+  4     5 ms     5 ms     5 ms  172.29.32.1 
+  5    17 ms    14 ms    15 ms  172.29.32.2 
+  6   287 ms     *      270 ms  193.251.154.82 
+  7     *        *        *     Request timed out.
+  8   259 ms     *      262 ms  54.36.50.190 
+  9   286 ms     *      302 ms  57.128.121.185 
+ 10     *        *        *     Request timed out.
+ 11   249 ms     *      256 ms  57.128.121.185 
+ 12   295 ms     *      285 ms  57.128.121.184 
+ 13    66 ms    65 ms    65 ms  57.128.234.10 
+ 14   282 ms     *      241 ms  94.23.122.146 
+Packets: Sent = 20, Received = 20, Lost = 0 (0% loss),
+Minimum = 91ms, Maximum = 128ms, Average = 106ms
+##### Hetzner Falkenstein (fsn1-speed.hetzner.com)
+  1     2 ms     1 ms     *     192.168.1.1 
+  2     6 ms     2 ms     3 ms  10.104.25.101 
+  3     3 ms     2 ms     3 ms  10.104.25.17 
+  4     5 ms     5 ms     5 ms  10.23.23.23 
+  5     7 ms     6 ms     6 ms  172.29.23.74 
+  6     *        *        *     Request timed out.
+  7     *        *        *     Request timed out.
+  8     *        *        *     Request timed out.
+  9    77 ms    49 ms    61 ms  80.84.20.29 
+ 10   115 ms    87 ms    88 ms  213.239.224.93 
+ 11     *        *        *     Request timed out.
+ 12    87 ms    46 ms    69 ms  78.46.170.2 
+Packets: Sent = 20, Received = 19, Lost = 1 (5% loss),
+Minimum = 47ms, Maximum = 115ms, Average = 83ms
+##### Vultr Paris (par-fr-ping.vultr.com)
+  1     *        *        1 ms  192.168.1.1 
+  2     4 ms     2 ms     2 ms  10.104.25.101 
+  3     2 ms     2 ms     2 ms  10.104.25.17 
+  4     5 ms     4 ms     5 ms  10.23.23.23 
+  5    32 ms     6 ms     5 ms  172.29.23.74 
+  6     *      106 ms   110 ms  80.84.23.86 
+  7     *        *        *     Request timed out.
+  8     *        *        *     Request timed out.
+  9     *        *        *     Request timed out.
+ 10     *        *        *     Request timed out.
+ 11     *        *        *     Request timed out.
+ 12   114 ms   117 ms   120 ms  108.61.105.21 
+ 13    31 ms    31 ms    31 ms  108.61.209.127 
+Packets: Sent = 20, Received = 18, Lost = 2 (10% loss),
+Minimum = 30ms, Maximum = 39ms, Average = 32ms
+##### Vultr Frankfurt (fra-de-ping.vultr.com)
+  1     *        3 ms     *     192.168.1.1 
+  2     5 ms     4 ms     6 ms  10.104.25.101 
+  3     3 ms     2 ms     2 ms  10.104.25.17 
+  4     *        *        *     Request timed out.
+  5    16 ms     6 ms    86 ms  172.29.23.70 
+  6     5 ms     6 ms     6 ms  172.17.123.2 
+  7    87 ms    88 ms    87 ms  80.84.23.86 
+  8     *        *        *     Request timed out.
+  9     *        *        *     Request timed out.
+ 10     *        *        *     Request timed out.
+ 11     *        *        *     Request timed out.
+ 12   282 ms     *      331 ms  108.61.225.49 
+ 13   267 ms     *      252 ms  108.61.210.117 
+Packets: Sent = 20, Received = 17, Lost = 3 (15% loss),
+Minimum = 246ms, Maximum = 303ms, Average = 269ms
+##### Vultr Madrid (mad-es-ping.vultr.com)
+  1     1 ms     2 ms     *     192.168.1.1 
+  2     6 ms     2 ms     3 ms  10.104.25.101 
+  3     3 ms     3 ms     2 ms  10.104.25.17 
+  4     *        *        *     Request timed out.
+  5     8 ms     6 ms     6 ms  172.29.23.70 
+  6     7 ms     7 ms     7 ms  172.17.123.4 
+  7     *        *        *     Request timed out.
+  8   131 ms   162 ms   160 ms  130.117.49.189 
+  9     *      352 ms     *     154.54.36.170 
+ 10    77 ms    73 ms    83 ms  154.25.14.126 
+ 11   211 ms     *      206 ms  149.6.150.138 
+ 12     *        *        *     Request timed out.
+ 13     *        *        *     Request timed out.
+ 14     *        *        *     Request timed out.
+Packets: Sent = 20, Received = 20, Lost = 0 (0% loss),
+Minimum = 26ms, Maximum = 36ms, Average = 27ms
