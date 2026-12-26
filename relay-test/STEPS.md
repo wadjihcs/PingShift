@@ -8,17 +8,21 @@ You need a rented server outside the country: your PC cannot leave the congested
 
 ## 1. Rent the server (you)
 
-**Wait until Claude has read tonight's 16-path log.** If all paths go bad at the same time, a relay cannot help.
+**Pick: Hetzner Cloud, location Falkenstein (Germany).** On 2026-12-26, 60 % of new connections there took under 70 ms.
+Madrid had 39 %, Paris 35 %, Frankfurt 27 %. The leg from Hetzner to Riot is not measured until the server exists.
 
-1. Create a Vultr account and deploy the cheapest regular Cloud Compute server: **Ubuntu 24.04**, with IPv4,
-   in the city Claude names. Check the hourly price on the order page. Skip paid extras such as backups.
-2. Send Claude the server's IP address. Never send the password.
+1. Create a Hetzner Cloud account. It may ask for a payment method or to verify who you are.
+2. Create the cheapest server in Falkenstein with **Ubuntu 24.04** and a **public IPv4** address. Check the hourly price
+   on the order page. Skip backups and other extras.
+3. Send Claude the server's IP address. Never send the password.
+4. Claude tests that address from several ports. If too few are fast, delete the server and stop here.
 
-**Stopping a server does not stop the charges. Only destroying it does.** The minimum charge is one hour.
+**Switching a server off does not stop the charges. Only deleting it does.** Time is billed by the started hour.
 
 ## 2. Set up the server (you, in the Terminal panel, in this project's folder)
 
-Replace RELAY_IP. Type `yes` the first time, then the root password from Vultr (it stays invisible).
+Replace RELAY_IP. First run `ssh root@RELAY_IP`, type `yes`, then the root password (it stays invisible). If the server
+asks for a new password, set one, then type `exit`. Then run:
 
     scp -r pathrelay/src pathrelay/Cargo.toml relay-test/server-setup.sh root@RELAY_IP:/root/
     ssh root@RELAY_IP bash /root/server-setup.sh
