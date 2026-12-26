@@ -54,7 +54,16 @@ Use the Practice Tool: switching the relay can disconnect the game for a moment.
 
 **Pass:** p95 ping at least 15 ms lower through the relay, or clearly less packet loss.
 
-## 6. Undo
+## 6. Later: a second server
+
+Only after one server passes step 5. The user asked for it: another city and another provider, with every packet sent
+through both and the first copy used, and automatic failover.
+
+- Both servers can receive the game's packets, but one of them must talk to Riot: League expects a match to come from a
+  single address. The second server passes its copies to the first.
+- That covers bad paths to one server. If the server that talks to Riot fails, the game has to reconnect through the other.
+
+## 7. Undo
 
 Deactivate and delete the tunnel in WireGuard, uninstall WireGuard, delete the `league-relay` folder, and **destroy** the
 server in Vultr.

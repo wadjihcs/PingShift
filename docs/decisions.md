@@ -56,3 +56,5 @@
     probes, 2 s dead time and score. It switches after 0.75 s instead of 3 s, since two copies make that safe.
 26. **Known limit:** the 16-byte key in each packet is not encrypted. Someone on the route could copy it and
     misuse the relay port, but not read or change the game traffic, which WireGuard protects.
+27. **Second server comes after the first passes its test.** The user asked for it "after you finish", and the
+    brief says no second VPS until there is a measured gain. Sending two copies already works with one server.
