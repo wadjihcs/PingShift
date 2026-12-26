@@ -25,5 +25,10 @@
 11. **Region.** EUW, read from the game's launch parameters. Location, ISP and budget are still blank.
 12. **No cable test.** The PC and router are in different rooms. Router pings during a match (32 and
     1400 bytes, 300 each) replace it, starting with the 21:30 run on 2026-12-26.
-13. **Wi-Fi band.** 5 GHz, reported by the user; Windows blocks `netsh wlan` while Location services
-    are off, so channel and signal are unknown. Link speed is 288 Mbps, which matches a 20 MHz channel.
+13. **Wi-Fi band.** 5 GHz, reported by the user and consistent with the link rates. Windows blocks
+    `netsh wlan` while Location services are off, so channel and signal are unknown. 25 samples at
+    18:47 gave 288, 408 and 432 Mbps. Those are 802.11ax rates for 80 MHz with two streams (or 160 MHz
+    with one), where the 80 MHz maximum is 1201. The channel is therefore already wide, and the low
+    rate suggests weak signal or interference. This replaces an earlier note that read 288 as 20 MHz.
+14. **No router or adapter changes before the 21:30 run.** At 18:46 the adapter still had no preferred
+    band and had not reconnected since 08:41. Link speed is sampled during the run.
