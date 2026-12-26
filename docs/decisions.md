@@ -50,3 +50,9 @@
     path, to Frankfurt as well. The city is chosen after the trial.
 23. **Free gaming-VPN trial before any server,** as the text the user pasted suggests. A failed trial does not
     rule out a relay, because it may only have used a slow path.
+24. **The user wants their own tool, not a gaming VPN.** This replaces 23.
+25. **`pathrelay` replaces the brief's M1-M3 design.** It wraps WireGuard, which already encrypts and drops
+    repeated packets, so there is no custom encryption or Windows driver to write. It uses the brief's 250 ms
+    probes, 2 s dead time and score. It switches after 0.75 s instead of 3 s, since two copies make that safe.
+26. **Known limit:** the 16-byte key in each packet is not encrypted. Someone on the route could copy it and
+    misuse the relay port, but not read or change the game traffic, which WireGuard protects.

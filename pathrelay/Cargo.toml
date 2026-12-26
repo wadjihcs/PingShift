@@ -1,0 +1,9 @@
+[package]
+name = "pathrelay"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[profile.release]
+strip = true
+panic = "abort"
