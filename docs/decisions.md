@@ -44,3 +44,5 @@
 20. **User chose the Madrid relay test.** Files are in `relay-test/`; the user rents the server and installs
     WireGuard after the 21:30 run. League's own ping log replaces the brief's `crates/measure` UDP probe,
     because the match server is not expected to answer probes. The relay carries only 162.249.72.0/24.
+21. **City left open: Paris or Madrid.** Madrid held 27-31 ms from 20:15 to 20:19, then rose to about 100 at
+    20:20. Paris stayed at 31-38 throughout. The log until 22:30 decides, before anything is rented.
