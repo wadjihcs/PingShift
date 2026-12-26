@@ -70,3 +70,5 @@
     permanent. The setup script now also handles Oracle's sudo user and firewall; not yet run on a server.
 33. **Oracle paused, Cloudflare WARP tested first.** The user only has crypto cards, and Oracle's FAQ refuses virtual
     and prepaid ones. WARP is already installed but not connected.
+34. **Hetzner is no longer the pick (replaces 30).** Its share of fast connections fell from 54 % to 25 % over the
+    evening. Choose a server by testing its own address on 16 ports at night, not by city.

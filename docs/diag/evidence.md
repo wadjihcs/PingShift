@@ -111,3 +111,20 @@ The two per-second loggers were stopped about 20:15 and replaced with one lighte
 - 16 UDP paths to 9.9.9.9, 21:30:02 to 21:36:02 (37 rounds): the best two always answered in 38 to 61 ms.
 - Limits: no game ping for this run, because no match was running. A slow hop alone does not prove a slow game, so the
   two live lags from 20:10 stay the main evidence. The 16 paths were not measured toward Riot.
+
+## Paths over the whole evening (until 22:30)
+
+**16 UDP paths to 9.9.9.9,** 678 rounds from 20:37:01 to 22:29:53: at least two paths were under 70 ms in 675 rounds
+(99.6 %). The best path never went above 63 ms, the second best never above 92 ms.
+
+**New TCP connections under 70 ms,** 727 rounds from 20:26:50 to 22:29:50:
+
+| Time | Madrid | Paris | Frankfurt | Hetzner | OVH |
+|---|---|---|---|---|---|
+| 20:26-21:00 | 41 % | 34 % | 26 % | 54 % | 27 % |
+| 21:00-21:30 | 31 % | 32 % | 20 % | 32 % | 31 % |
+| 21:30-22:00 | 33 % | 35 % | 19 % | 28 % | 21 % |
+| 22:00-22:30 | 75 % | 72 % | 44 % | 25 % | 74 % |
+
+- No city stays best. Hetzner led at first and was last after 22:00. What stays good is having many paths.
+- Not measured toward Riot. No match ran after 21:30, so there is no game ping to compare with.
