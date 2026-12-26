@@ -32,3 +32,8 @@
     rate suggests weak signal or interference. This replaces an earlier note that read 288 as 20 MHz.
 14. **No router or adapter changes before the 21:30 run.** At 18:46 the adapter still had no preferred
     band and had not reconnected since 08:41. Link speed is sampled during the run.
+15. **Checks also run at 20:07, at the user's request,** during a match; the 21:30 run stays. Per-second
+    logs of the router, ISP and later hops run until 21:29.
+16. **League deletes its oldest logs.** The 12-04 07:00 file vanished when a new match started, so copies
+    are kept in `docs/diag/raw/netstats` without the player id. `matches.csv` keeps that row.
+17. **Verdict set to NETWORK-EDGE** from the 20:10 lag, pending the 21:30 run. M0 not started: the brief says stop.

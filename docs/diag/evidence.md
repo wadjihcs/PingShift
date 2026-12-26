@@ -24,10 +24,31 @@ RTT below is the median of each match's median, in ms.
   50 ms (one 3580 ms). Hop 7 (195.22.205.13) left 9/200 unanswered at 38 ms average; the 16:12 match
   the same day logged 0 % loss, so that may be the hop limiting ping replies. Nothing past hop 7 answers, so tracert and pathping cannot see Riot's side.
 
+## Lag caught live, 20:10 on 2026-12-26 (5 GHz Wi-Fi, in a match)
+
+Medians per 10 s from League's log, `raw/*_matchlog.csv` and `raw/*_lag-per-hop.csv`; times are within about a second.
+
+| time | game | router | first ISP hop | Sparkle hops 6-7 | 1.1.1.1 / 8.8.8.8 |
+|---|---|---|---|---|---|
+| 20:06:17-20:10:07 | 39-42 | 1-2 | 4-6 | hop 7 already 200-355 from 20:07:30 | not measured |
+| 20:10:07-20:10:47 | **147-150** | 1 | 4-5 | hop 7 still 200-355 | not measured |
+| 20:10:47-20:10:57 | 119 | 1 | 4 | about 260, many unanswered | 13 / 15 |
+| 20:10:57-20:11:17 | 51, then 44 | 1 | 4 | almost all unanswered | 13 / 16 |
+| after 20:11:17 | 40-41 | 1 | 4-6 | still 205-306, many unanswered | 13 / 15 |
+
+- **Not WIFI for this lag:** no router or first-hop ping was lost or slow while the game sat at 150.
+- **Not BUFFERBLOAT for this lag:** a full home line would also have slowed the first ISP hop.
+- **Where it starts:** hop 5 (172.29.23.10, ISP) 6-8 ms, hop 6 (195.22.198.20, Sparkle) 115-280 ms.
+  At 18:29 those Sparkle hops were 15 and 32 ms. 9.9.9.9, which also goes through Sparkle, was slow too;
+  1.1.1.1, which does not, was normal.
+- **Not explained:** the Sparkle hops were slow before the lag and stayed slow after the game recovered.
+  So they show congestion on that route, but do not prove the game's packets were in it.
+- **Same level as earlier bad matches:** 12-04 (160) and 12-12 (158).
+- **Limits:** one lag of about 50 s, before the 21:00 night window. A relay helps only if its own route avoids the congestion.
 ## Still missing
 
 1. Night run of ping, pathping, tracert and bufferbloat (while streaming).
-2. Router pings taken during a bad match, on Wi-Fi (5 GHz). Slow router = local;
+2. (Done once, 20:10; repeat at 21:30.) Router pings taken during a bad match, on Wi-Fi (5 GHz). Slow router = local;
    clean router = our own line or the ISP, which bufferbloat at night then separates.
 3. `household_streaming` for new matches.
 4. After the 21:30 run: one night match on 2.4 GHz, compared with 5 GHz.

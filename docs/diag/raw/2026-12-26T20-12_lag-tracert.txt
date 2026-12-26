@@ -1,0 +1,47 @@
+﻿
+Tracing route to 162.249.72.5 over a maximum of 12 hops
+
+  1     1 ms     1 ms     1 ms  192.168.1.1 
+  2     3 ms     3 ms     5 ms  10.104.25.101 
+  3     2 ms     2 ms     2 ms  10.104.25.5 
+  4     *        *        *     Request timed out.
+  5    10 ms     8 ms     *     172.29.23.10 
+  6   115 ms   119 ms   124 ms  195.22.198.20 
+  7   261 ms   237 ms     *     195.22.205.13 
+  8     *        *        *     Request timed out.
+  9     *        *        *     Request timed out.
+ 10     *        *        *     Request timed out.
+ 11     *        *        *     Request timed out.
+ 12     *        *        *     Request timed out.
+
+Trace complete.
+
+Tracing route to 1.1.1.1 over a maximum of 12 hops
+
+  1     1 ms     1 ms     1 ms  192.168.1.1 
+  2    24 ms    13 ms     3 ms  10.104.25.101 
+  3     2 ms     3 ms     2 ms  10.104.25.17 
+  4     7 ms     8 ms     6 ms  172.29.23.37 
+  5    12 ms    11 ms    10 ms  172.29.32.2 
+  6     8 ms     8 ms     8 ms  172.17.123.0 
+  7    22 ms    20 ms    21 ms  172.17.116.80 
+  8    14 ms    14 ms    14 ms  41.110.36.3 
+  9    14 ms    13 ms    14 ms  1.1.1.1 
+
+Trace complete.
+
+Tracing route to 9.9.9.9 over a maximum of 12 hops
+
+  1     1 ms     1 ms     1 ms  192.168.1.1 
+  2     2 ms     2 ms     2 ms  10.104.25.101 
+  3     2 ms     2 ms     2 ms  10.104.25.5 
+  4     5 ms     5 ms     5 ms  172.29.23.101 
+  5     5 ms     5 ms     6 ms  172.29.23.38 
+  6   120 ms     *      136 ms  195.22.198.20 
+  7   113 ms   108 ms   123 ms  195.22.196.7 
+  8   124 ms   122 ms   120 ms  195.22.196.7 
+  9   175 ms   164 ms   158 ms  80.81.194.42 
+ 10     *      269 ms     *     74.63.24.198 
+ 11   319 ms     *      320 ms  9.9.9.9 
+
+Trace complete.

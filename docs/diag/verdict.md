@@ -1,1 +1,1 @@
-UNDECIDED (2026-12-26): `MATCHMAKING` is ruled out; the logs fit both `NETWORK-EDGE` and `WIFI`, and no bad night has been measured on a cable. M0 stays blocked.
+NETWORK-EDGE (2026-12-26 20:12, to be confirmed by the 21:30 run): same server, and during a live lag at 20:10 on Wi-Fi the game went from 39 to 150 ms while the router stayed at 1 ms and the first ISP hop at 4-5 ms. See `evidence.md`.
