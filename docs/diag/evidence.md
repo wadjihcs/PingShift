@@ -97,3 +97,17 @@ The two per-second loggers were stopped about 20:15 and replaced with one lighte
    clean router = our own line or the ISP, which bufferbloat at night then separates.
 3. `household_streaming` for new matches.
 4. After the 21:30 run: one night match on 2.4 GHz, compared with 5 GHz.
+
+## The 21:30 run (no match running)
+
+| Median ping, ms | 18:29 | 20:07 | 21:30 |
+|---|---|---|---|
+| Router | 1 | 1 | 1 |
+| First ISP hop | 4 | 3 | 4 |
+| Last visible hop (overseas) | 36 | 283 | 412 |
+| Last visible hop, no reply | 9 of 200 | 40 of 200 | 39 of 200 |
+
+- Pathping: 0 of 100 lost at the router and at the first ISP hop.
+- 16 UDP paths to 9.9.9.9, 21:30:02 to 21:36:02 (37 rounds): the best two always answered in 38 to 61 ms.
+- Limits: no game ping for this run, because no match was running. A slow hop alone does not prove a slow game, so the
+  two live lags from 20:10 stay the main evidence. The 16 paths were not measured toward Riot.

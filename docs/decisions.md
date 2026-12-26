@@ -68,3 +68,5 @@
     first, then Oracle Marseille. These are AWS and Oracle service addresses, not a server of ours.
 32. **The user chose Oracle's free server.** Home region: Marseille (72 % and 90 % fast in two tests). It is
     permanent. The setup script now also handles Oracle's sudo user and firewall; not yet run on a server.
+33. **Oracle paused, Cloudflare WARP tested first.** The user only has crypto cards, and Oracle's FAQ refuses virtual
+    and prepaid ones. WARP is already installed but not connected.

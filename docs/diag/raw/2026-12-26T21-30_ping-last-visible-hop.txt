@@ -1,0 +1,207 @@
+﻿
+Pinging 195.22.205.13 with 32 bytes of data:
+Reply from 195.22.205.13: bytes=32 time=322ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=318ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=305ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=316ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=322ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=321ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=332ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=336ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=334ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=335ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=324ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=322ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=328ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=325ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=338ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=329ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=336ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=332ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=344ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=372ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=332ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=348ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=350ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=339ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=338ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=340ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=348ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=347ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=344ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=358ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=362ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=359ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=379ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=364ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=357ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=350ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=346ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=347ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=350ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=351ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=398ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=348ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=357ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=346ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=362ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=365ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=359ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=375ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=375ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=373ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=426ms TTL=57
+Request timed out.
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=400ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=376ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=396ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=390ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=390ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=392ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=390ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=388ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=391ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=390ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=387ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=385ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=380ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=401ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=411ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=393ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=402ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=395ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=379ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=390ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=403ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=402ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=402ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=418ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=405ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=419ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=449ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=419ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=451ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=420ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=427ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=401ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=431ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=405ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=460ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=413ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=424ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=427ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=420ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=424ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=419ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=423ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=419ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=428ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=425ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=412ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=435ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=449ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=430ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=427ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=436ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=425ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=433ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=424ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=434ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=418ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=414ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=421ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=435ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=424ms TTL=57
+Request timed out.
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=428ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=439ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=439ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=459ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=456ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=437ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=428ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=435ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=431ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=433ms TTL=57
+Request timed out.
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=424ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=414ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=421ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=413ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=419ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=474ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=423ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=415ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=418ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=420ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=407ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=414ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=404ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=408ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=423ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=416ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=416ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=423ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=412ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=436ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=425ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=425ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=493ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=410ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=415ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=420ms TTL=57
+Request timed out.
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=425ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=433ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=432ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=430ms TTL=57
+Request timed out.
+Reply from 195.22.205.13: bytes=32 time=441ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=432ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=431ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=435ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=435ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=436ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=429ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=426ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=430ms TTL=57
+Reply from 195.22.205.13: bytes=32 time=433ms TTL=57
+
+Ping statistics for 195.22.205.13:
+    Packets: Sent = 200, Received = 161, Lost = 39 (19% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 305ms, Maximum = 493ms, Average = 396ms

@@ -1,1 +1,1 @@
-NETWORK-EDGE (2026-12-26 20:17, 21:30 run still to come): same server; in two live lags (20:10 and from 20:15) the game sat at 120-150 ms while the router stayed at 1-2 ms and the first ISP hop at 3-6 ms. See `evidence.md`.
+NETWORK-EDGE (2026-12-26, confirmed by the 21:30 run): same server; in two live lags (20:10 and from 20:15) the game sat at 120-150 ms while the router stayed at 1-2 ms and the first ISP hop at 3-6 ms. At 21:30 both were still 1 and 4 ms while the last visible overseas hop had a median of 412 ms. See `evidence.md`.
