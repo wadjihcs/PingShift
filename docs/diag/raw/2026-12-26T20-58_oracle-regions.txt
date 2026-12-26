@@ -1,0 +1,10 @@
+﻿20:57:03 40 new connections each
+| place | fastest | median | under 70 ms | no answer |
+|---|---|---|---|---|
+| Oracle Marseille | 30 | 47 | 90 % | 0 |
+| Oracle Madrid | 27 | 52 | 67 % | 0 |
+| Oracle Amsterdam | 50 | 59 | 67 % | 0 |
+| Oracle Frankfurt | 48 | 66 | 57 % | 0 |
+| Oracle Zurich | 44 | 72 | 47 % | 1 |
+| Oracle Paris | 284 | 310 | 0 % | 1 |
+| Oracle Milan | 259 | 319 | 0 % | 1 |

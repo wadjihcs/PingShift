@@ -4,32 +4,32 @@
 traffic over the best two at once. WireGuard encrypts the traffic and drops the extra copies.
 Only traffic to Riot's match network (162.249.72.0/24) uses it. The router is not touched.
 
-You need a rented server outside the country: your PC cannot leave the congested links without something on the other side.
+You need a server outside the country: your PC cannot leave the congested links without something on the other side.
 
-## 1. Rent the server (you)
+## 1. Get the free server
 
-**Pick: Hetzner Cloud, location Falkenstein (Germany).** On 2026-12-26, 60 % of new connections there took under 70 ms.
-Madrid had 39 %, Paris 35 %, Frankfurt 27 %. The leg from Hetzner to Riot is not measured until the server exists.
+**Oracle Cloud, home region France South (Marseille).** 72 % and 90 % of new connections there took under 70 ms on
+2026-12-26. Paris and Milan had none. **The home region cannot be changed later,** and free servers only run there.
 
-1. Create a Hetzner Cloud account. It may ask for a payment method or to verify who you are.
-2. Create the cheapest server in Falkenstein with **Ubuntu 24.04** and a **public IPv4** address. Check the hourly price
-   on the order page. Skip backups and other extras.
-3. Send Claude the server's IP address. Never send the password.
-4. Claude tests that address from several ports. If too few are fast, delete the server and stop here.
+1. You: sign up at https://signup.oraclecloud.com/. It needs a real credit or debit card to check who you are. Prepaid,
+   virtual and single-use cards are refused. Stay on the free account: never choose "Upgrade".
+2. Create an "Always Free eligible" server: Ubuntu 24.04, shape VM.Standard.E2.1.Micro, with a public IPv4 address and
+   an SSH key. "Out of capacity" means trying again later.
+3. In the server's network, allow incoming **UDP port 51900** from anywhere.
+4. Claude tests the address from several ports before you go on.
 
-**Switching a server off does not stop the charges. Only deleting it does.** Time is billed by the started hour.
+Oracle may take back free servers that stay mostly idle for 7 days. If that happens, it has to be created again.
 
-## 2. Set up the server (you, in the Terminal panel, in this project's folder)
+## 2. Set up the server
 
-Replace RELAY_IP. First run `ssh root@RELAY_IP`, type `yes`, then the root password (it stays invisible). If the server
-asks for a new password, set one, then type `exit`. Then run:
+Replace RELAY_IP and KEY (the private SSH key file).
 
-    scp -r pathrelay/src pathrelay/Cargo.toml relay-test/server-setup.sh root@RELAY_IP:/root/
-    ssh root@RELAY_IP bash /root/server-setup.sh
-    scp -r root@RELAY_IP:/root/client "$HOME\Downloads\league-relay"
+    scp -i KEY -r pathrelay/src pathrelay/Cargo.toml relay-test/server-setup.sh ubuntu@RELAY_IP:
+    ssh -i KEY ubuntu@RELAY_IP sudo bash server-setup.sh
+    scp -i KEY -r ubuntu@RELAY_IP:client "$HOME\Downloads\league-relay"
 
-The second command takes a few minutes and ends with READY. The `league-relay` folder holds private keys: don't share it.
-Claude checks `route.txt`, the server's own route to Riot, before you go on.
+The second command can take 10 minutes or more on the small free server, and ends with READY. The `league-relay` folder
+holds private keys: don't share it. Claude checks `route.txt`, the server's own route to Riot, before you go on.
 
 ## 3. Set up the PC (you)
 

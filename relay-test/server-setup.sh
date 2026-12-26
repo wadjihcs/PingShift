@@ -1,9 +1,13 @@
 #!/bin/bash
 # Test relay for League of Legends. Runs once as root on a new Ubuntu 24.04 server.
 # pathrelay receives the client's packets over many paths and hands them to WireGuard, which forwards one client
-# to Riot's match server network and nowhere else. Needs pathrelay's src and Cargo.toml in /root.
-# Results in /root/client: league.conf (import into WireGuard), relay.key, route.txt (server to Riot).
+# to Riot's match server network and nowhere else. Needs pathrelay's src and Cargo.toml in the same folder as this script.
+# Works on a plain server (as root) and on Oracle Cloud (sudo bash server-setup.sh as user ubuntu).
+# Results in the folder "client" next to this script: league.conf (import into WireGuard), relay.key, route.txt (server to Riot).
 set -euo pipefail
+if [ "$(id -u)" != 0 ]; then echo "Run it with sudo."; exit 1; fi
+HERE=$(cd "$(dirname "$0")" && pwd)
+OWNER=$(stat -c %U "$HERE")
 exec > >(tee -a /root/setup.log) 2>&1
 
 RIOT_NET=162.249.72.0/24      # all 38 logged matches used 162.249.72.5
@@ -12,19 +16,18 @@ PORT=51820                    # WireGuard, reached only through pathrelay
 RELAY_PORT=51900              # pathrelay, open to the internet
 
 if [ -e /root/client/route.txt ]; then echo "Already set up."; exit 0; fi
-if [ ! -f /root/Cargo.toml ]; then echo "Copy src and Cargo.toml to /root first."; exit 1; fi
+if [ ! -f "$HERE/Cargo.toml" ]; then echo "Copy src and Cargo.toml next to this script first."; exit 1; fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get -o DPkg::Lock::Timeout=300 update
 apt-get -o DPkg::Lock::Timeout=300 install -y wireguard iptables mtr-tiny cargo
 
-cargo build --release --manifest-path /root/Cargo.toml
+cargo build --release --manifest-path "$HERE/Cargo.toml" --target-dir /root/target
 install -m 755 /root/target/release/pathrelay /usr/local/bin/pathrelay
 
 route=$(ip -4 route get 1.1.1.1)
 IFACE=$(sed -n 's/.* dev \([^ ]*\).*/\1/p' <<<"$route" | head -n1)
-PUBLIC_IP=$(sed -n 's/.* src \([^ ]*\).*/\1/p' <<<"$route" | head -n1)
-if [ -z "$IFACE" ] || [ -z "$PUBLIC_IP" ]; then echo "Could not find the network interface or address."; exit 1; fi
+if [ -z "$IFACE" ]; then echo "Could not find the network interface."; exit 1; fi
 
 # The keys are made here and stay out of chat and out of the project folder.
 umask 077
@@ -80,6 +83,9 @@ Wants=network-online.target
 
 [Service]
 LoadCredential=key:/root/client/relay.key
+# Oracle's images reject everything but SSH in iptables, so the port is opened while the relay runs.
+ExecStartPre=+/usr/sbin/iptables -I INPUT -p udp --dport $RELAY_PORT -j ACCEPT
+ExecStopPost=+/usr/sbin/iptables -D INPUT -p udp --dport $RELAY_PORT -j ACCEPT
 ExecStart=/usr/local/bin/pathrelay server 0.0.0.0:$RELAY_PORT 127.0.0.1:$PORT \${CREDENTIALS_DIRECTORY}/key
 DynamicUser=yes
 NoNewPrivileges=yes
@@ -90,7 +96,7 @@ RestartSec=1
 WantedBy=multi-user.target
 EOF
 
-# Vultr's Ubuntu images block everything but SSH by default. This only adds a rule; it never enables ufw.
+# Some images use ufw. This only adds a rule; it never enables ufw.
 if command -v ufw >/dev/null; then ufw allow "$RELAY_PORT/udp"; fi
 systemctl daemon-reload
 systemctl enable --now wg-quick@wg0 pathrelay
@@ -99,4 +105,9 @@ systemctl is-active --quiet pathrelay || { journalctl -u pathrelay -n 20 --no-pa
 
 # How the server itself reaches Riot. The match server does not answer pings, so the last visible hop is the guide.
 mtr -n -r -w -c 60 "$RIOT_IP" > /root/client/route.txt || echo "mtr failed" > /root/client/route.txt
-echo "READY, server address $PUBLIC_IP"
+if [ "$HERE" != /root ]; then
+  rm -rf "$HERE/client"
+  cp -r /root/client "$HERE/client"
+  chown -R "$OWNER" "$HERE/client"
+fi
+echo "READY"

@@ -66,3 +66,5 @@
 31. **The user wants a free server.** At 20:54, 85 % of new connections to AWS Paris took under 70 ms (Milan 87 %,
     Oracle Marseille 72 %, Hetzner 42 %; `raw/2026-12-26T20-55_free-servers.txt`). AWS Paris on its free plan comes
     first, then Oracle Marseille. These are AWS and Oracle service addresses, not a server of ours.
+32. **The user chose Oracle's free server.** Home region: Marseille (72 % and 90 % fast in two tests). It is
+    permanent. The setup script now also handles Oracle's sudo user and firewall; not yet run on a server.
