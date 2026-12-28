@@ -128,3 +128,10 @@ The two per-second loggers were stopped about 20:15 and replaced with one lighte
 
 - No city stays best. Hetzner led at first and was last after 22:00. What stays good is having many paths.
 - Not measured toward Riot. No match ran after 21:30, so there is no game ping to compare with.
+
+## Live lag on 2026-12-28 (19:44)
+
+- The game went from 50 ms to 151-164 ms, came back to 55 for two readings, then stayed at 138-156 ms.
+- At the same time the router averaged 1 ms and the first ISP hop 5 ms, both with 0 of 25 lost.
+- 9 or 10 of 16 UDP paths to 9.9.9.9 were under 70 ms in each of three rounds. WARP was not set up. Same match server.
+- Free memory was 1.1 of 15.7 GB. That could matter for freezes, not for this ping.
