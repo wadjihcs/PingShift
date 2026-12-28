@@ -76,3 +76,6 @@
     connection gained nothing and disconnected the game.
 36. **The user now uses ShadowPing Beta.** Our relay stays ready as the backup. Only one of ShadowPing, WARP and
     our relay may be on at a time.
+37. **Server for the relay: free and without a card, or none.** The user turned down Edahabia and CIB. Azure for
+    Students is the most trusted option if the user is a student (its regions differ per account). Small free-VPS
+    sites are unproven: use them for a test only, with a throwaway password.
