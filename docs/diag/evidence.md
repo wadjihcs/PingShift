@@ -151,3 +151,12 @@ The two per-second loggers were stopped about 20:15 and replaced with one lighte
   reconnected by itself, and the match later ended normally.
 - With WARP off at 19:56 the game was at 121 to 131 ms, so the lag was back. WARP had held 71 to 80 ms until 19:54.
   The match ended before WARP could be compared in that lag.
+
+## WARP for a whole stretch, then ShadowPing Beta (2026-12-28, matches from 19:59 and 20:22)
+
+- 19:59 match: 71 to 76 ms while WARP was on, then a jump to 116 and 47 to 66 ms after the user changed to ShadowPing.
+- 20:22 match with ShadowPing 0.8.4-beta: 46 to 50 ms, nothing lost.
+- It adds a tunnel (wintun) and sends only game address ranges through it, including 162.249.72.0/21. Web traffic
+  stays on Wi-Fi. No proxy, new root certificate or start-up entry found. Defender found nothing in the installer.
+- Its files are not signed. Its site gives no company, privacy policy or word on Vanguard.
+- Not proven: that it holds in a lag. At 20:23, 12 or 13 of 16 normal paths were fast, so the line may have been fine.

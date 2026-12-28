@@ -74,3 +74,5 @@
     evening. Choose a server by testing its own address on 16 ports at night, not by city.
 35. **WARP stays on its default protocol and is only switched between matches.** Searching for a faster
     connection gained nothing and disconnected the game.
+36. **The user now uses ShadowPing Beta.** Our relay stays ready as the backup. Only one of ShadowPing, WARP and
+    our relay may be on at a time.
