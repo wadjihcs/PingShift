@@ -135,3 +135,10 @@ The two per-second loggers were stopped about 20:15 and replaced with one lighte
 - At the same time the router averaged 1 ms and the first ISP hop 5 ms, both with 0 of 25 lost.
 - 9 or 10 of 16 UDP paths to 9.9.9.9 were under 70 ms in each of three rounds. WARP was not set up. Same match server.
 - Free memory was 1.1 of 15.7 GB. That could matter for freezes, not for this ping.
+
+## Cloudflare WARP, first try (2026-12-28 19:51, during a match)
+
+- Turned on at 19:51:05. It exits in Madrid (`colo=MAD`) and the match server's route goes through it. No disconnect.
+- Game ping: 50-51 ms just before, 69-74 ms after. In the lag a few minutes earlier it was 144-165 ms.
+- Not yet known: whether it stays near 70 ms when the lag comes back. The lag had already ended before the switch.
+- WARP uses one tunnel, so it could land on a slow path too.
