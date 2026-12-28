@@ -160,3 +160,11 @@ The two per-second loggers were stopped about 20:15 and replaced with one lighte
   stays on Wi-Fi. No proxy, new root certificate or start-up entry found. Defender found nothing in the installer.
 - Its files are not signed. Its site gives no company, privacy policy or word on Vanguard.
 - Not proven: that it holds in a lag. At 20:23, 12 or 13 of 16 normal paths were fast, so the line may have been fine.
+
+## WARP against ShadowPing over whole matches (2026-12-28)
+
+- 19:59 match, first 100 readings on WARP: 71 to 82 ms, none over 100.
+- 20:22 match on ShadowPing: 110 readings, median 48, p95 53, max 57 ms, none over 100.
+- 19:35 match, mostly on the normal route: 43 of 124 readings at 100 ms or more. Some of those came from switching WARP.
+- WARP's leg to Madrid took about 40 ms, so about 31 ms was left for the rest. The fastest direct TCP connection to
+  Madrid on 26 December took 26 ms. ShadowPing's own leg was not measured: it was off when checked at 20:57.
