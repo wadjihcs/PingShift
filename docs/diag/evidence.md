@@ -142,3 +142,12 @@ The two per-second loggers were stopped about 20:15 and replaced with one lighte
 - Game ping: 50-51 ms just before, 69-74 ms after. In the lag a few minutes earlier it was 144-165 ms.
 - Not yet known: whether it stays near 70 ms when the lag comes back. The lag had already ended before the switch.
 - WARP uses one tunnel, so it could land on a slow path too.
+
+## Looking for a faster WARP connection (2026-12-28 19:54 to 19:55, during the match)
+
+- WireGuard: 43 to 51 ms to Cloudflare in Madrid. MASQUE: 38 to 44 ms. Nothing clearly faster than the 40 ms it had.
+- 4 of 9 MASQUE tries gave no usable connection, after many reconnects in a row.
+- The switching broke the game's connection: a 0.9 s reading, a reading of 0 and 3 session disconnects. The game
+  reconnected by itself, and the match later ended normally.
+- With WARP off at 19:56 the game was at 121 to 131 ms, so the lag was back. WARP had held 71 to 80 ms until 19:54.
+  The match ended before WARP could be compared in that lag.

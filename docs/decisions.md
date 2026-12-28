@@ -72,3 +72,5 @@
     and prepaid ones. WARP is already installed but not connected.
 34. **Hetzner is no longer the pick (replaces 30).** Its share of fast connections fell from 54 % to 25 % over the
     evening. Choose a server by testing its own address on 16 ports at night, not by city.
+35. **WARP stays on its default protocol and is only switched between matches.** Searching for a faster
+    connection gained nothing and disconnected the game.
