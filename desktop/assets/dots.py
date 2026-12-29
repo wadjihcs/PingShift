@@ -1,5 +1,6 @@
-"""Makes the dot maps for dashboard.html from Natural Earth's public-domain land outlines. Run: python docs/design/dots.py"""
-import json, urllib.request
+"""Makes dots.txt, the two maps on the dashboard, from Natural Earth's public-domain land outlines. The first line is
+Europe and North Africa, the second one the world. Only needed again if the map changes. Run: python desktop/assets/dots.py"""
+import json, pathlib, urllib.request
 SRC = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson"
 W, H = 620, 360
 rings = []
@@ -22,5 +23,5 @@ def view(lon0, lon1, lat0, lat1, step):
         y += step * .87; row += 1
     return "".join(out)
 # Europe and North Africa; a degree of latitude is drawn 1.35 times as tall as one of longitude, as it is near 42 degrees north
-views = {"near": view(-26, 36, 28.5, 55.2, 8), "world": view(-170, 180, -57, 78, 6.5)}
-json.dump(views, open("docs/design/dots.json", "w")); print({k: len(v) for k, v in views.items()})
+views = [view(-26, 36, 28.5, 55.2, 8), view(-170, 180, -57, 78, 6.5)]
+pathlib.Path(__file__).with_name("dots.txt").write_text("\n".join(views) + "\n", newline="\n"); print([len(v) for v in views])

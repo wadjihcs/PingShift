@@ -220,3 +220,26 @@
 94. **No logo for now.** The user asked for the name alone and a logo later.
 95. **The app keeps its current design.** The user didn't take the city either and will send an example when they find one they like. The
     previews in `docs/design` stay as drafts only, and the rename to Skippr waits with the redesign.
+
+## New structure
+
+96. **The project was rebuilt in layers on 2026-12-29,** because the user asked for a good file structure, no repeated code, clean architecture and
+    the SOLID principles. [architecture.md](architecture.md) describes it. For this job that replaced the older rule not to rename files.
+    What the app does, says and looks like stayed the same, and so did the messages between PC and server.
+97. **Checked against the old version:** the old PC program works with the new server program and the other way round, with 200 of 200 packets back
+    each time. The messages are the same byte for byte. All 19 pictures of the app's pages match the old ones, apart from shades in some
+    letters that differ by at most 3 of 255, and the tray picture, where the old script had drawn the wrong state.
+98. **Riot's networks are one file,** `pathrelay/src/domain/riot.txt`. The app had a list of its own before.
+99. **The tests of the app are part of it now** (`desktop/tests`) and replace the loose scripts. They also check the layers. They leave the real
+    service alone, because a match may run through it.
+100. **The server's setup text grew from 43 to 48 KB,** because the source has more files. Azure takes 64 KB. The running server needs no
+    update: it does the same as before.
+101. **Older entries use the old paths.** `relay-test/` is now `tools/` and `docs/server.md`, `docs/diag/scripts/lab` is `server/lab`, `cryptocheck.py` is
+    `pathrelay/tests/openssl.py`, and `docs/design/dots.json` is `desktop/assets/dots.txt`. The scripts in `docs/diag/scripts` stay as they
+    were used, repeats included, because they are the record of the measurements.
+102. **Small differences on purpose.** If turning on fails early, the app now closes the tunnel too, which matters when a relay left on is picked up
+    again. An address from League's log only counts if it is Riot's; before, any public address did. A switch in the settings shows its
+    real state after each click. The list of games is read when its page is opened.
+103. **Checked with the real server and the installed service** (2026-12-29, no match running): the server answered, the service took the match
+    server's address, 999 ports opened, and the address was given back both when switched off and when pathrelay simply ended.
+    Still open: a real match with this version.

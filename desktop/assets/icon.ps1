@@ -1,4 +1,4 @@
-# Draws the app's icon into icon.ico. Only needed again if the logo changes. Run with: powershell -STA -File desktop\icon.ps1
+# Draws the app's icon into icon.ico. Only needed again if the logo changes. Run with: powershell -STA -File desktop\assets\icon.ps1
 Add-Type -AssemblyName PresentationCore, WindowsBase
 $images = foreach ($size in 16, 24, 32, 48, 256) {
     $v = New-Object Windows.Media.DrawingVisual; $d = $v.RenderOpen(); $k = $size / 32.0

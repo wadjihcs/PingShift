@@ -8,16 +8,17 @@ things around it do. ShadowPing is built the same way: its diagnostics of 2026-1
 
 | Part | Where | What another game needs |
 |---|---|---|
-| Which addresses use the tunnel | `Keys.cs` (AllowedIPs) | that game's server addresses |
-| Ping shown in the app | `Core.cs`, `GamePing` reads League's log | a ping to the game's server, or the relay's own ping |
-| Is a match running | `Core.cs`, `InMatch` | that game's program name |
+| Which addresses use the tunnel | `Domain/MatchServers.cs`, and `pathrelay/src/domain/riot.txt` for the networks | that game's server addresses |
+| Ping shown in the app | `Infrastructure/League/LeagueLog.cs` reads League's log | a ping to the game's server, or the relay's own ping |
+| Is a match running | `Infrastructure/League/LeaguePrograms.cs` | that game's program name |
 | Where the server should be | chosen for Riot's match server | a server near that game's servers |
 
 ## Plan
 
 1. **A game list.** One line per game: name, program, server addresses. League moves into it first, nothing changes for
    the player. The app writes the tunnel's addresses from the list.
-2. **The server accepts more addresses.** Done: it forwards its 8 known PCs to any public address. Private networks stay blocked.
+2. **The server accepts more addresses.** It only passes packets to Riot now, so the game's networks join the list in `riot.txt`,
+   which the app, its service and the server all use. The server needs an update after that.
 3. **Games with known server addresses** then work by adding a line.
 4. **Games on shared clouds** change address every match. Windows can report where a program sends its UDP traffic
    (kernel network events: process and destination address), with no driver and no contact with the game. The app sees the

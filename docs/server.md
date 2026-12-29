@@ -21,7 +21,7 @@ Whoever plays only presses the power button. Steps 1 and 2 are done once, by who
    Ours is on Azure for Students: size B2ats_v2 in Belgium Central, standard address, no SSH port.
 3. Paste the text into the start-up script box. Azure calls it **Custom data** (on the **Advanced** page); others say "User data" or
    "cloud-init". It only runs when the server is created. On an existing server, run it with `sudo bash FILE`.
-   The box must take 43 KB of base64: Azure takes 64 KB, Oracle only 32 KB.
+   The box must take 48 KB of base64: Azure takes 64 KB, Oracle only 32 KB.
 4. In the server's network settings, allow incoming **UDP port 51900** from anywhere.
 5. Wait about 10 minutes. The log on the server is `/root/setup.log`, and ends with READY.
 
@@ -64,15 +64,15 @@ by itself, says so, and your normal connection is back.
 
 The same happens if pathrelay or the app crashes, because the service gives the address back as soon as pathrelay ends.
 
-To rebuild the app: `cargo build --release` in `pathrelay`, then `desktop\build.ps1`.
+How to rebuild the app is in the [README](../README.md).
 
 ## 4. Test it before a real match
 
 Use the Practice Tool: switching the relay can disconnect the game for a moment.
 
-1. Start `relay-test/log-relay.ps1 -Relay RELAY_IP`.
+1. Start `tools/log-relay.ps1 -Relay RELAY_IP`.
 2. Play 3 minutes with the relay off, 3 minutes on, then repeat both. Do it in the evening, when it lags.
-3. Run `python relay-test/compare.py <the log>`.
+3. Run `python tools/compare.py <the log>`.
 
 **Pass:** p95 ping at least 15 ms lower through the relay, or clearly less packet loss.
 
