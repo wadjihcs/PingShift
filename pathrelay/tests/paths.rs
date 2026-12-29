@@ -1,6 +1,7 @@
 //! End to end over a simulated network that gives every client port its own fast or slow path.
 
 use pathrelay::client::{Client, Config};
+use pathrelay::proto::{decode, encode, Packet};
 use pathrelay::server;
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
@@ -228,4 +229,44 @@ fn reports_no_ping_once_the_server_is_gone() {
     running.join().unwrap();
     thread::sleep(Duration::from_millis(2800));
     assert!(client.all().iter().all(|s| s.rtt.is_none()));
+}
+
+#[test]
+fn a_captured_token_is_useless_from_another_address() {
+    let stop = Arc::new(AtomicBool::new(false));
+    let (public, wg) = (any(), any());
+    let (server, wg_addr) = (public.local_addr().unwrap(), wg.local_addr().unwrap());
+    let running = {
+        let stop = stop.clone();
+        thread::spawn(move || server::run(public, wg_addr, TOKEN, stop).unwrap())
+    };
+    let from = |ip: &str| {
+        let s = UdpSocket::bind((ip, 0)).unwrap();
+        s.set_read_timeout(Some(Duration::from_millis(300))).unwrap();
+        s
+    };
+    let (owner, thief) = (from("127.0.0.1"), from("127.0.0.2"));
+    let (mut buf, mut out) = ([0u8; 2048], Vec::new());
+    let mut probe = |s: &UdpSocket, seq| {
+        encode(&TOKEN, &Packet::Probe { seq, active: true }, &mut out);
+        s.send_to(&out, server).unwrap();
+        let mut buf = [0u8; 64];
+        s.recv(&mut buf).is_ok_and(|n| decode(&TOKEN, &buf[..n]) == Some(Packet::Ack { seq }))
+    };
+    assert!(probe(&owner, 1));
+    assert!(!probe(&thief, 2));
+    // Data from the thief must not reach WireGuard, and WireGuard's replies must reach the owner alone.
+    let mut data = Vec::new();
+    encode(&TOKEN, &Packet::Data(b"thief"), &mut data);
+    thief.send_to(&data, server).unwrap();
+    encode(&TOKEN, &Packet::Data(b"owner"), &mut data);
+    owner.send_to(&data, server).unwrap();
+    let (n, relay) = wg.recv_from(&mut buf).unwrap();
+    assert_eq!(&buf[..n], b"owner");
+    wg.send_to(b"reply", relay).unwrap();
+    let n = owner.recv(&mut buf).unwrap();
+    assert_eq!(decode(&TOKEN, &buf[..n]), Some(Packet::Data(b"reply")));
+    assert!(thief.recv(&mut buf).is_err());
+    stop.store(true, Ordering::Relaxed);
+    running.join().unwrap();
 }

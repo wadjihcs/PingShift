@@ -120,3 +120,14 @@
     relay answers, within 15 seconds. WireGuard's Windows driver adds to that counter only after its key check (`UpdateRxStats` in
     `receive.c`). While on, the relay's own answers decide. They don't test WireGuard itself: if only WireGuard stops on the server, the
     app keeps showing "Connected". `Tunnel.Answers()` stays, but nothing calls it now.
+56. **The app switches a dead relay off by itself** after three misses (about 6 s). If Windows refuses, it stops trying and says so,
+    because each try would put a permission prompt over the game.
+57. **The server swaps while it builds, and only then.** A failed build prints the end of its log.
+58. **The match server comes from League's own log** while a match runs, up to 8 addresses, and is forgotten after it. A running tunnel is
+    not replaced, because that cuts the match off: a new address counts the next time the relay is turned on, with one Windows prompt.
+59. **Riot's public settings are not used to find servers before a match.** The namespace `keystone.league_platform.league_edge` returned
+    `{}` on 2026-12-29 with and without region, app and version. None of the 2,488 public settings contains "keld" or a server's IP address.
+60. **"Nothing is reaching your match yet" needs a running match and under 1000 bytes in 20 s.** Outside a match silence is normal, and
+    "Connected" already needs a handshake, so any-growth-at-all would never or always warn.
+61. **The first address to use the relay's key keeps it for 24 hours.** If the home connection gets a new address within that day, the server
+    ignores this PC until the day is over or `systemctl restart pathrelay` runs on the server.

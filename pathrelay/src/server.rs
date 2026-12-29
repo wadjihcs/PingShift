@@ -4,7 +4,7 @@ use crate::lock;
 use crate::proto::{decode, encode, Packet, Token};
 use std::collections::HashMap;
 use std::io;
-use std::net::{SocketAddr, UdpSocket};
+use std::net::{IpAddr, SocketAddr, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -12,10 +12,17 @@ use std::time::{Duration, Instant};
 
 const PEER_TTL: Duration = Duration::from_secs(3);
 const MAX_PEERS: usize = 64;
+const PIN_TTL: Duration = Duration::from_secs(24 * 60 * 60);
 
 struct Peer {
     seen: Instant,
     active: bool,
+}
+
+/// The one address that may use a token.
+struct Pin {
+    ip: IpAddr,
+    since: Instant,
 }
 
 /// Runs the server until `stop` is set. `public` faces the internet and `wireguard` is WireGuard's local address.
@@ -45,17 +52,22 @@ pub fn run(public: UdpSocket, wireguard: SocketAddr, token: Token, stop: Arc<Ato
         })
     };
 
+    let mut pins = HashMap::new();
     let (mut buf, mut out) = ([0u8; 2048], Vec::with_capacity(64));
     while !stop.load(Ordering::Relaxed) {
         let Ok((n, from)) = public.recv_from(&mut buf) else {
             thread::sleep(Duration::from_millis(1));
             continue;
         };
-        match decode(&token, &buf[..n]) {
-            Some(Packet::Data(body)) => {
+        let Some(packet) = decode(&token, &buf[..n]) else { continue };
+        if !admit(&mut pins, token, from.ip(), Instant::now()) {
+            continue;
+        }
+        match packet {
+            Packet::Data(body) => {
                 let _ = local.send(body);
             }
-            Some(Packet::Probe { seq, active }) => {
+            Packet::Probe { seq, active } => {
                 encode(&token, &Packet::Ack { seq }, &mut out);
                 let _ = public.send_to(&out, from);
                 let (mut peers, now) = (lock(&peers), Instant::now());
@@ -64,11 +76,20 @@ pub fn run(public: UdpSocket, wireguard: SocketAddr, token: Token, stop: Arc<Ato
                     peers.insert(from, Peer { seen: now, active });
                 }
             }
-            _ => {}
+            Packet::Ack { .. } => {}
         }
     }
     let _ = back.join();
     Ok(())
+}
+
+/// Whether this address may use the token. The first one to present it keeps it for a day.
+///
+/// The token is sent in the clear, so whoever reads one packet could otherwise have every reply copied to them. Old pins go
+/// before the check: a new address is turned away here, so nothing after this point would ever get to clear them.
+fn admit(pins: &mut HashMap<Token, Pin>, token: Token, ip: IpAddr, now: Instant) -> bool {
+    pins.retain(|_, p| now.duration_since(p.since) < PIN_TTL);
+    pins.entry(token).or_insert(Pin { ip, since: now }).ip == ip
 }
 
 /// The paths the client asked for, or the most recent one if it asked for none.
@@ -84,6 +105,21 @@ fn targets(peers: &HashMap<SocketAddr, Peer>, now: Instant) -> Vec<SocketAddr> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_token_belongs_to_one_address_for_a_day() {
+        let (now, mut pins) = (Instant::now(), HashMap::new());
+        let ip = |n: u8| IpAddr::from([192, 0, 2, n]);
+        let last = now + PIN_TTL - Duration::from_secs(1);
+        assert!(admit(&mut pins, [1; 16], ip(1), now));
+        assert!(!admit(&mut pins, [1; 16], ip(2), now));
+        assert!(admit(&mut pins, [2; 16], ip(2), now)); // another token has its own pin
+        assert!(admit(&mut pins, [1; 16], ip(1), last));
+        assert!(!admit(&mut pins, [1; 16], ip(2), last));
+        // The day counts from the first packet, so using the token does not extend it.
+        assert!(admit(&mut pins, [1; 16], ip(2), now + PIN_TTL));
+        assert!(!admit(&mut pins, [1; 16], ip(1), now + PIN_TTL));
+    }
 
     #[test]
     fn replies_go_to_active_paths_only() {
