@@ -1,11 +1,14 @@
-//! PC end: WireGuard talks to a local port, and every packet leaves over the best few of many paths.
+//! PC end: takes the game's packets at the door, and sends each one encrypted over the best few of many paths.
 
+use crate::crypto::{random, Key};
+use crate::door::{self, Door};
 use crate::lock;
-use crate::proto::{decode, encode, Packet, Token};
+use crate::proto::{hello, id_of, read_welcome, Flow, Message, Random, Session, Side};
 use crate::select::{PathStats, Selector};
+use std::collections::HashMap;
 use std::io;
-use std::net::{SocketAddr, UdpSocket};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::net::{SocketAddr, SocketAddrV4, UdpSocket};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -13,18 +16,25 @@ use std::time::{Duration, Instant};
 const PROBE_EVERY: Duration = Duration::from_millis(250);
 const REPLACE_EVERY: Duration = Duration::from_secs(5);
 const REPLACE_MIN_AGE: Duration = Duration::from_secs(30);
+/// After this much silence a new connection is asked for. The old one goes on if it comes back first.
+const RECONNECT_AFTER: Duration = Duration::from_secs(1);
+/// How long one hello is repeated. A lost one is sent again with the next probes.
+const HELLO_FOR: Duration = Duration::from_secs(3);
+const MAX_GAMES: usize = 256;
 
 /// Client settings.
 #[derive(Debug, Clone)]
 pub struct Config {
     /// Public address of the server.
     pub server: SocketAddr,
-    /// Shared secret.
-    pub token: Token,
+    /// This PC's secret key.
+    pub key: Key,
     /// How many ports to keep open and measured.
     pub paths: usize,
     /// How many of them carry each packet.
     pub copies: usize,
+    /// Where the game's packets come in.
+    pub doors: Vec<Door>,
 }
 
 struct Path {
@@ -37,7 +47,14 @@ struct Path {
 struct State {
     paths: Vec<Path>,
     selector: Selector,
-    wireguard: Option<SocketAddr>,
+    /// The connection to the server, and the one before it, whose last packets may still arrive.
+    sessions: Vec<Session>,
+    /// The hello that waits for an answer, and when it was made.
+    asked: Option<(Random, Instant)>,
+    /// When the server was last heard. Starts with the start, so that silence can be counted from there.
+    heard: Instant,
+    /// Where the answers for each conversation go: the socket it came in on, and the game's address.
+    games: HashMap<Flow, (Arc<UdpSocket>, SocketAddr)>,
 }
 
 /// One line of status for a path in use.
@@ -55,26 +72,32 @@ pub struct Status {
 pub struct Client {
     state: Arc<Mutex<State>>,
     stop: Arc<AtomicBool>,
+    open: Arc<AtomicUsize>,
+    received: Arc<AtomicU64>,
 }
 
 impl Client {
-    /// Starts forwarding between `local`, where WireGuard sends, and the server.
-    pub fn start(local: UdpSocket, config: Config) -> io::Result<Self> {
-        let stop = Arc::new(AtomicBool::new(false));
-        let local = Arc::new(local);
-        local.set_read_timeout(Some(Duration::from_millis(200)))?;
+    /// Connects to the server, and starts carrying what comes in at the doors.
+    pub fn start(config: Config) -> io::Result<Self> {
+        random::<1>()?; // without random numbers no connection could ever start, so say so now
+        let (stop, open, received) = (Arc::new(AtomicBool::new(false)), Arc::default(), Arc::default());
         let state = Arc::new(Mutex::new(State {
             paths: Vec::new(),
             selector: Selector::new(config.copies),
-            wireguard: None,
+            sessions: Vec::new(),
+            asked: None,
+            heard: Instant::now(),
+            games: HashMap::new(),
         }));
         for _ in 0..config.paths.max(1) {
-            let path = open_path(&config, &state, &local, &stop)?;
+            let path = open_path(&config, &state, &received, &stop)?;
             lock(&state).paths.push(path);
         }
-        spawn_outgoing(local.clone(), config.token, state.clone(), stop.clone());
-        spawn_prober(local, config, state.clone(), stop.clone());
-        Ok(Self { state, stop })
+        for door in &config.doors {
+            door::listen(door.clone(), stop.clone(), Arc::clone(&open), outgoing(state.clone()));
+        }
+        spawn_prober(config, state.clone(), Arc::clone(&received), stop.clone());
+        Ok(Self { state, stop, open, received })
     }
 
     /// The paths that carry the game right now.
@@ -86,6 +109,21 @@ impl Client {
     /// Every open path.
     pub fn all(&self) -> Vec<Status> {
         lock(&self.state).paths.iter().map(status).collect()
+    }
+
+    /// How many ports are open for the game. 0 while this PC doesn't have the match server's address.
+    pub fn open(&self) -> usize {
+        self.open.load(Ordering::Relaxed)
+    }
+
+    /// Bytes from Riot that were handed to the game.
+    pub fn received(&self) -> u64 {
+        self.received.load(Ordering::Relaxed)
+    }
+
+    /// How long the server has been silent.
+    pub fn silent(&self) -> Duration {
+        lock(&self.state).heard.elapsed()
     }
 }
 
@@ -108,7 +146,7 @@ fn status(p: &Path) -> Status {
 fn open_path(
     config: &Config,
     state: &Arc<Mutex<State>>,
-    local: &Arc<UdpSocket>,
+    received: &Arc<AtomicU64>,
     stop: &Arc<AtomicBool>,
 ) -> io::Result<Path> {
     let socket = UdpSocket::bind(if config.server.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" })?;
@@ -116,7 +154,7 @@ fn open_path(
     socket.set_read_timeout(Some(Duration::from_millis(200)))?;
     let (socket, retired) = (Arc::new(socket), Arc::new(AtomicBool::new(false)));
     let path = Path { socket: socket.clone(), retired: retired.clone(), stats: PathStats::default(), born: Instant::now() };
-    let (token, state, local, stop) = (config.token, state.clone(), local.clone(), stop.clone());
+    let (key, state, received, stop) = (config.key, state.clone(), received.clone(), stop.clone());
     thread::spawn(move || {
         let mut buf = [0u8; 2048];
         while !stop.load(Ordering::Relaxed) && !retired.load(Ordering::Relaxed) {
@@ -125,16 +163,33 @@ fn open_path(
                 thread::sleep(Duration::from_millis(1));
                 continue;
             };
-            match decode(&token, &buf[..n]) {
-                Some(Packet::Data(body)) => {
-                    let to = lock(&state).wireguard;
-                    if let Some(to) = to {
-                        let _ = local.send_to(body, to);
+            let (mut guard, now) = (lock(&state), Instant::now());
+            let s = &mut *guard;
+            let Some(id) = id_of(&buf[..n]) else {
+                // Not data, so perhaps the answer to a hello. The first one counts; it comes over every path.
+                let answer = s.asked.and_then(|(ours, _)| Some((ours, read_welcome(&key, &ours, &buf[..n])?)));
+                if let Some((ours, theirs)) = answer {
+                    s.sessions.insert(0, Session::new(&key, &ours, &theirs, Side::Client));
+                    s.sessions.truncate(2);
+                    (s.asked, s.heard) = (None, now);
+                }
+                continue;
+            };
+            let Some(session) = s.sessions.iter_mut().find(|x| x.id() == id) else { continue };
+            match session.open(&mut buf[..n]) {
+                Some(Message::Game(flow, body)) => {
+                    s.heard = now;
+                    let to = s.games.get(&flow).cloned();
+                    drop(guard);
+                    if let Some((door, game)) = to {
+                        if door.send_to(body, game).is_ok() {
+                            received.fetch_add(body.len() as u64, Ordering::Relaxed);
+                        }
                     }
                 }
-                Some(Packet::Ack { seq }) => {
-                    let now = Instant::now();
-                    if let Some(p) = lock(&state).paths.iter_mut().find(|p| Arc::ptr_eq(&p.socket, &socket)) {
+                Some(Message::Ack { seq }) => {
+                    s.heard = now;
+                    if let Some(p) = s.paths.iter_mut().find(|p| Arc::ptr_eq(&p.socket, &socket)) {
                         p.stats.on_ack(seq, now);
                     }
                 }
@@ -145,27 +200,29 @@ fn open_path(
     Ok(path)
 }
 
-/// WireGuard to server: one copy over every path in use.
-fn spawn_outgoing(local: Arc<UdpSocket>, token: Token, state: Arc<Mutex<State>>, stop: Arc<AtomicBool>) {
-    thread::spawn(move || {
-        let (mut buf, mut out) = ([0u8; 2048], Vec::with_capacity(2048));
-        while !stop.load(Ordering::Relaxed) {
-            let Ok((n, from)) = local.recv_from(&mut buf) else {
-                thread::sleep(Duration::from_millis(1));
-                continue;
-            };
-            encode(&token, &Packet::Data(&buf[..n]), &mut out);
-            let mut s = lock(&state);
-            s.wireguard = Some(from);
-            for p in s.selector.active().iter().filter_map(|i| s.paths.get(*i)) {
-                let _ = p.socket.send(&out);
+/// Game to server: encrypts a packet once, and sends the same bytes over every path in use.
+fn outgoing(state: Arc<Mutex<State>>) -> impl FnMut(&Arc<UdpSocket>, SocketAddr, SocketAddrV4, &[u8]) + Send + 'static {
+    let mut out = Vec::with_capacity(2048);
+    move |door, from, server, body| {
+        let mut guard = lock(&state);
+        let s = &mut *guard;
+        let Some(session) = s.sessions.first_mut() else { return };
+        let flow = Flow { port: from.port(), server };
+        if !s.games.contains_key(&flow) {
+            if s.games.len() >= MAX_GAMES {
+                s.games.clear(); // whoever still plays is back with the next packet
             }
+            s.games.insert(flow, (door.clone(), from));
         }
-    });
+        session.seal(&Message::Game(flow, body), &mut out);
+        for p in s.selector.active().iter().filter_map(|i| s.paths.get(*i)) {
+            let _ = p.socket.send(&out); // a lost copy is what the other copies are for
+        }
+    }
 }
 
-/// Measures every path, updates the choice, and swaps lasting bad ports for new ones.
-fn spawn_prober(local: Arc<UdpSocket>, config: Config, state: Arc<Mutex<State>>, stop: Arc<AtomicBool>) {
+/// Keeps the connection, measures every path, updates the choice, and swaps lasting bad ports for new ones.
+fn spawn_prober(config: Config, state: Arc<Mutex<State>>, received: Arc<AtomicU64>, stop: Arc<AtomicBool>) {
     thread::spawn(move || {
         let (mut seq, mut out, mut replaced) = (0u32, Vec::with_capacity(64), Instant::now());
         while !stop.load(Ordering::Relaxed) {
@@ -173,26 +230,44 @@ fn spawn_prober(local: Arc<UdpSocket>, config: Config, state: Arc<Mutex<State>>,
             {
                 let mut guard = lock(&state);
                 let s = &mut *guard;
+                if s.sessions.is_empty() || started.duration_since(s.heard) >= RECONNECT_AFTER {
+                    ask(&config, s, started);
+                }
                 let scores: Vec<_> = s.paths.iter().map(|p| p.stats.score(started)).collect();
                 s.selector.update(&scores, started);
-                for (i, p) in s.paths.iter_mut().enumerate() {
-                    seq = seq.wrapping_add(1);
-                    encode(&config.token, &Packet::Probe { seq, active: s.selector.active().contains(&i) }, &mut out);
-                    p.stats.on_probe(seq, Instant::now());
-                    let _ = p.socket.send(&out);
+                if let Some(session) = s.sessions.first_mut() {
+                    for (i, p) in s.paths.iter_mut().enumerate() {
+                        seq = seq.wrapping_add(1);
+                        session.seal(&Message::Probe { seq, active: s.selector.active().contains(&i) }, &mut out);
+                        p.stats.on_probe(seq, Instant::now());
+                        let _ = p.socket.send(&out);
+                    }
                 }
             }
             if started.duration_since(replaced) >= REPLACE_EVERY {
                 replaced = started;
-                replace_worst(&config, &state, &local, &stop);
+                replace_worst(&config, &state, &received, &stop);
             }
             thread::sleep(PROBE_EVERY.saturating_sub(started.elapsed()));
         }
     });
 }
 
+/// Sends a hello over every path.
+fn ask(config: &Config, s: &mut State, now: Instant) {
+    if !matches!(s.asked, Some((_, since)) if now.duration_since(since) < HELLO_FOR) {
+        s.asked = random().ok().map(|ours| (ours, now));
+    }
+    if let Some((ours, _)) = &s.asked {
+        let packet = hello(&config.key, ours);
+        for p in &s.paths {
+            let _ = p.socket.send(&packet);
+        }
+    }
+}
+
 /// Trades the worst unused port for a new one if it is far slower than the best, in the hope of a better path.
-fn replace_worst(config: &Config, state: &Arc<Mutex<State>>, local: &Arc<UdpSocket>, stop: &Arc<AtomicBool>) {
+fn replace_worst(config: &Config, state: &Arc<Mutex<State>>, received: &Arc<AtomicU64>, stop: &Arc<AtomicBool>) {
     let now = Instant::now();
     let worst = {
         let s = lock(state);
@@ -211,7 +286,7 @@ fn replace_worst(config: &Config, state: &Arc<Mutex<State>>, local: &Arc<UdpSock
             .map(|(i, _)| i)
     };
     let Some(i) = worst else { return };
-    let Ok(new) = open_path(config, state, local, stop) else { return };
+    let Ok(new) = open_path(config, state, received, stop) else { return };
     let mut s = lock(state);
     s.selector.forget(i);
     if let Some(old) = s.paths.get_mut(i) {
