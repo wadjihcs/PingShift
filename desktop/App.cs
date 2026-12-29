@@ -171,7 +171,7 @@ namespace PingShift
                 SetGame(g, DateTime.Now);
                 RememberNormal();
                 Announce();
-                if (state == RelayState.On || state == RelayState.NoReply) Check();
+                await Check();
                 Draw();
             }
             finally { busy = false; }
@@ -208,18 +208,25 @@ namespace PingShift
             clientOpen = open;
         }
 
-        void Check()
+        /// <summary>
+        /// Watches the relay while it is on. A tunnel without its server swallows the match's traffic, so it is switched off rather
+        /// than only reported.
+        /// </summary>
+        async Task Check()
         {
+            if (state != RelayState.On) return;             // a switch-off is already running, or needs the user
             if (!relay.Running && Ready) relay.Start(place.EndPoint, keys.Relay);
             // The relay's own answers come from the server over the paths the game uses, and no firewall rule for pings can hide them.
             misses = relay.Answering ? 0 : misses + 1;
-            // The relay can answer while WireGuard never connected, so coming back also needs something received through the tunnel.
-            if (misses == 0 && state == RelayState.NoReply && Tunnel.Received() > 0) Set(RelayState.On, null);
-            if (misses >= 3 && state == RelayState.On)
+            if (misses < 3) return;
+            misses = 0;
+            if (await TurnOff(false))
             {
-                Set(RelayState.NoReply, "If it doesn't come back, turn the relay off to play normally.");
-                Toast("Your server isn't answering", "Turn the relay off to play over your normal route.");
+                Set(RelayState.Off, "Your server stopped answering, so the relay was switched off. Your normal route is back.");
+                Toast("The relay was switched off", "Your server stopped answering. Your normal route is back.");
             }
+            // Windows refused. Trying again every few seconds would put a permission prompt over the game each time.
+            else Set(RelayState.NoReply, "Your server stopped answering, but the tunnel is still on. Turn it off to play normally.");
         }
 
         /// <summary>The power button. Without a server it opens the page that says so.</summary>
