@@ -1,5 +1,5 @@
 #!/bin/bash
-# Relay for League of Legends, for a new Ubuntu 24.04 server. The League Relay app fills in the @...@ parts and copies the
+# Relay for League of Legends, for a new Ubuntu 24.04 server. The PingShift app fills in the @...@ parts and copies the
 # result: paste it into the start-up script box ("Custom data", "User data" or "cloud-init") while creating the server.
 # pathrelay receives the client's packets over many paths and hands them to WireGuard, which forwards one client
 # to Riot's match server network and nowhere else. The log is /root/setup.log and ends with READY.

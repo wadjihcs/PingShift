@@ -11,30 +11,52 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 
-namespace LeagueRelay
+namespace PingShift
 {
-    /// <summary>The server's address, the one thing the user types. It is kept with the keys in the app's own data folder.</summary>
+    /// <summary>What the user chose, kept with the keys in the app's own data folder.</summary>
     public class Settings
     {
         public const int RelayPort = 51900;
-        public string Server = "";
+        public string Server = "", City = "";
+        /// <summary>Closing the window leaves the app in the tray.</summary>
+        public bool Tray = true;
+        /// <summary>Shows a message when League opens.</summary>
+        public bool Notify = true;
+        /// <summary>League's average ping in the last match over the normal route, or 0 if none was seen yet.</summary>
+        public double Normal;
         readonly string file;
 
         /// <summary>Outside the app's folder, so that neither the address nor the keys end up on GitHub.</summary>
         public static string DefaultFolder
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LeagueRelay"); }
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PingShift"); }
         }
 
         public Settings(string folder)
         {
-            file = Path.Combine(folder, "server.txt");
-            try { if (File.Exists(file)) Server = File.ReadAllText(file).Trim(); }
-            catch (IOException) { }                             // it can be typed again
-            catch (UnauthorizedAccessException) { }
+            file = Path.Combine(folder, "settings.txt");
+            string[] lines;
+            try { lines = File.Exists(file) ? File.ReadAllLines(file) : new string[0]; }
+            catch (IOException) { return; }                     // the defaults are fine
+            catch (UnauthorizedAccessException) { return; }
+            foreach (string line in lines)
+            {
+                int i = line.IndexOf('=');
+                if (i < 0) continue;
+                string key = line.Substring(0, i), value = line.Substring(i + 1).Trim();
+                if (key == "server") Server = value;
+                else if (key == "city") City = value;
+                else if (key == "tray") Tray = value != "no";
+                else if (key == "notify") Notify = value != "no";
+                else if (key == "normal") double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out Normal);
+            }
         }
 
-        public void Save() { File.WriteAllText(file, Server); }
+        public void Save()
+        {
+            File.WriteAllLines(file, new[] { "server=" + Server, "city=" + City, "tray=" + (Tray ? "yes" : "no"),
+                "notify=" + (Notify ? "yes" : "no"), "normal=" + Normal.ToString("0.0", CultureInfo.InvariantCulture) });
+        }
 
         /// <summary>True for a full IPv4 address. "1.2" also parses as an address, so the dots are counted.</summary>
         public bool HasServer
@@ -52,7 +74,7 @@ namespace LeagueRelay
     public class GamePing
     {
         public DateTime Written;
-        public List<double> Values = new List<double>();
+        public List<double> Values = new List<double>(), Jitter = new List<double>(), Lost = new List<double>(), Sent = new List<double>();
         public double Latest { get { return Values[Values.Count - 1]; } }
 
         /// <summary>League's log folder, or null if it is not found. Only ever read.</summary>
@@ -81,25 +103,53 @@ namespace LeagueRelay
                 using (var s = new FileStream(f.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                 using (var r = new StreamReader(s))
                 {
-                    int column = Array.IndexOf((r.ReadLine() ?? "").Split(','), "network.rtt_average");
+                    string[] names = (r.ReadLine() ?? "").Split(',');
+                    int column = Array.IndexOf(names, "network.rtt_average"), jitter = Array.IndexOf(names, "network.rtt_jitter"),
+                        lost = Array.IndexOf(names, "network.packets_lost"), sent = Array.IndexOf(names, "network.packets_sent");
                     if (column < 0) return null;
                     string line;
                     while ((line = r.ReadLine()) != null)
                     {
                         string[] cells = line.Split(',');
-                        double v;
-                        if (cells.Length > column && double.TryParse(cells[column], NumberStyles.Float, CultureInfo.InvariantCulture, out v) && v > 0)
-                            g.Values.Add(v * 1000);
+                        double v = Cell(cells, column);
+                        if (v <= 0) continue;
+                        g.Values.Add(v * 1000);
+                        g.Jitter.Add(Cell(cells, jitter) * 1000);
+                        g.Lost.Add(Cell(cells, lost));
+                        g.Sent.Add(Cell(cells, sent));
                     }
                 }
                 f.Refresh();
                 g.Written = f.LastWriteTime;
-                if (g.Values.Count > count) g.Values.RemoveRange(0, g.Values.Count - count);
+                foreach (List<double> l in new[] { g.Values, g.Jitter, g.Lost, g.Sent })
+                    if (l.Count > count) l.RemoveRange(0, l.Count - count);
                 return g.Values.Count == 0 ? null : g;
             }
             catch (IOException) { return null; }                    // League is rotating its logs; the next read works
             catch (UnauthorizedAccessException) { return null; }
         }
+
+        static double Cell(string[] cells, int i)
+        {
+            double v;
+            return i >= 0 && i < cells.Length && double.TryParse(cells[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0;
+        }
+
+        /// <summary>The share of packets lost in these readings, in percent.</summary>
+        public double LossPercent { get { return Sent.Sum() > 0 ? 100 * Lost.Sum() / Sent.Sum() : 0; } }
+
+        /// <summary>The share of readings within 15 ms of the middle one, in percent.</summary>
+        public double StablePercent
+        {
+            get
+            {
+                double middle = Values.OrderBy(v => v).ElementAt(Values.Count / 2);
+                return 100.0 * Values.Count(v => Math.Abs(v - middle) <= 15) / Values.Count;
+            }
+        }
+
+        /// <summary>Whether League itself is open, in a match or not.</summary>
+        public static bool ClientOpen { get { return Process.GetProcessesByName("LeagueClient").Length > 0; } }
 
         public static bool InMatch { get { return Process.GetProcessesByName("League of Legends").Length > 0; } }
     }
@@ -149,7 +199,8 @@ namespace LeagueRelay
             }
         }
 
-        public void Start(string server, string keyFile)
+        /// <summary>Starts pathrelay. Returns false if its file is missing or Windows blocks it.</summary>
+        public bool Start(string server, string keyFile)
         {
             Stop();
             KillLeftovers();
@@ -166,10 +217,12 @@ namespace LeagueRelay
                 if (s != null) { at = DateTime.UtcNow; Status = s; }
             };
             p.ErrorDataReceived += (o, e) => { if (!string.IsNullOrWhiteSpace(e.Data)) Error = e.Data; };
-            p.Start();
+            try { p.Start(); }
+            catch (Win32Exception) { p.Dispose(); return false; }
             p.BeginOutputReadLine();
             p.BeginErrorReadLine();
             process = p;
+            return true;
         }
 
         public void Stop()

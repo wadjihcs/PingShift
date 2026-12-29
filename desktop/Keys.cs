@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace LeagueRelay
+namespace PingShift
 {
     /// <summary>X25519 (RFC 7748), which WireGuard keys use. Windows' built-in .NET doesn't have it.</summary>
     public static class X25519

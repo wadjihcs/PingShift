@@ -25,7 +25,10 @@ things around it do. ShadowPing is built the same way: its diagnostics of 2026-1
    match server, and sends only that one address through the tunnel. It needs administrator rights.
 5. **Measure each game** in the evening, with and without the relay, before calling it supported.
 
-## Games on this PC
+## Games shown in the app
+
+Only League of Legends and Teamfight Tactics are installed (checked 2026-12-29). The Steam games have leftover folders or
+artwork on this PC, but no installation record. The Games page shows this under each game, with "Relay not added yet".
 
 | Game | How it finds its servers | Difficulty |
 |---|---|---|

@@ -92,3 +92,17 @@
 42. **Preview of the user's own design brief.** `docs/design/dashboard.html` is a clickable dark dashboard with example
     numbers, built by `build.py` from `dashboard.src.html`, `dots.json` and `fonts.css`. The live app is unchanged. The brief's green limit of
     40 ms is kept in the preview; the user's best measured ping is about 48 ms, so the real app would never turn green.
+43. **The app is now PingShift.** The user approved the preview of decision 42. The program, window and data folder
+    (`%LOCALAPPDATA%\PingShift`) use the new name; the repo keeps its name. The draft window of decision 40 is gone.
+44. **Only measured numbers.** Ping, jitter and loss come from League's own log. "ISP" in the comparison is the average of
+    League's last match over the normal route, saved by the app, and is left out until one was seen. After a match the last
+    values stay, in grey. Green is under 60 ms (not 40), amber up to 90.
+45. **The map is a picture, not a measurement.** The match server's city is the one ShadowPing names, your relay's city is
+    picked by the user, and the place of ShadowPing's or Cloudflare's server is a guess, which the app says.
+46. **Game pictures are read from this PC** (Riot's icons, Steam's saved artwork) and are not in the app or the repo. Each game
+    says "Works with the relay" or "Relay not added yet", and whether it is installed.
+47. **The comparison box sits at the bottom of the map**, not the top as in the preview, where it covered northern cities.
+48. **Left out of the user's design brief:** a match region list (League picks the server) and a global shortcut key (a slip
+    during a match could cut the connection). Corner messages never show during a match.
+49. **The diagnostics are light**: 20 pings and 48 small DNS questions to 9.9.9.9, so they can run during a match. A route
+    counts as fast under 70 ms.

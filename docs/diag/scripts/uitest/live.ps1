@@ -1,25 +1,36 @@
-﻿param($exe,$t,$relay)
-Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Xaml
+param($exe,$t,$relay)
+Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Xaml,System.Drawing
 [void][Reflection.Assembly]::LoadFrom($exe)
 $key="$t\keys\relay.key"; [IO.File]::WriteAllText($key, '00112233445566778899aabbccddeeff')
 # 1. relay process: no server, then a server, then leftovers and a crash
-$rp = New-Object LeagueRelay.RelayProcess $relay
+$rp = New-Object PingShift.RelayProcess $relay
 $rp.Start('127.0.0.1:51900', $key); Start-Sleep 3; "no server: running $($rp.Running), answering $($rp.Answering)"
 Copy-Item $relay "$t\server.exe" -Force
 $srv = Start-Process "$t\server.exe" -ArgumentList 'server','127.0.0.1:51900','127.0.0.1:9','"' -PassThru -WindowStyle Hidden; Start-Sleep 1; "bad key file: server exited $($srv.HasExited)"
 $srv = Start-Process "$t\server.exe" -ArgumentList 'server','127.0.0.1:51900','127.0.0.1:9',"`"$key`"" -PassThru -WindowStyle Hidden
 Start-Sleep 3; "server up: answering $($rp.Answering), in use $($rp.Status.InUse.Count), all $($rp.Status.All.Count)"
-$rp2 = New-Object LeagueRelay.RelayProcess $relay; $rp2.Start('127.0.0.1:51900', $key); Start-Sleep 3
+$rp2 = New-Object PingShift.RelayProcess $relay; $rp2.Start('127.0.0.1:51900', $key); Start-Sleep 3
 "second start replaced the first: old running $($rp.Running), new answering $($rp2.Answering)"
 $srv.Kill(); Start-Sleep 5; "server gone: answering $($rp2.Answering)"
 $rp2.Stop(); Start-Sleep 1; "left over: $(@(Get-Process pathrelay -ErrorAction SilentlyContinue | Where-Object Path -eq $relay).Count)"
-$rp3 = New-Object LeagueRelay.RelayProcess $relay; $rp3.Start('127.0.0.1:51900', "$t\none"); Start-Sleep 1; "bad key: running $($rp3.Running), says '$($rp3.Error)'"; $rp3.Stop()
-# 2. the real window, off-screen and without taking focus
-$ui = New-Object LeagueRelay.Ui (Split-Path $exe), "$t\live"
-$w = $ui.Window; $w.WindowStartupLocation='Manual'; $w.Left=-9000; $w.Top=0; $w.ShowActivated=$false; $w.ShowInTaskbar=$false
-$ui.Run()
-$w.FindName('Server').Text = '203.0.113.7'
-$timer = New-Object Windows.Threading.DispatcherTimer; $timer.Interval=[TimeSpan]::FromSeconds(4)
-$timer.Add_Tick({ $timer.Stop(); "window: ping '$($w.FindName('PingValue').Text)' ($($($w.FindName("PingNote").Text))), relay '$($w.FindName('RelayState').Text)', button enabled $($w.FindName('Toggle').IsEnabled), size $([int]$w.ActualWidth)x$([int]$w.ActualHeight)" | Out-Host; $w.Close() })
-$timer.Start(); $app = New-Object Windows.Application; [void]$app.Run($w)
-"closed cleanly; saved: $((Get-Content "$t\live\server.txt") -join '; ')"
+$rp3 = New-Object PingShift.RelayProcess $relay; $rp3.Start('127.0.0.1:51900', "$t\none"); Start-Sleep 1; "bad key: running $($rp3.Running), says '$($rp3.Error)'"; $rp3.Stop()
+# 2. the real window, off-screen and without taking the keyboard from anything
+Add-Type -ReferencedAssemblies System.Drawing 'using System; using System.Runtime.InteropServices; public static class Grab { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern int GetWindowThreadProcessId(IntPtr w, out int id); public static string Front() { int id; GetWindowThreadProcessId(GetForegroundWindow(), out id); return System.Diagnostics.Process.GetProcessById(id).ProcessName; } }'
+$front = [Grab]::Front()
+$app = New-Object Windows.Application; $app.ShutdownMode = 'OnExplicitShutdown'
+if (Test-Path "$t\live\settings.txt") { Remove-Item "$t\live\settings.txt" }   # an earlier run saved its own choices
+$ui = New-Object PingShift.Ui (Split-Path $exe), "$t\live"
+$w = $ui.Window; $w.WindowStartupLocation = 'Manual'; $w.Left = -9000; $w.Top = 0; $w.ShowActivated = $false; $w.ShowInTaskbar = $false
+function Press($name) { $w.FindName($name).RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }
+$ui.Run(); $w.Show()
+$steps = New-Object Collections.Queue
+$steps.Enqueue({ "window: '$($w.FindName('Badge').Text)', ping $($w.FindName('PingValue').Text), jitter $($w.FindName('JitterValue').Text), loss $($w.FindName('LossValue').Text), route $($w.FindName('RouteName').Text), size $([int]$w.ActualWidth)x$([int]$w.ActualHeight)"
+  $w.FindName('NavTest').IsChecked = $true; Press 'RunTest'; "test button locked while testing: $(-not $w.FindName('RunTest').IsEnabled)" })
+$steps.Enqueue({ })
+$steps.Enqueue({ "test finished: $($w.FindName('RunTest').IsEnabled)";  })
+$steps.Enqueue({ $w.Close(); "closing keeps it in the tray: hidden $(-not $w.IsVisible), still running $($null -ne [Windows.Application]::Current)"; $c = $w.FindName('SetTray'); $c.IsChecked = $false; Press 'SetTray'; "saved: $((Get-Content "$t\live\settings.txt") -join ' ')" })
+$steps.Enqueue({ $w.Show(); $w.Close() })
+$timer = New-Object Windows.Threading.DispatcherTimer; $timer.Interval = [TimeSpan]::FromSeconds(3)
+$timer.Add_Tick({ if ($steps.Count) { & $steps.Dequeue() | Out-Host } else { 'DID NOT QUIT' | Out-Host; $app.Shutdown() } })
+$timer.Start(); [void]$app.Run(); $ui.Leave()
+"quit cleanly; program with the keyboard before: $front, after: $([Grab]::Front())"

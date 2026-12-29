@@ -8,7 +8,7 @@ You need a server outside the country: your PC cannot leave the congested links 
 
 ## 1. Set up the PC (you)
 
-1. Open the new League Relay app and press **Install** next to WireGuard. Don't import anything into WireGuard.
+1. Open PingShift, go to **Relay** and press **Install** next to WireGuard. Don't import anything into WireGuard.
 2. Press **Copy** next to Server setup. The app has made all keys itself. The text holds your server's keys: don't share it.
 
 I found no official Riot statement about WireGuard and Vanguard. It is your account, so this is your decision.
@@ -27,15 +27,17 @@ with `sudo bash`.
 
 ## 3. Connect the app
 
-Type the server's public address into **Server address**. That's the last step.
+On the **Relay** page, type the server's public address into **Server address** and pick its city. That's the last step.
 
 ## 4. Use it
 
 1. Turn off ShadowPing and Cloudflare. Only one can carry the game.
-2. Press **Turn on relay** before champion select, and allow the Windows permission prompt. Press **Turn off relay** when you finish.
+2. Press the big power button on the **Dashboard** before champion select, and allow the Windows permission prompt. Press it
+   again when you finish.
 
-The app shows League's ping during any match, even without a server. If the server stops answering, the app says so. Turn
-the relay off to go back to your normal connection.
+The app shows League's ping, jitter and packet loss during any match, even without a server. Closing the window leaves it
+in the tray, next to the clock. Right-click the icon to quit. If the server stops answering, the app says so. Turn the
+relay off to go back to your normal connection.
 
 To rebuild the app: `cargo build --release` in `pathrelay`, then `desktop\build.ps1`.
 
@@ -60,5 +62,5 @@ through both and the first copy used, and automatic failover.
 
 ## 7. Undo
 
-Turn the relay off in the app, uninstall WireGuard, delete `%LOCALAPPDATA%\LeagueRelay` and the desktop shortcut, and
-**destroy** the server.
+Turn the relay off in the app, switch off "Open when Windows starts" in its settings, uninstall WireGuard, delete
+`%LOCALAPPDATA%\PingShift` and the desktop shortcut, and **destroy** the server.

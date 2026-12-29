@@ -1,35 +1,64 @@
-param($exe,$t)
-# Draws every state of the window to pictures, without opening it.
-Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Xaml
+param($exe, $t)
+# Draws every page and state of the window to pictures, without opening it. Safe during a match.
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml
 [void][Reflection.Assembly]::LoadFrom($exe)
-$ui = New-Object LeagueRelay.Ui (Split-Path $exe), "$t\data"
-$w = $ui.Window; $c = $w.Content; $w.Content = $null
-$b = New-Object Windows.Controls.Border; $b.Resources = $w.Resources; $b.Child = $c
-$b.SetResourceReference([Windows.Controls.Border]::BackgroundProperty, 'Ground'); $b.SetResourceReference([Windows.Documents.TextElement]::ForegroundProperty, 'Ink')
-[Windows.Documents.TextElement]::SetFontFamily($b, $w.FontFamily); [Windows.Documents.TextElement]::SetFontSize($b, 14); $b.UseLayoutRounding = $true
-function Shot($name) {
-  $b.Measure((New-Object Windows.Size 764, ([double]::PositiveInfinity))); $b.Arrange((New-Object Windows.Rect $b.DesiredSize)); $b.UpdateLayout()
-  $r = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]$b.ActualWidth), ([int]$b.ActualHeight), 96, 96, ([Windows.Media.PixelFormats]::Pbgra32); $r.Render($b)
-  $e = New-Object Windows.Media.Imaging.PngBitmapEncoder; $e.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($r)); $f = [IO.File]::Create("$t\$name.png"); $e.Save($f); $f.Close()
-  "$name $([int]$b.ActualWidth)x$([int]$b.ActualHeight)"
+[Threading.SynchronizationContext]::SetSynchronizationContext((New-Object Windows.Threading.DispatcherSynchronizationContext))
+function Wait-Task($task) {
+  $until = (Get-Date).AddSeconds(40)
+  while (-not $task.IsCompleted -and (Get-Date) -lt $until) {
+    [Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Action]{ Start-Sleep -Milliseconds 20 }, [Windows.Threading.DispatcherPriority]::Background)
+  }
+  if ($task.IsFaulted) { "TASK FAILED: $($task.Exception.InnerException)" } elseif (-not $task.IsCompleted) { 'TASK TIMED OUT' }
 }
-$null_ = [NullString]::Value; $S = [LeagueRelay.RelayState]
-$g = [LeagueRelay.GamePing]::Read([LeagueRelay.GamePing]::FindLogs(), 30)
-$jump = New-Object LeagueRelay.GamePing; $jump.Written = Get-Date; 1..30 | ForEach-Object { $jump.Values.Add($(if ($_ -gt 9 -and $_ -lt 20) { 52 + $_ % 3 } else { 146 + $_ % 4 * 5 })) }
-$ok = New-Object LeagueRelay.GamePing; $ok.Written = Get-Date; 1..30 | ForEach-Object { $ok.Values.Add($(if ($_ -lt 12) { 150 + $_ % 4 * 5 } else { 52 + $_ % 3 })) }
-$p = [LeagueRelay.PathStatus]::Parse('status in_use=31:0,61:2 all=61:0,31:0,307:2,61:0,245:9,214:0,92:0,61:0,348:0,92:0,61:0,-:100,205:0,285:0,248:0,37:0')
-$dead = [LeagueRelay.PathStatus]::Parse('status in_use=-:100,-:100 all=-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100')
-foreach ($night in $true, $false) {
-  $m = if ($night) { 'dark' } else { 'light' }; $ui.Theme($night)
-  $ui.ShowGame($jump, (Get-Date)); $ui.ShowRelay($S::Off, $null, $null_, $false, $null_); Shot "$m-1-setup-lagging"
-  $ui.ShowGame($g, $g.Written.AddMinutes(5)); $ui.ShowRelay($S::Off, $null, $null_, $false, 'ShadowPing'); Shot "$m-2-shadowping"
-  $ui.Editing = $false
-  $ui.ShowRelay($S::Off, $null, $null_, $true, $null_); Shot "$m-3-ready"
-  $ui.ShowRelay($S::Off, $null, $null_, $true, 'ShadowPing'); Shot "$m-4-blocked"
-  $ui.ShowGame($ok, (Get-Date)); $ui.ShowRelay($S::On, $p, $null_, $true, $null_); Shot "$m-5-on"
-  $ui.ShowRelay($S::NoReply, $dead, "The server stopped answering. If it doesn't come back, turn the relay off to play over your normal connection.", $true, $null_); Shot "$m-6-noreply"
-  $ui.ShowGame($null, (Get-Date)); $ui.ShowRelay($S::Off, $null, $null_, $false, $null_); Shot "$m-7-empty"
+function New-Ui($name, $lines) {
+  New-Item -ItemType Directory -Force "$t\$name" | Out-Null
+  [IO.File]::WriteAllLines("$t\$name\settings.txt", [string[]]$lines)
+  $script:ui = New-Object PingShift.Ui (Split-Path $exe), "$t\$name"
+  $w = $ui.Window; $c = $w.Content; $w.Content = $null
+  $script:b = New-Object Windows.Controls.Border; $b.Resources = $w.Resources; $b.Child = $c; $b.Background = $w.Background; $b.UseLayoutRounding = $true
+  [Windows.Documents.TextElement]::SetForeground($b, $w.Foreground); [Windows.Documents.TextElement]::SetFontFamily($b, $w.FontFamily); [Windows.Documents.TextElement]::SetFontSize($b, 14)
 }
-"bad lines rejected: $($null -eq [LeagueRelay.PathStatus]::Parse('hello') -and $null -eq [LeagueRelay.PathStatus]::Parse($null))"
-$set = New-Object LeagueRelay.Settings $t; foreach ($a in '1.2','203.0.113.7','abc','203.0.113.7 & calc','::1','999.1.1.1') { $set.Server = $a; "address '$a' accepted: $($set.HasServer)" }
-"other tunnel now: $([LeagueRelay.OtherTunnel]::Find()); own tunnel up: $([LeagueRelay.Tunnel]::IsUp)"
+function Shot($name, $e = $b, $width = 1050, $height = 680) {
+  $e.Measure((New-Object Windows.Size $width, $height)); $e.Arrange((New-Object Windows.Rect 0, 0, $width, $(if ([double]::IsInfinity($height)) { $e.DesiredSize.Height } else { $height }))); $e.UpdateLayout()
+  $r = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]$e.ActualWidth), ([int]$e.ActualHeight), 96, 96, ([Windows.Media.PixelFormats]::Pbgra32); $r.Render($e)
+  $p = New-Object Windows.Media.Imaging.PngBitmapEncoder; $p.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($r)); $f = [IO.File]::Create("$t\$name.png"); $p.Save($f); $f.Close()
+}
+function New-Match($ping, $jitter, $lost) {
+  $g = New-Object PingShift.GamePing; $g.Written = Get-Date
+  foreach ($i in 1..30) { $g.Values.Add((& $ping $i)); $g.Jitter.Add($jitter); $g.Lost.Add((& $lost $i)); $g.Sent.Add(300) }
+  $g
+}
+$n = [NullString]::Value; $S = [PingShift.RelayState]; $now = Get-Date
+$real = [PingShift.GamePing]::Read([PingShift.GamePing]::FindLogs(), 30)
+"real reading: ping $($real.Latest), jitter $($real.Jitter[-1]), loss $($real.LossPercent) %, stable $($real.StablePercent) %, $($real.Values.Count) points"
+$bad = New-Match { param($i) 146 + $i % 4 * 5 } 22 { param($i) if ($i % 5 -eq 0) { 9 } else { 0 } }
+$good = New-Match { param($i) if ($i -lt 12) { 150 + $i % 4 * 5 } else { 48 + $i % 3 } } 2.4 { param($i) if ($i -eq 9) { 3 } else { 0 } }
+$path = [PingShift.PathStatus]::Parse('status in_use=31:0,61:2 all=61:0,31:0,307:2,61:0,245:9,214:0,92:0,61:0,348:0,92:0,61:0,-:100,205:0,285:0,248:0,37:0')
+$dead = [PingShift.PathStatus]::Parse('status in_use=-:100,-:100 all=-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100')
+
+New-Ui 'fresh' @()
+$ui.SetGame($bad, $now); $ui.Draw($S::Off, $null, $n, $false, $n); Shot '1-new-lagging'
+$ui.SetGame($real, $real.Written); $ui.Draw($S::Off, $null, $n, $false, 'ShadowPing'); Shot '2-shadowping-live'
+$ui.SetGame($null, $now); $ui.Draw($S::Off, $null, $n, $false, $n); Shot '3-no-data'
+$ui.Go('relay'); Shot '4-relay-setup'
+$ui.Go('test'); Shot '5-test-empty'
+0..3 | ForEach-Object { $ui.Row($_, $null) }; Shot '6-test-running'
+$ui.Go('set'); Shot '7-settings'
+Wait-Task ($ui.LoadGames()); $ui.Go('games'); Shot '8-games'
+
+New-Ui 'used' @('server=203.0.113.7', 'city=Madrid', 'normal=146.0')
+$ui.SetGame($real, $real.Written.AddMinutes(5)); $ui.Draw($S::Off, $null, $n, $true, $n); Shot '9-ready-last-match'
+$ui.Draw($S::Off, $null, $n, $true, 'ShadowPing'); Shot '10-blocked'
+$ui.SetGame($good, $now); $ui.Draw($S::Starting, $null, 'Finding the fastest routes.', $true, $n); Shot '11-connecting'
+$ui.Draw($S::On, $path, $n, $true, $n); Shot '12-on'
+Shot '13-tray' $ui.MakeMini().Content 260 ([double]::PositiveInfinity)
+$ui.Go('relay'); Shot '14-relay-on'; $ui.Go('dash')
+$ui.Window.FindName('ViewWorld').IsChecked = $true; Shot '15-world'; $ui.Window.FindName('ViewNear').IsChecked = $true
+$ui.SetGame($bad, $now); $ui.Draw($S::NoReply, $dead, "If it doesn't come back, turn the relay off to play normally.", $true, $n); Shot '16-no-reply'
+foreach ($city in 'Marseille', 'Paris', 'Amsterdam') { New-Ui "city-$city" @('server=203.0.113.7', "city=$city", 'normal=146.0'); $ui.SetGame($good, $now); $ui.Draw($S::On, $path, $n, $true, $n); Shot "17-$city" }
+
+"bad lines rejected: $($null -eq [PingShift.PathStatus]::Parse('hello') -and $null -eq [PingShift.PathStatus]::Parse($null))"
+$set = New-Object PingShift.Settings $t; foreach ($a in '1.2', '203.0.113.7', 'abc', '203.0.113.7 & calc', '::1', '999.1.1.1') { $set.Server = $a; "address '$a' accepted: $($set.HasServer)" }
+$set.Server = '203.0.113.7'; $set.City = 'Paris'; $set.Tray = $false; $set.Normal = 146.2; $set.Save(); $back = New-Object PingShift.Settings $t
+"settings survive: $($back.Server -eq '203.0.113.7' -and $back.City -eq 'Paris' -and -not $back.Tray -and $back.Notify -and $back.Normal -eq 146.2)"
+"other tunnel now: $([PingShift.OtherTunnel]::Find()); own tunnel up: $([PingShift.Tunnel]::IsUp)"
