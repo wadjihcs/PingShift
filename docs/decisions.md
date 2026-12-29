@@ -147,3 +147,8 @@
 68. **The design's two-client test does not notice replies sent to everybody,** because a client drops packets with another token. A
     test that watches the wire was added, and fails when the path lists are shared.
 69. **The setup text leaves out pathrelay's tests.** With them it passed Oracle's limit of 32 KB.
+70. **The whole server was tested on Ubuntu 24.04** (2026-12-29, in Docker: systemd 255, cargo 1.75, 1 GB of memory, a firewall that rejects
+    everything, throwaway keys; files in `docs/diag/scripts/lab`). The setup text ended with READY. Two PCs with real WireGuard each got
+    500 of 500 packets back while playing at once, and none of the other's. A reload, a broken list, a restart of another PC's interface
+    and a second setup run cost a running game nothing. Restarting pathrelay was a gap of 0.36 s. A copied key got no answer, and a new
+    home address was let in after 61 s. After a reboot everything came back. Swap could not be tested there: containers can't use it.
