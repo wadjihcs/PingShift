@@ -11,3 +11,16 @@ $k = New-Object PingShift.Keys $d; "made: error '$($k.Prepare())', ready $($k.Re
 $first = [IO.File]::ReadAllText("$d\keys.txt"); $k2 = New-Object PingShift.Keys $d; [void]$k2.Prepare(); "kept after a restart: $([IO.File]::ReadAllText("$d\keys.txt") -eq $first)"
 [IO.File]::WriteAllText("$d\setup.sh", $k2.ServerSetup())
 [IO.Directory]::CreateDirectory("$t\broken") | Out-Null; [IO.File]::WriteAllText("$t\broken\keys.txt", 'client=x'); $k3 = New-Object PingShift.Keys "$t\broken"; "damaged file: '$($k3.Prepare())', ready $($k3.Ready), untouched $([IO.File]::ReadAllText("$t\broken\keys.txt") -eq 'client=x')"
+
+# The match server: taken from League's log, and put into the tunnel's file while the match runs.
+function Allowed { (Get-Content "$d\league.conf" | Where-Object { $_ -like 'AllowedIPs*' }) -replace 'AllowedIPs = ' }
+"nothing learned: $(Allowed)"; $k2.Learn('104.160.141.3'); "one learned: $(Allowed)"
+$mark = [PingShift.Tunnel]::Mark("$d\league.conf"); $k2.Learn('104.160.141.3'); "the same one again changes nothing: $($mark -eq [PingShift.Tunnel]::Mark("$d\league.conf"))"
+1..9 | ForEach-Object { $k2.Learn("104.160.142.$_") }; $a = (Allowed) -split ', '; "after ten: $($a.Count - 1) learned, first $($a[1]), last $($a[-1])"
+$k2.Forget(); "after the match: $(Allowed)"
+$g = "$t\gamelogs\2026-12-29T20-00-00"; New-Item -ItemType Directory -Force $g | Out-Null; $csv = "$g\x_netstats.csv"
+function Read-Match($rows) { [IO.File]::WriteAllText($csv, "network.packets_sent,network.peer_address,network.peer_port`n" + $rows); $r = [PingShift.GamePing]::MatchServer("$t\gamelogs"); if ($r) { $r } else { 'none' } }
+"newest address: $(Read-Match "9,162.249.72.5,7024`n9,104.160.141.3,7024`n") (104.160.141.3 is right)"
+"half-written line is skipped: $(Read-Match "9,162.249.72.5,7024`n9,104.160.14") (162.249.72.5 is right)"
+"replay, home network, empty, junk: $(Read-Match "9,127.0.0.1,1`n") $(Read-Match "9,192.168.1.4,1`n") $(Read-Match "9,,1`n") $(Read-Match "9,1.2.3,1`n") (all none)"
+[void](Read-Match "9,162.249.72.5,7024`n"); (Get-Item $csv).LastWriteTime = (Get-Date).AddSeconds(-40); "old match: $(if ([PingShift.GamePing]::MatchServer("$t\gamelogs")) { 'found' } else { 'none' }) (none is right)"

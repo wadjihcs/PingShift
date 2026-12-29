@@ -8,7 +8,7 @@ things around it do. ShadowPing is built the same way: its diagnostics of 2026-1
 
 | Part | Where | What another game needs |
 |---|---|---|
-| Which addresses use the tunnel | `Keys.cs` (AllowedIPs), `server-setup.sh` (RIOT_NET) | that game's server addresses |
+| Which addresses use the tunnel | `Keys.cs` (AllowedIPs) | that game's server addresses |
 | Ping shown in the app | `Core.cs`, `GamePing` reads League's log | a ping to the game's server, or the relay's own ping |
 | Is a match running | `Core.cs`, `InMatch` | that game's program name |
 | Where the server should be | chosen for Riot's match server | a server near that game's servers |

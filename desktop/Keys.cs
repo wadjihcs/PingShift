@@ -1,5 +1,6 @@
 // The keys for the relay and WireGuard. The app makes them itself, so nobody has to handle key files.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -69,7 +70,12 @@ namespace PingShift
     /// <summary>Makes the keys once, and writes the files WireGuard and pathrelay need from them.</summary>
     public class Keys
     {
+        // Riot's match servers in western Europe. All logged matches used this network, so it is the guess until a match says better.
+        const string Fallback = "162.249.72.0/24";
+        const int MaxLearned = 8;
+
         readonly string file;
+        List<string> learned = new List<string>();      // match servers seen in the running match, the newest last
         string client, server, shared, relay;           // private keys in base64, the relay key in hex
 
         public string Conf { get; private set; }
@@ -114,11 +120,35 @@ namespace PingShift
 
         public bool Ready { get { return client != null; } }
 
+        /// <summary>
+        /// Puts the running match's server into the tunnel's file. A running tunnel keeps its old file: the change counts the next
+        /// time the relay is turned on, because replacing the tunnel cuts the match off for a moment.
+        /// </summary>
+        public void Learn(string address)
+        {
+            if (learned.Contains(address)) return;
+            Use(learned.Concat(new[] { address }).Skip(Math.Max(0, learned.Count + 1 - MaxLearned)).ToList());
+        }
+
+        /// <summary>Goes back to the usual network after a match. The next match can be on another server.</summary>
+        public void Forget() { if (learned.Count > 0) Use(new List<string>()); }
+
+        void Use(List<string> addresses)
+        {
+            if (!Ready) return;
+            List<string> before = learned;
+            learned = addresses;
+            // If the file is busy, the next look a few seconds later tries again.
+            try { File.WriteAllText(Conf, ClientConf()); }
+            catch (IOException) { learned = before; }
+            catch (UnauthorizedAccessException) { learned = before; }
+        }
+
         string ClientConf()
         {
             return string.Join("\r\n", "[Interface]", "PrivateKey = " + client, "Address = 10.66.0.2/32", "MTU = 1360", "", "[Peer]",
                 "PublicKey = " + PublicOf(server), "PresharedKey = " + shared, "Endpoint = 127.0.0.1:51821",
-                "AllowedIPs = 10.66.0.1/32, 162.249.72.0/24", "PersistentKeepalive = 25", "");
+                "AllowedIPs = 10.66.0.1/32, " + (learned.Count == 0 ? Fallback : string.Join(", ", learned.Select(a => a + "/32"))), "PersistentKeepalive = 25", "");
         }
 
         /// <summary>

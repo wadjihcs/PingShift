@@ -116,10 +116,7 @@ namespace PingShift
             try
             {
                 if (logs == null) return null;
-                FileInfo f = new DirectoryInfo(logs).GetDirectories()
-                    .OrderByDescending(d => d.Name).Take(3)
-                    .SelectMany(d => d.GetFiles("*_netstats.csv"))
-                    .OrderByDescending(x => x.LastWriteTimeUtc).FirstOrDefault();
+                FileInfo f = Newest(logs);
                 if (f == null) return null;
                 var g = new GamePing();
                 using (var s = new FileStream(f.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
@@ -149,6 +146,54 @@ namespace PingShift
             }
             catch (IOException) { return null; }                    // League is rotating its logs; the next read works
             catch (UnauthorizedAccessException) { return null; }
+        }
+
+        static FileInfo Newest(string logs)
+        {
+            return new DirectoryInfo(logs).GetDirectories()
+                .OrderByDescending(d => d.Name).Take(3)
+                .SelectMany(d => d.GetFiles("*_netstats.csv"))
+                .OrderByDescending(x => x.LastWriteTimeUtc).FirstOrDefault();
+        }
+
+        /// <summary>
+        /// The address of the match server League talks to right now, or null if its log has none yet. It is there even when nothing
+        /// comes back from that server, which is when it is needed most.
+        /// </summary>
+        public static string MatchServer(string logs)
+        {
+            try
+            {
+                FileInfo f = logs == null ? null : Newest(logs);
+                if (f == null || (DateTime.UtcNow - f.LastWriteTimeUtc).TotalSeconds > 25) return null;     // the last match, not this one
+                string found = null;
+                using (var s = new FileStream(f.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (var r = new StreamReader(s))
+                {
+                    int column = Array.IndexOf((r.ReadLine() ?? "").Split(','), "network.peer_address");
+                    if (column < 0) return null;
+                    string line;
+                    while ((line = r.ReadLine()) != null)
+                    {
+                        string[] cells = line.Split(',');
+                        // League may still be writing the last cell of the last line, and half an address can look like a whole one.
+                        if (column < cells.Length - 1 && IsPublic(cells[column])) found = cells[column];
+                    }
+                }
+                return found;
+            }
+            catch (IOException) { return null; }                    // as in Read, the next look works
+            catch (UnauthorizedAccessException) { return null; }
+        }
+
+        /// <summary>Whether this is a full IPv4 address on the internet. A replay plays from this PC, and must not enter the tunnel.</summary>
+        static bool IsPublic(string text)
+        {
+            System.Net.IPAddress a;
+            if (text.Split('.').Length != 4 || !System.Net.IPAddress.TryParse(text, out a) || a.ToString() != text) return false;
+            byte[] b = a.GetAddressBytes();
+            return b[0] != 0 && b[0] != 10 && b[0] != 127 && b[0] < 224 && !(b[0] == 192 && b[1] == 168) && !(b[0] == 172 && b[1] >= 16 && b[1] < 32)
+                && !(b[0] == 169 && b[1] == 254);
         }
 
         static double Cell(string[] cells, int i)

@@ -1,8 +1,9 @@
 #!/bin/bash
 # Relay for League of Legends, for a new Ubuntu 24.04 server. The PingShift app fills in the @...@ parts and copies the
 # result: paste it into the start-up script box ("Custom data", "User data" or "cloud-init") while creating the server.
-# pathrelay receives the client's packets over many paths and hands them to WireGuard, which forwards one client
-# to Riot's match server network and nowhere else. The log is /root/setup.log and ends with READY.
+# pathrelay receives the client's packets over many paths and hands them to WireGuard, which forwards one client.
+# Which addresses use the relay is decided on the PC, by AllowedIPs in its tunnel, so a new Riot address needs no
+# change here. The log is /root/setup.log and ends with READY.
 set -euo pipefail
 if [ "$(id -u)" != 0 ]; then echo "Run it with sudo."; exit 1; fi
 exec > >(tee -a /root/setup.log) 2>&1
@@ -11,8 +12,7 @@ SERVER_KEY='@SERVER_KEY@'
 CLIENT_PUB='@CLIENT_PUB@'
 PSK='@PSK@'
 RELAY_KEY='@RELAY_KEY@'
-RIOT_NET=162.249.72.0/24      # all 38 logged matches used 162.249.72.5
-RIOT_IP=162.249.72.5
+RIOT_IP=162.249.72.5          # only for the route test at the end; all 38 logged matches used it
 PORT=51820                    # WireGuard, reached only through pathrelay
 RELAY_PORT=51900              # pathrelay, open to the internet
 
@@ -66,12 +66,12 @@ PostDown = iptables -D INPUT -i wg0 -p icmp -j ACCEPT
 # Inserted at the top, so the last line here is checked first.
 PostUp = iptables -I FORWARD -i wg0 -j DROP
 PostUp = iptables -I FORWARD -i $IFACE -o wg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
-PostUp = iptables -I FORWARD -i wg0 -o $IFACE -s 10.66.0.2 -d $RIOT_NET -j ACCEPT
-PostUp = iptables -t nat -A POSTROUTING -s 10.66.0.2 -d $RIOT_NET -o $IFACE -j MASQUERADE
+PostUp = iptables -I FORWARD -i wg0 -o $IFACE -s 10.66.0.2 -j ACCEPT
+PostUp = iptables -t nat -A POSTROUTING -s 10.66.0.2 -o $IFACE -j MASQUERADE
 PostDown = iptables -D FORWARD -i wg0 -j DROP
 PostDown = iptables -D FORWARD -i $IFACE -o wg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
-PostDown = iptables -D FORWARD -i wg0 -o $IFACE -s 10.66.0.2 -d $RIOT_NET -j ACCEPT
-PostDown = iptables -t nat -D POSTROUTING -s 10.66.0.2 -d $RIOT_NET -o $IFACE -j MASQUERADE
+PostDown = iptables -D FORWARD -i wg0 -o $IFACE -s 10.66.0.2 -j ACCEPT
+PostDown = iptables -t nat -D POSTROUTING -s 10.66.0.2 -o $IFACE -j MASQUERADE
 
 [Peer]
 PublicKey = $CLIENT_PUB

@@ -2,7 +2,7 @@
 
 `pathrelay` keeps 16 connections open to a server abroad, measures all of them four times a second, and sends League's
 traffic over the best two at once. WireGuard encrypts the traffic and drops the extra copies.
-Only traffic to Riot's match network (162.249.72.0/24) uses it. The router is not touched.
+Only traffic to Riot's match servers uses it: 162.249.72.0/24, or the exact server once a match is running. The router is not touched.
 
 You need a server outside the country: your PC cannot leave the congested links without something on the other side.
 

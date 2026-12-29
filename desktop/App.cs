@@ -72,6 +72,7 @@ namespace PingShift
         string via;                                     // another program that carries League's traffic
         GamePing game;
         bool live;
+        bool playing;                       // whether League is in a match, as of the last refresh
 
         /// <summary>app: where pathrelay.exe, server.txt and the fonts are. data: where the keys and settings are kept.</summary>
         public Ui(string app, string data)
@@ -143,6 +144,7 @@ namespace PingShift
                 if (Ready)
                 {
                     relay.Start(place.EndPoint, keys.Relay);
+                    heard = Tunnel.Received(); heardAt = DateTime.UtcNow;
                     Set(RelayState.On, null);
                 }
                 else Set(RelayState.NoReply, "The tunnel was left on, but its setup is missing. Turn it off to play normally.");
@@ -168,6 +170,14 @@ namespace PingShift
             {
                 GamePing g = await Task.Run(() => GamePing.Read(logs, Points));
                 via = await Task.Run(() => OtherTunnel.Find());
+                playing = await Task.Run(() => GamePing.InMatch);
+                string server = playing ? await Task.Run(() => GamePing.MatchServer(logs)) : null;
+                // While the tunnel is being installed its file must not change, or the wrong one would count as installed.
+                if (state != RelayState.Starting && state != RelayState.Stopping)
+                {
+                    if (!playing) keys.Forget();
+                    else if (server != null) keys.Learn(server);
+                }
                 SetGame(g, DateTime.Now);
                 RememberNormal();
                 Announce();
@@ -218,6 +228,7 @@ namespace PingShift
             if (!relay.Running && Ready) relay.Start(place.EndPoint, keys.Relay);
             // The relay's own answers come from the server over the paths the game uses, and no firewall rule for pings can hide them.
             misses = relay.Answering ? 0 : misses + 1;
+            Listen(Tunnel.Received(), DateTime.UtcNow);
             if (misses < 3) return;
             misses = 0;
             if (await TurnOff(false))
@@ -227,6 +238,30 @@ namespace PingShift
             }
             // Windows refused. Trying again every few seconds would put a permission prompt over the game each time.
             else Set(RelayState.NoReply, "Your server stopped answering, but the tunnel is still on. Turn it off to play normally.");
+        }
+
+        const string Silent = "It's on, but nothing is reaching your match yet.";
+        long heard;                         // bytes received when the current 20 seconds began
+        DateTime heardAt;
+
+        /// <summary>
+        /// Says so when a match runs but its traffic doesn't come through the tunnel, for example because Riot uses a new address.
+        /// WireGuard's own handshakes are 92 bytes every two minutes and a match is thousands a second, so 1000 bytes tell them
+        /// apart. Outside a match silence is normal.
+        /// </summary>
+        void Listen(long received, DateTime now)
+        {
+            bool heardMatch = received - heard >= 1000;
+            if (!playing || heardMatch || received < heard)
+            {
+                heard = received; heardAt = now;
+                if (message == Silent) Set(RelayState.On, null);
+            }
+            else if ((now - heardAt).TotalSeconds >= 20)
+            {
+                heard = received; heardAt = now;
+                Set(RelayState.On, Silent);
+            }
         }
 
         /// <summary>The power button. Without a server it opens the page that says so.</summary>
@@ -260,7 +295,7 @@ namespace PingShift
             // 15 seconds, because WireGuard waits 5 before it repeats a lost handshake, and a crowded link abroad can lose a few.
             for (int i = 0; ok && i < 30; i++)
             {
-                if (Tunnel.Received() > before && relay.Answering) { misses = 0; Set(RelayState.On, null); return; }
+                if (Tunnel.Received() > before && relay.Answering) { misses = 0; heard = Tunnel.Received(); heardAt = DateTime.UtcNow; Set(RelayState.On, null); return; }
                 await Task.Delay(500);
             }
             // Leaving a tunnel up that does not work would cut League off.
@@ -275,7 +310,7 @@ namespace PingShift
         {
             string mark = Tunnel.Mark(keys.Conf);
             if (settings.Installed == mark && Tunnel.Installed && await Tunnel.Switch(true)) return null;
-            Set(RelayState.Starting, Tunnel.Installed ? "First time only: say yes to Windows." : "First time only: say yes to Windows. This installs WireGuard.");
+            Set(RelayState.Starting, settings.Installed != "" ? "The tunnel changed: say yes to Windows." : Tunnel.Installed ? "First time only: say yes to Windows." : "First time only: say yes to Windows. This installs WireGuard.");
             int? code = await Tunnel.Elevated(Tunnel.InstallCommand(keys.Conf));
             if (code == null) return "Windows wasn't allowed to do it, so nothing changed.";
             if (code != 0)
