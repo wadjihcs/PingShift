@@ -187,3 +187,5 @@
     switched the relay off and on again during the match: 1 packet of 6445 lost, no reconnect. League's own ping was 57 to 60 ms
     with the relay and 43 ms without it. So in the afternoon the normal route is faster. Whether the relay wins in the evening,
     when the normal route was at 71 ms the day before, is still to be measured.
+    The next 15 minutes with the relay stayed at 56 to 63 ms, with 1 more packet lost. Switching it off at 15:45 brought 43 ms back
+    without a lost packet. The way to the server was 47 ms just before the match, so roughly 10 ms are the server's way to Riot and back.
