@@ -5,3 +5,5 @@
 keys.txt
 server.txt
 app/settings.txt
+# Holds the server's keys.
+/server-setup.txt
