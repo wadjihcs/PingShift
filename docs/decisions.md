@@ -179,3 +179,6 @@
 80. **Tested on a copy of the real server in Docker** (2026-12-29): updated from the WireGuard version, then two PCs at once with 500 of 500
     packets each and none of the other's. A reload, a removed PC and a broken list cost the other PC nothing. A restart of the
     server's relay is a gap of 1.3 s.
+81. **The real server was updated on 2026-12-29 at 15:19.** The first try did nothing: 95 characters of an older command were left in front of
+    the pasted text, so it ran in the wrong shell and stopped at line 9. Its output still showed READY, from that older command. After
+    the update, from this PC for 40 seconds: best route 47 ms (47 to 59), no loss. That is the way to the server only, not to Riot.

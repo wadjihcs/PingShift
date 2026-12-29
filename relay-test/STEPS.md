@@ -28,7 +28,7 @@ Whoever plays only presses the power button. Steps 1 and 2 are done once, by who
 ### Update a server
 
 `app\PingShift.exe --server-update FILE` writes a text without any key. In the Azure portal: the server, **Operations**, **Run command**,
-**RunShellScript**, paste, **Run**. It takes a minute or two, keeps all keys, and is a gap of about 1.3 seconds for a running match.
+**RunShellScript**, empty the box, paste, **Run**. Line 1 must be `#!/bin/bash` and nothing else, or the server stops at line 9. It takes a minute or two, keeps all keys, and is a gap of about 1.3 seconds for a running match.
 
 ## 2. Build the server into the app (once)
 
