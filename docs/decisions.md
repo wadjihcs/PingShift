@@ -283,3 +283,10 @@
 118. **ShadowPing was not connected tonight.** Its own log says "connect_failed ... Not found (HTTP 404)" at 21:56:43, and Cloudflare and our relay were
     off. The good five minutes in that match (48 to 57 ms from about 21:55) were the normal route clearing by itself. On 2026-12-28 it was
     connected through Paris from 20:18 to 20:41, and the match in that time had a median of 48 ms, against 71 and 72 in the two before.
+119. **Azure's "Internet" routing, first measurement: not faster, but fewer lost tries** (22:52, two rounds, `raw/2026-12-29T22-51_servers-azure-routing.txt`). Three empty
+    storage accounts, in Frankfurt, London and Brussels, answer over both routes, so one city can be compared with itself. Best two paths, Microsoft's
+    network against ordinary carriers: Frankfurt 51 and 55 ms, London 46 and 52, Brussels 54 and 61. Unanswered: London 15 % against 1 %, Brussels
+    11 % against 0 %, Frankfurt 7 % against 12 %. The crowd had eased by then: the relay itself had fallen from 90 to about 50 ms. So this says
+    nothing yet about the worst hour. The accounts stay (resource group `skippr-test`, empty) until they were measured around 21:45.
+120. **A server in Brussels can't have that setting.** Azure answered RegionNotEnabledForRoutingPreferenceFeature. It would take a new server in
+    London or Frankfurt.

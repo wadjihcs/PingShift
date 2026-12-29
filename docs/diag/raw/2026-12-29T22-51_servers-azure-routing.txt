@@ -1,0 +1,26 @@
+2026-12-29 22:51:55, ms to each place, 16 paths, 6 rounds
+
+| place | best two paths | an ordinary path | no answer |
+|---|---|---|---|
+| Google's nearest | 28 | 48 | 2 % |
+| London, Microsoft | 46 | 76 | 18 % |
+| AWS Paris | 48 | 72 | 2 % |
+| Brussels, Microsoft | 49 | 146 | 11 % |
+| London, internet | 50 | 84 | 0 % |
+| Frankfurt, Microsoft | 51 | 108 | 5 % |
+| Frankfurt, internet | 55 | 144 | 8 % |
+| Brussels, internet | 61 | 124 | 0 % |
+
+2026-12-29 22:52:24, ms to each place, 16 paths, 6 rounds
+
+| place | best two paths | an ordinary path | no answer |
+|---|---|---|---|
+| Google's nearest | 25 | 47 | 6 % |
+| London, Microsoft | 45 | 74 | 11 % |
+| AWS Paris | 48 | 62 | 0 % |
+| Frankfurt, Microsoft | 51 | 95 | 9 % |
+| Frankfurt, internet | 54 | 111 | 16 % |
+| London, internet | 54 | 82 | 1 % |
+| Brussels, Microsoft | 58 | 103 | 11 % |
+| Brussels, internet | 60 | 102 | 0 % |
+
