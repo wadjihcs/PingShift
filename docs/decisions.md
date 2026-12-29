@@ -190,3 +190,18 @@
     over 80 ms; 2026-12-28 19:35, median 71 ms, 37 % over 80 ms.
     The next 15 minutes with the relay stayed at 56 to 63 ms, with 1 more packet lost. Switching it off at 15:45 brought 43 ms back
     without a lost packet. The way to the server was 47 ms just before the match, so roughly 10 ms are the server's way to Riot and back.
+
+## New look and name (preview only)
+
+83. **`docs/design/skippr.html` is a preview, not the app.** The user chose the name Skippr and sent four pictures (dark technical windows with
+    cut corners, a night map with one orange route). `desktop/` and `app/` stay as they are until the user approves it.
+84. **The map is the design.** With the relay off everything is steel blue; with it on, the route jumps over the map in orange and the land
+    under it warms up, so the state is visible at a glance and also behind the other pages. Orange only means the relay, stripes only mean
+    crowded, and every number and tick is a real value. Nothing moves once it is connected, so it costs no frames during a match.
+85. **Lettering: Bahnschrift,** which every Windows 10 and 11 has, in the narrow width the pictures use. WPF can use it too, so the app would
+    need no font files of its own.
+86. **Changed on purpose:** the pages moved from a side list to the title bar, "Find a game" moved to the Games page, the round power button
+    became a labelled one, and the map's World view is gone, because every place on it is in this region. When the relay is slower than the
+    normal route, the text next to the button says so. Diagnostics names the first step that is slow.
+87. **The preview's numbers are marked.** 121, 43 and 58 ms are measured; the rest are examples, and the page says so under the window.
+88. **Design skill added on this PC:** `unslop` by Damir Sokolovsky (CC BY 4.0), only its texts, without its scripts.
