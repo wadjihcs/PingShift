@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 const PEER_TTL: Duration = Duration::from_secs(3);
 const MAX_PEERS: usize = 64;
-const PIN_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+const PIN_TTL: Duration = Duration::from_secs(60);
 
 struct Peer {
     seen: Instant,
@@ -22,7 +22,7 @@ struct Peer {
 /// The one address that may use a token.
 struct Pin {
     ip: IpAddr,
-    since: Instant,
+    seen: Instant,
 }
 
 /// Runs the server until `stop` is set. `public` faces the internet and `wireguard` is WireGuard's local address.
@@ -83,13 +83,19 @@ pub fn run(public: UdpSocket, wireguard: SocketAddr, token: Token, stop: Arc<Ato
     Ok(())
 }
 
-/// Whether this address may use the token. The first one to present it keeps it for a day.
+/// Whether this address may use the token. The first one to present it keeps it until it has been silent for a minute.
+/// A connected client sends several packets a second, so only a client that left or got a new address loses its pin.
 ///
 /// The token is sent in the clear, so whoever reads one packet could otherwise have every reply copied to them. Old pins go
 /// before the check: a new address is turned away here, so nothing after this point would ever get to clear them.
 fn admit(pins: &mut HashMap<Token, Pin>, token: Token, ip: IpAddr, now: Instant) -> bool {
-    pins.retain(|_, p| now.duration_since(p.since) < PIN_TTL);
-    pins.entry(token).or_insert(Pin { ip, since: now }).ip == ip
+    pins.retain(|_, p| now.duration_since(p.seen) < PIN_TTL);
+    let pin = pins.entry(token).or_insert(Pin { ip, seen: now });
+    if pin.ip != ip {
+        return false; // and the pin stays as it was, so a stranger cannot keep it alive
+    }
+    pin.seen = now;
+    true
 }
 
 /// The paths the client asked for, or the most recent one if it asked for none.
@@ -107,18 +113,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_token_belongs_to_one_address_for_a_day() {
-        let (now, mut pins) = (Instant::now(), HashMap::new());
+    fn a_token_belongs_to_one_address_until_it_goes_silent() {
+        let (start, mut pins) = (Instant::now(), HashMap::new());
         let ip = |n: u8| IpAddr::from([192, 0, 2, n]);
-        let last = now + PIN_TTL - Duration::from_secs(1);
-        assert!(admit(&mut pins, [1; 16], ip(1), now));
-        assert!(!admit(&mut pins, [1; 16], ip(2), now));
-        assert!(admit(&mut pins, [2; 16], ip(2), now)); // another token has its own pin
-        assert!(admit(&mut pins, [1; 16], ip(1), last));
-        assert!(!admit(&mut pins, [1; 16], ip(2), last));
-        // The day counts from the first packet, so using the token does not extend it.
-        assert!(admit(&mut pins, [1; 16], ip(2), now + PIN_TTL));
-        assert!(!admit(&mut pins, [1; 16], ip(1), now + PIN_TTL));
+        let at = |s: u64| start + Duration::from_secs(s);
+        assert!(admit(&mut pins, [1; 16], ip(1), start));
+        assert!(!admit(&mut pins, [1; 16], ip(2), start));
+        assert!(admit(&mut pins, [2; 16], ip(2), start)); // another token has its own pin
+        // Every packet from the owner starts the minute again, and a stranger's packets do not.
+        assert!(admit(&mut pins, [1; 16], ip(1), at(50)));
+        assert!(!admit(&mut pins, [1; 16], ip(2), at(100)));
+        assert!(!admit(&mut pins, [1; 16], ip(2), at(109)));
+        assert!(admit(&mut pins, [1; 16], ip(2), at(110)));
+        assert!(!admit(&mut pins, [1; 16], ip(1), at(111)));
     }
 
     #[test]

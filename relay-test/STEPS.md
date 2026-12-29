@@ -37,8 +37,8 @@ The app shows League's ping, jitter and packet loss during any match, even witho
 in the tray, next to the clock. Right-click the icon to quit. If the server stops answering, the app switches the relay off
 by itself, says so, and your normal connection is back.
 
-If your internet provider gives you a new address, the server ignores this PC for up to 24 hours, because the relay's key
-belongs to one address at a time. `sudo systemctl restart pathrelay` on the server ends that at once.
+If your internet provider gives you a new address while you play, the app switches the relay off. Wait a minute before you turn it
+on again: the relay's key belongs to one address, until that address has been silent for a minute.
 
 To rebuild the app: `cargo build --release` in `pathrelay`, then `desktop\build.ps1`.
 

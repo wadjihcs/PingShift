@@ -131,3 +131,6 @@
     "Connected" already needs a handshake, so any-growth-at-all would never or always warn.
 61. **The first address to use the relay's key keeps it for 24 hours.** If the home connection gets a new address within that day, the server
     ignores this PC until the day is over or `systemctl restart pathrelay` runs on the server.
+62. **Replaces the 24 hours in 61: the key is free after a minute of silence.** The user chose it, so that a new home address doesn't lock
+    them out for a day. The price: someone who copied the key could take it while the owner is offline, and lock them out while they
+    keep sending. They still can't read or join the tunnel, because WireGuard has its own keys.
