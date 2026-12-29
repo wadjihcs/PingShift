@@ -1,1 +1,4 @@
-/app/
+# Keys and VPN configs never go to GitHub
+*.key
+*.pem
+*.conf

@@ -1,0 +1,7 @@
+[package]
+name='fuzzprobe'
+version='0.1.0'
+edition='2021'
+[dependencies]
+libfuzzer-sys='0.4'
+[workspace]

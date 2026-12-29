@@ -79,3 +79,6 @@
 37. **Server for the relay: free and without a card, or none.** The user turned down Edahabia and CIB. Azure for
     Students is the most trusted option if the user is a student (its regions differ per account). Small free-VPS sites
     are out: GratisVPS and AlaVPS have many scam reports, and VPSFree could not be checked.
+38. **Everything goes to GitHub.** At the user's request the project is in the private repo `wadjihcs/league-relay`,
+    including the brief, the measurement scripts and the built app. Left out: keys and Rust's `target/` build cache,
+    which `cargo build` recreates.

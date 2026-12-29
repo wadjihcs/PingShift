@@ -1,0 +1,25 @@
+﻿param($exe,$t,$relay)
+Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Xaml
+[void][Reflection.Assembly]::LoadFrom($exe)
+$key="$t\keys\relay.key"; [IO.File]::WriteAllText($key, '00112233445566778899aabbccddeeff')
+# 1. relay process: no server, then a server, then leftovers and a crash
+$rp = New-Object LeagueRelay.RelayProcess $relay
+$rp.Start('127.0.0.1:51900', $key); Start-Sleep 3; "no server: running $($rp.Running), answering $($rp.Answering)"
+Copy-Item $relay "$t\server.exe" -Force
+$srv = Start-Process "$t\server.exe" -ArgumentList 'server','127.0.0.1:51900','127.0.0.1:9','"' -PassThru -WindowStyle Hidden; Start-Sleep 1; "bad key file: server exited $($srv.HasExited)"
+$srv = Start-Process "$t\server.exe" -ArgumentList 'server','127.0.0.1:51900','127.0.0.1:9',"`"$key`"" -PassThru -WindowStyle Hidden
+Start-Sleep 3; "server up: answering $($rp.Answering), in use $($rp.Status.InUse.Count), all $($rp.Status.All.Count)"
+$rp2 = New-Object LeagueRelay.RelayProcess $relay; $rp2.Start('127.0.0.1:51900', $key); Start-Sleep 3
+"second start replaced the first: old running $($rp.Running), new answering $($rp2.Answering)"
+$srv.Kill(); Start-Sleep 5; "server gone: answering $($rp2.Answering)"
+$rp2.Stop(); Start-Sleep 1; "left over: $(@(Get-Process pathrelay -ErrorAction SilentlyContinue | Where-Object Path -eq $relay).Count)"
+$rp3 = New-Object LeagueRelay.RelayProcess $relay; $rp3.Start('127.0.0.1:51900', "$t\none"); Start-Sleep 1; "bad key: running $($rp3.Running), says '$($rp3.Error)'"; $rp3.Stop()
+# 2. the real window, off-screen and without taking focus
+$ui = New-Object LeagueRelay.Ui $t
+$w = $ui.Window; $w.WindowStartupLocation='Manual'; $w.Left=-9000; $w.Top=0; $w.ShowActivated=$false; $w.ShowInTaskbar=$false
+$ui.Run()
+$w.FindName('Server').Text = '203.0.113.7'
+$timer = New-Object Windows.Threading.DispatcherTimer; $timer.Interval=[TimeSpan]::FromSeconds(4)
+$timer.Add_Tick({ $timer.Stop(); "window: ping '$($w.FindName('PingValue').Text)' ($($w.FindName('PingNote').Text)), relay '$($w.FindName('RelayState').Text)', button enabled $($w.FindName('Toggle').IsEnabled), size $([int]$w.ActualWidth)x$([int]$w.ActualHeight)" | Out-Host; $w.Close() })
+$timer.Start(); $app = New-Object Windows.Application; [void]$app.Run($w)
+"closed cleanly; saved: $((Get-Content "$t\settings.txt") -join '; ')"
