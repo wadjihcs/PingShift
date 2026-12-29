@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relay dashboard preview</title>
+<style>
+@FONTS@
+:root{--base:#090B10;--card:#111520;--line:#1E2538;--cyan:#00E5FF;--good:#00E676;--mid:#FFB300;--bad:#FF3D00;--ink:#E8ECF5;--dim:#929DB8;--up:#1A2032}
+*{box-sizing:border-box}
+body{margin:0;background:#2A2F3A;color:#E8ECF5;font:14px/1.45 "Space Grotesk",Inter,"Segoe UI",sans-serif;padding:18px 16px;min-height:100vh}
+button,select,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.mono{font-family:"JetBrains Mono","Cascadia Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#try{max-width:1050px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#try button,#try select{background:#3B4252;border-radius:6px;padding:6px 12px;border:0}#try select option{background:#3B4252}
+#fit{margin:0 auto;transform-origin:0 0}
+#win{width:1050px;height:680px;background:var(--base);border-radius:10px;overflow:hidden;display:grid;grid-template:48px 1fr/176px 1fr;position:relative;box-shadow:0 18px 50px #0008;transform-origin:0 0}
+/* top bar */
+#top{grid-column:1/-1;display:flex;align-items:center;border-bottom:1px solid var(--line)}
+#logo{width:176px;padding-left:18px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+#badge{display:flex;align-items:center;gap:8px;margin-left:16px;background:var(--up);border-radius:6px;padding:5px 11px;font-size:13px}#badge b{width:8px;height:8px;border-radius:50%;background:var(--good)}
+#find{margin-left:auto;position:relative}#find input{width:250px;height:32px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:0 10px 0 34px}#find input::placeholder{color:var(--dim)}#find svg{position:absolute;left:10px;top:8px;width:16px;height:16px;color:var(--dim)}
+#ctl{display:flex;margin-left:14px;height:100%}#ctl button{width:44px;color:var(--dim);font-size:15px}#ctl button:hover{background:var(--up);color:var(--ink)}
+/* side */
+#side{border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:3px}
+#side button{display:flex;align-items:center;gap:11px;height:40px;padding:0 11px;border-radius:7px;color:var(--dim);text-align:left}
+#side button:hover{color:var(--ink)}#side button[aria-current=page]{background:var(--up);color:var(--cyan)}#side .last{margin-top:auto}
+main{padding:16px;overflow:auto}main[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+/* dashboard */
+#dash{display:grid;grid-template:408px 1fr/620px 1fr;gap:16px;overflow:hidden}#dash[hidden]{display:none}
+#map{position:relative;overflow:hidden}#map svg.m{position:absolute;inset:0;width:100%;height:100%}
+#pill{position:absolute;top:14px;left:16px;display:flex;align-items:center;gap:10px;background:#090B10E0;border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:15px}
+#pill s{color:var(--dim)}#save{color:#04130B;background:var(--good);border-radius:5px;padding:1px 8px;font-weight:600}
+#zoom{position:absolute;right:14px;top:14px;display:flex;background:#090B10E0;border:1px solid var(--line);border-radius:8px;overflow:hidden}#zoom button{padding:7px 12px;color:var(--dim)}#zoom [aria-pressed=true]{color:var(--cyan);background:var(--up)}
+.view{transition:opacity .25s}.hide{opacity:0;pointer-events:none}
+.route{stroke:var(--cyan);stroke-width:3;fill:none;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+[data-s=on] .route{transition:stroke-dashoffset .7s ease;stroke-dashoffset:0}[data-s=on] .route.two{transition-delay:.55s}
+.glow{opacity:0;transition:opacity .6s}[data-s=on] .glow{opacity:1}
+.isp{stroke:var(--mid);stroke-width:2.5;fill:none;stroke-dasharray:2 7;stroke-linecap:round;transition:opacity .4s}[data-s=on] .isp{opacity:.28}
+.relay{transition:opacity .4s}[data-s=off] .relay{opacity:.45}
+#ctrl{padding:18px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;overflow:hidden}
+#ctrl h1{font-size:18px;margin:0;line-height:1.25}#ctrl .sub{color:var(--dim);font-size:13px;margin:2px 0 0}
+#go{width:132px;height:132px;border-radius:50%;margin:20px 0 12px;display:grid;place-items:center;background:var(--up);color:var(--dim);box-shadow:inset 0 0 0 3px #38425F;transition:box-shadow .35s,color .35s,background .35s;position:relative}
+#go svg{width:46px;height:46px}#go:hover{color:var(--ink)}#go:active{transform:scale(.97)}
+[data-s=on] #go{color:var(--cyan);background:#0B2430;box-shadow:inset 0 0 0 3px var(--cyan),0 0 34px #00E5FF45}
+[data-s=wait] #go:after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--cyan);animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+#state{font-size:17px;font-weight:600}[data-s=on] #state{color:var(--cyan)}
+label.sel{width:100%;margin-top:auto;text-align:left;font-size:13px;color:var(--dim)}label.sel select{display:block;width:100%;margin-top:5px;height:36px;background:var(--base);border:1px solid #38425F;border-radius:6px;padding:0 8px;color:var(--ink)}
+#strip{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+#strip .card{padding:13px 16px;display:flex;flex-direction:column;overflow:hidden}#strip h2{font-size:13px;font-weight:500;color:var(--dim);margin:0}
+.big{font-size:32px;line-height:1.25;font-weight:600}.big small{font-size:15px;color:var(--dim);font-weight:400}.foot{margin-top:auto;font-size:13px;color:var(--dim)}
+#spark{height:56px;margin:auto -16px -13px;display:block;width:calc(100% + 32px)}
+#bars{display:flex;gap:3px;height:20px;align-items:flex-end;margin:8px 0}#bars i{flex:1;background:var(--good);border-radius:1px}
+/* pages */
+h1.p{font-size:22px;margin:4px 0 2px}.lead{color:var(--dim);margin:0 0 16px}
+.games{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.games .card{padding:14px;display:flex;gap:12px;align-items:center;text-align:left}.games b{display:block}.games span{color:var(--dim);font-size:13px}
+.t{width:42px;height:42px;border-radius:9px;display:grid;place-items:center;font-weight:700;flex:none}
+table{width:100%;border-collapse:collapse}td,th{padding:11px 16px;text-align:left;border-top:1px solid var(--line);font-weight:400}th{color:var(--dim);border:0;font-size:13px}td button{color:var(--cyan)}
+.sk{display:inline-block;width:64px;height:12px;border-radius:4px;background:#26304A;animation:pulse 1.1s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.35}}
+.act{background:var(--cyan);color:#04141A;font-weight:600;border-radius:7px;padding:9px 16px}
+.set{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-top:1px solid var(--line);gap:20px}.set:first-child{border:0}.set span{color:var(--dim);font-size:13px;display:block}
+.sw{width:44px;height:24px;border-radius:12px;background:#38425F;position:relative;flex:none}.sw:after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;left:3px;top:3px;transition:left .15s}.sw[aria-checked=true]{background:#007F8F}.sw[aria-checked=true]:after{left:23px}
+#toast{position:absolute;right:16px;bottom:16px;width:318px;padding:13px 16px;background:var(--up);border:1px solid #38425F;border-radius:10px;display:flex;gap:12px;align-items:center;transform:translateX(350px);visibility:hidden;transition:transform .3s,visibility .3s;z-index:3}#toast.show{transform:none;visibility:visible}#toast span{color:var(--dim);font-size:13px;display:block}
+#tray{display:none;width:250px;background:var(--card);border:1px solid #38425F;border-radius:10px;padding:14px;position:absolute;right:0;bottom:0}#tray .big{margin:2px 0 10px}#tray button{width:100%;height:38px;border-radius:7px;background:var(--up);margin-top:8px}
+.min #win{display:none}.min #tray{display:block}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div id="try"><span>Preview with example numbers.</span><label>Try a name <select id="name"></select></label><button id="say">Show "game detected"</button><button id="mini">Show tray menu</button></div>
+<div id="fit"><div id="win" data-s="on">
+<div id="top"><div id="logo"><svg class="i" viewBox="0 0 24 24" style="color:var(--cyan);width:22px;height:22px"><circle cx="4" cy="17" r="2.5"/><circle cx="20" cy="7" r="2.5"/><path d="M6.4 16C12 14 8 9 17.5 7.3"/></svg><span id="brand"></span></div>
+<div id="badge"><b></b><span id="game">League of Legends</span></div>
+<div id="find"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="q" aria-label="Find a game or region" placeholder="Find a game or region"></div>
+<div id="ctl"><button id="hide" aria-label="Minimize to tray">—</button><button aria-label="Maximize">□</button><button aria-label="Close">×</button></div></div>
+<nav id="side" aria-label="Pages"></nav>
+
+<main id="dash">
+<div class="card" id="map">
+<svg class="m" viewBox="0 0 620 360" preserveAspectRatio="xMidYMid slice" aria-label="Map of the route from your PC through the relay to the match server">
+<defs><radialGradient id="g"><stop offset="0" stop-color="#00E5FF" stop-opacity=".2"/><stop offset="1" stop-color="#00E5FF" stop-opacity="0"/></radialGradient></defs>
+<g class="view" id="near"><path d="@NEAR@" stroke="#2B3654" stroke-width="4" stroke-linecap="round"/>
+<ellipse class="glow" cx="255" cy="172" rx="190" ry="165" fill="url(#g)"/>
+<path class="isp" d="M291 249Q420 185 284 86"/><path class="route" id="r1" pathLength="1"/><path class="route two" id="r2" pathLength="1"/>
+<g fill="#090B10" stroke="#E8ECF5" stroke-width="3"><circle cx="291" cy="249" r="6"/><circle cx="284" cy="86" r="6"/><circle class="relay" id="rd" r="6" stroke="#00E5FF"/></g>
+<g fill="#E8ECF5" font-size="13" font-weight="600" style="paint-order:stroke" stroke="#111520" stroke-width="5" stroke-linejoin="round"><text x="304" y="260">Your PC</text><text x="297" y="82">Match server, Paris</text><text class="relay" id="rt"></text><text x="366" y="208" fill="#FFB300" font-weight="500">Normal route</text></g></g>
+<g class="view hide" id="world"><path d="@WORLD@" stroke="#2B3654" stroke-width="3.2" stroke-linecap="round"/><circle class="glow" cx="302" cy="94" r="70" fill="url(#g)"/>
+<path class="route" pathLength="1" d="M306 110Q292 110 295 100"/><path class="route two" pathLength="1" d="M295 100Q290 84 305 78"/><g fill="#E8ECF5"><circle cx="306" cy="110" r="3.5"/><circle cx="295" cy="100" r="3.5" fill="#00E5FF"/><circle cx="305" cy="78" r="3.5"/></g></g></svg>
+<div id="pill" class="mono"></div><div id="zoom"><button aria-pressed="true" data-v="near">Region</button><button aria-pressed="false" data-v="world">World</button></div></div>
+
+<div class="card" id="ctrl"><h1 id="title">League of Legends</h1><p class="sub">Match server in Paris</p>
+<button id="go" aria-label="Connect"><svg class="i" viewBox="0 0 24 24"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.77.04"/></svg></button><div id="state" role="status"></div><p class="sub" id="why"></p>
+<label class="sel">Match region<select><option>EU West, Paris</option><option>EU West, Frankfurt</option><option>EU Nordic and East</option></select></label></div>
+
+<div id="strip">
+<div class="card"><h2>Ping</h2><div class="big mono"><span id="ping"></span> <small>ms</small></div><svg id="spark" viewBox="0 0 200 62" preserveAspectRatio="none"><path id="area" opacity=".16"/><path id="ln" fill="none" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
+<div class="card"><h2>Jitter</h2><div class="big mono"><span id="jit"></span> <small>ms</small></div><div class="foot mono" id="stable"></div></div>
+<div class="card"><h2>Packet loss</h2><div class="big mono"><span id="loss"></span><small>%</small></div><div id="bars"></div><div class="foot">Last 60 seconds</div></div>
+<div class="card"><h2>Active route</h2><div class="big mono" id="node"></div><div class="foot" id="proto"></div></div>
+</div></main>
+
+<main id="games" hidden><h1 class="p">Games</h1><p class="lead">Found on this PC. Pick the one you want to play.</p><div class="games"></div></main>
+<main id="nodes" hidden><h1 class="p">Relay nodes</h1><p class="lead">Ping from your PC to each relay.</p><div class="card"><table><thead><tr><th>Relay</th><th>City</th><th>Ping</th><th>Loss</th><th></th></tr></thead><tbody></tbody></table></div></main>
+<main id="diag" hidden><h1 class="p">Diagnostics</h1><p class="lead">Find out where the lag comes from.</p><button class="act" id="run">Run the test</button><div class="card" style="margin-top:16px"><table><thead><tr><th>Step</th><th>Ping</th><th>Loss</th><th>Result</th></tr></thead><tbody></tbody></table></div></main>
+<main id="sets" hidden><h1 class="p">Settings</h1><p class="lead">Changes are saved right away.</p><div class="card" id="list"></div></main>
+<div id="toast" role="status"><svg class="i" viewBox="0 0 24 24" style="color:var(--good)"><path d="M20 6 9 17l-5-5"/></svg><div>League of Legends detected<span>Best route ready (MAD-01)</span></div></div>
+</div>
+<div id="tray"><b id="tn"></b><div class="big mono"><span id="tp"></span> <small>ms</small></div><button id="tgo"></button><button id="open">Open window</button></div></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],win=$('#win'),I=p=>`<svg class="i" viewBox="0 0 24 24">${p}</svg>`;
+const names=['PingShift','Vektor','Kinetix','Veloce','Rift','Nodus','Strata','Pathway','TunnelX','RelayZero','DirectLine','AetherRoute','PulseNet','Synapse','PhantomRoute'];
+$('#name').innerHTML=names.map(n=>`<option>${n}</option>`).join('');const named=()=>{$('#brand').textContent=$('#tn').textContent=$('#name').value};$('#name').onchange=named;named();
+const pages=[['dash','Dashboard','<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>'],['games','Games','<path d="M6 11h4M8 9v4M15 12h.01M18 10h.01M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.42.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/>'],['nodes','Relay nodes','<rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/>'],['diag','Diagnostics','<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>'],['sets','Settings','<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>']];
+$('#side').innerHTML=pages.map(([id,n,p],i)=>`<button data-p="${id}" class="${i==4?'last':''}">${I(p)}${n}</button>`).join('');
+function page(id){$$('main').forEach(m=>m.hidden=m.id!==id);$$('#side button').forEach(b=>b.dataset.p===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(id==='nodes')nodes()}
+$$('#side button').forEach(b=>b.onclick=()=>page(b.dataset.p));
+const games=[['League of Legends','LoL','#C89B3C'],['Teamfight Tactics','TFT','#7C4DFF'],['Counter-Strike 2','CS2','#E8A13A'],['Deadlock','DL','#8FA36B'],['Marvel Rivals','MR','#E2475B'],['The Finals','TF','#E8ECF5'],['Rust','R','#CD5A34'],['Warframe','WF','#6FA8C9'],['Street Fighter 6','SF6','#D98AC0']];
+function list(q=''){$('.games').innerHTML=games.filter(g=>g[0].toLowerCase().includes(q.toLowerCase())).map(g=>`<button class="card" data-g="${g[0]}"><div class="t" style="background:${g[2]};color:#090B10">${g[1]}</div><div><b>${g[0]}</b><span>Installed</span></div></button>`).join('')||'<p class="lead">No game with that name on this PC.</p>';$$('.games button').forEach(b=>b.onclick=()=>{$('#game').textContent=$('#title').textContent=b.dataset.g;page('dash')})}list();
+$('#q').oninput=e=>{list(e.target.value);page('games')};
+let node='MAD-01';const relays=[['MAD-01','Madrid',38,223,200],['MRS-01','Marseille',44,314,160],['LON-01','London',61,259,50],['FRA-02','Frankfurt',74,347,69],['MIL-01','Milan',97,352,131]],now=()=>relays.find(r=>r[0]===node);
+const col=v=>v<40?'var(--good)':v<=90?'var(--mid)':'var(--bad)';
+function nodes(){const t=$('#nodes tbody');t.innerHTML=relays.map(r=>`<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td><i class="sk"></i></td><td><i class="sk"></i></td><td></td></tr>`).join('');
+relays.forEach((r,i)=>setTimeout(()=>{const c=t.rows[i]&&t.rows[i].cells;if(!c)return;c[2].innerHTML=`<span class="mono" style="color:${col(r[2])}">${r[2]} ms</span>`;c[3].innerHTML='<span class="mono">0.0%</span>';c[4].innerHTML=r[0]===node?'In use':'<button>Use this one</button>';const b=c[4].querySelector('button');if(b)b.onclick=()=>{node=r[0];nodes();step()}},500+i*220))}
+const steps=[['Your router','1 ms','0.0%','Good'],['Your provider','4 ms','0.0%','Good'],['Link abroad','84 ms','1.8%','Crowded'],['Relay, Madrid','38 ms','0.0%','Good']];
+$('#diag tbody').innerHTML='<tr><td colspan="4" style="color:var(--dim)">No test yet. It takes a few seconds.</td></tr>';
+$('#run').onclick=()=>{const t=$('#diag tbody');t.innerHTML=steps.map(s=>`<tr><td>${s[0]}</td>${'<td><i class="sk"></i></td>'.repeat(3)}</tr>`).join('');steps.forEach((s,i)=>setTimeout(()=>{const c=t.rows[i].cells;c[1].innerHTML=`<span class="mono">${s[1]}</span>`;c[2].innerHTML=`<span class="mono">${s[2]}</span>`;c[3].innerHTML=`<span style="color:${s[3]==='Good'?'var(--good)':'var(--mid)'}">${s[3]}</span>`},600*(i+1)))};
+$('#list').innerHTML=[['Only send game traffic through the relay','Browsing and downloads keep your normal route.',1],['Open when Windows starts','The app waits quietly in the tray.',0],['Tell me when a game is detected','Shows a small message in the corner.',1],['Keep running in the tray when I close the window','',1]].map(s=>`<div class="set"><div>${s[0]}<span>${s[1]}</span></div><button class="sw" role="switch" aria-checked="${!!s[2]}" aria-label="${s[0]}"></button></div>`).join('')+'<div class="set"><div>Shortcut to connect or disconnect</div><span class="mono" style="font-size:14px;color:var(--ink)">Ctrl + Shift + R</span></div>';
+$$('.sw').forEach(b=>b.onclick=()=>b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true'));
+$$('#zoom button').forEach(b=>b.onclick=()=>{$$('#zoom button').forEach(x=>x.setAttribute('aria-pressed',x===b));['near','world'].forEach(v=>$('#'+v).classList.toggle('hide',v!==b.dataset.v))});
+let hist=[],tick=0;const on=()=>win.dataset.s==='on',next=()=>{tick++;return on()?now()[2]+[0,1,0,-1,0,2,0,1,-1,0][tick%10]:84+[0,22,-9,31,4,-14,40,12,-6,18][tick*3%10]};
+function draw(){const s=win.dataset.s,v=hist[hist.length-1],o=s==='on',n=now(),[x,y]=n.slice(3),left=x<285;$('#r1').setAttribute('d',`M291 249Q${(291+x)/2+(left?13:14)} ${(249+y)/2-34} ${x} ${y}`);$('#r2').setAttribute('d',`M${x} ${y}Q${(x+284)/2-(left?48:-20)} ${(y+86)/2-(left?33:28)} 284 86`);$('#rd').setAttribute('cx',x);$('#rd').setAttribute('cy',y);const rt=$('#rt');rt.setAttribute('x',x+(left?-12:12));rt.setAttribute('y',y+5);rt.setAttribute('text-anchor',left?'end':'start');rt.textContent='Relay, '+n[1];
+$('#ping').textContent=$('#tp').textContent=v;$('#ping').style.color=$('#tp').style.color=col(v);
+const pts=hist.map((h,i)=>`${(i*200/(hist.length-1)).toFixed(1)} ${(58-h*.42).toFixed(1)}`).join('L');$('#ln').setAttribute('d','M'+pts);$('#area').setAttribute('d','M'+pts+'L200 62L0 62Z');$('#ln').setAttribute('stroke',col(v));$('#area').setAttribute('fill',col(v));
+$('#jit').textContent=o?'1.2':'14.6';$('#jit').style.color=o?'var(--good)':'var(--mid)';$('#stable').textContent=(o?'99.4':'81.0')+'% stable';
+$('#loss').textContent=o?'0.0':'1.8';$('#loss').style.color=o?'var(--good)':'var(--bad)';$('#bars').innerHTML=Array.from({length:20},(_,i)=>{const bad=!o&&[3,8,9,15].includes(i);return `<i style="height:${bad?20:6}px;${bad?'background:var(--bad)':''}"></i>`}).join('');
+$('#node').textContent=o?node:'Normal';$('#proto').textContent=o?`UDP through ${n[1]}`:'Your provider picks the route';
+$('#pill').innerHTML=o?'<s>84 ms (ISP)</s><span>→</span><span>'+n[2]+' ms (Relayed)</span><span id="save"'+(n[2]>84?' style="background:var(--bad);color:#090B10"':'')+'>'+(n[2]>84?'+':'-')+Math.abs(84-n[2])+' ms</span>':'<span>84 ms (ISP)</span><span style="color:var(--dim)">on your normal route</span>';
+$('#state').textContent=o?'Connected':s==='wait'?'Connecting':'Connect';$('#why').textContent=o?'Your game uses the fast route.':s==='wait'?'Finding the fastest route.':'Your game uses the normal route.';$('#go').setAttribute('aria-label',o?'Disconnect':'Connect');$('#tgo').textContent=o?'Disconnect':'Connect'}
+function flip(){if(win.dataset.s==='wait')return;if(on()){win.dataset.s='off'}else{win.dataset.s='wait';setTimeout(()=>{win.dataset.s='on';step()},1100)}step()}
+function step(){hist.push(next());if(hist.length>60)hist.shift();draw()}
+win.dataset.s='off';for(let i=0;i<34;i++)hist.push(next());win.dataset.s='on';for(let i=0;i<26;i++)hist.push(next());draw();setInterval(step,1000);
+$('#go').onclick=$('#tgo').onclick=flip;const toast=()=>{$('#toast').classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').classList.remove('show'),4000)};$('#say').onclick=()=>{tray(0);toast()};
+const tray=v=>{document.body.classList.toggle('min',!!v);$('#mini').textContent=v?'Back to the window':'Show tray menu'};$('#mini').onclick=()=>tray(!document.body.classList.contains('min'));$('#hide').onclick=()=>tray(1);$('#open').onclick=()=>tray(0);
+function fit(){const k=Math.min(1,(innerWidth-32)/1050);win.style.transform=`scale(${k})`;$('#fit').style.cssText=`width:${1050*k}px;height:${680*k}px;position:relative`}onresize=fit;fit();page('dash');
+</script></body></html>

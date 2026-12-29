@@ -89,3 +89,6 @@
 40. **The look is the user's choice.** `docs/design/options.html` has four, three of them modelled on real apps. Until
     then `app\` keeps the old window, and the new code in `desktop/` has a draft window (option D, wide).
 41. **The app refuses to turn on while ShadowPing or Cloudflare is on.** Only one can carry the game.
+42. **Preview of the user's own design brief.** `docs/design/dashboard.html` is a clickable dark dashboard with example
+    numbers, built by `build.py` from `dashboard.src.html`, `dots.json` and `fonts.css`. The live app is unchanged. The brief's green limit of
+    40 ms is kept in the preview; the user's best measured ping is about 48 ms, so the real app would never turn green.
