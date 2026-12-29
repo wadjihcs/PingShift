@@ -208,3 +208,13 @@
 89. **Second round of logos.** The user liked none of the first three (Split S, Open gate, Marker), which were all flat geometric signs. The
     preview now has five that differ in kind: Fennec (animal), Captain (character), Flying fish, Folded S and the skipped e (lettering). They
     are my own drawings, checked at 16, 32 and 48 pixels. The rest of the design is unchanged.
+90. **Two rejected designs, then the city.** The first design came back with "different approach", the second one (seven small windows, green) as
+    too crowded, in bad colours and with the wrong layout. The user picked the night city from their pictures as the one to follow, so
+    `docs/design/skippr-city.html` is one city, one box and one button. The second design was never committed.
+91. **The city is drawn by our own code.** `docs/design/city/city.rs` is a small ray tracer without crates, `grade.py` adds the glow. It makes two
+    pictures of the same city, normal route and relay route, and the app only uncovers the second one. That costs nothing while a game runs
+    and works in WPF as two images and a mask. Nothing was downloaded.
+92. **The city is not a map.** The buildings, the way the route bends and the red lights are a picture. Only the numbers in the box are measured,
+    and the page says so.
+93. **Colours:** navy and light blue, orange only for the relay and its button, red only for crowded links. No green.
+94. **No logo for now.** The user asked for the name alone and a logo later.

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skippr, the city</title>
+<!--
+  Direction, in five lines
+  Product    One button that sends League of Legends' packets around the crowded links.
+  World      The owner's picture 3: a night city from above, one orange route, a dark box with a thin white line and DIN capitals.
+  Moment     Turning it on. The orange route runs through the city from your PC to the match server and lights up the houses beside it.
+  Meaning    Blue is the normal route, the red lights on it are crowded links, orange is the relay. The city itself is a picture, not a real map.
+  Rules      One box and one button. Everything else opens on its own over the blurred city.
+-->
+<style>
+:root{--deep:#060b14;--box:#080e1ae8;--ink:#f3f7fb;--fog:#b9c7d6;--mist:#8fa1b4;--line:#33475f;--ice:#7cc8ff;--hot:#ff6a2b;--onhot:#1a0700;--red:#ff6a62;--ease:cubic-bezier(.22,1,.36,1)}
+*,*::before,*::after{box-sizing:border-box}*{margin:0}
+html{background:var(--deep);color-scheme:dark}
+body{font:400 16px/1.4 Bahnschrift,"DIN Alternate","Barlow","Segoe UI",sans-serif;color:var(--ink);background:var(--deep);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;text-align:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+svg,img{display:block}
+[hidden]{display:none!important}
+h1,h2,h3{font-weight:400}
+
+.page{max-width:1240px;margin:0 auto;padding:24px 24px 64px}
+.intro{display:flex;flex-wrap:wrap;gap:14px 32px;align-items:end;justify-content:space-between;margin-bottom:20px}
+.intro h1{font-size:28px;line-height:1.15}
+.intro p{color:var(--fog);margin-top:4px}
+fieldset{border:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+legend{color:var(--fog);font-size:14px;margin-bottom:6px;padding:0}
+.pick{position:relative}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pick span{display:block;padding:6px 13px;color:var(--fog);box-shadow:inset 0 0 0 1px var(--line)}
+.pick:hover span{color:var(--ink)}.pick input:checked+span{background:var(--ink);color:#0a1220;box-shadow:none}
+.pick input:focus-visible+span{outline:2px solid var(--ink);outline-offset:3px}
+.fit{overflow:hidden;position:relative}
+.note{color:var(--fog);font-size:14px;margin-top:16px;max-width:92ch}
+
+/* ---- The app window, 1050 by 680 like the real one */
+.app{width:1050px;height:680px;position:absolute;left:0;top:0;overflow:hidden;transform-origin:0 0;background:var(--deep)}
+.app::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #ffffff1f;pointer-events:none}
+.city{position:absolute;inset:0;transition:filter .35s var(--ease)}
+.city img{position:absolute;inset:0;width:100%;height:100%}
+.away .city{filter:blur(14px) brightness(.42);transform:scale(1.04)}
+.away .over,.away .box{display:none}
+.top{position:absolute;inset:0 0 auto;height:64px;display:flex;align-items:center;padding:0 10px 12px 32px;background:linear-gradient(#060b14e0,#060b1400);z-index:3}
+.name{font-size:21px;letter-spacing:4px;text-transform:uppercase}
+.top nav{display:flex;gap:28px;margin-left:44px}
+.top nav button{color:var(--fog);height:36px;border-bottom:2px solid transparent}
+.top nav button:hover{color:var(--ink)}
+.top nav button[aria-current]{color:var(--ink);border-color:var(--ink)}
+.caps{margin-left:auto;display:flex;color:var(--fog)}.caps span{width:44px;height:40px;display:grid;place-items:center}
+
+.over{position:absolute;inset:0;width:1050px;height:680px;pointer-events:none}
+.over text{fill:var(--ink);font-size:16px;paint-order:stroke;stroke:#060b14cc;stroke-width:5px;stroke-linejoin:round}
+
+/* The box, after the one in the picture: dark, a thin white line on its left, a framed number */
+.box{position:absolute;left:706px;top:338px;width:316px;height:318px;background:var(--box);padding:20px 22px 22px 34px;display:flex;flex-direction:column}
+.box::before{content:"";position:absolute;left:15px;top:18px;bottom:20px;width:2px;background:var(--side,var(--ink))}
+.box h2{font-size:43px;line-height:1;font-weight:300;text-transform:uppercase;white-space:nowrap;letter-spacing:.5px}
+.box h2.long{font-size:28px;line-height:36px;letter-spacing:0}
+.other .box{top:416px;height:240px}
+.box h3{font-size:18px;text-transform:uppercase;letter-spacing:.8px;margin-top:4px}
+.box p{color:var(--fog);font-size:15px;margin-top:8px;min-height:42px}
+.now{display:flex;align-items:center;gap:14px;margin-top:10px}
+.cell{border:2px solid var(--way);height:58px;padding:0 13px;display:flex;align-items:baseline;gap:6px;min-width:128px;justify-content:center}
+.cell b{font-weight:400;font-size:44px;line-height:55px;font-variant-numeric:tabular-nums;font-stretch:87%}
+.cell small{font-size:18px;color:var(--fog)}
+.now div:last-child{line-height:1.3}.now strong{font-weight:600;font-size:18px;display:block}.now span{color:var(--fog);font-size:14px}
+.app{--way:var(--ice)}.app.on{--way:var(--hot)}.app.fail{--side:#ffcf4a}
+.power{margin-top:auto;height:54px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;font-size:20px;font-weight:600;background:var(--hot);color:var(--onhot);transition:background .15s}
+.power:hover{background:#ff8048}.power:active{background:#f0591f}
+.on .power,.wait .power{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.on .power:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+.wait .power{cursor:progress}
+
+/* ---- The other screens, over the blurred city */
+.sheet{position:absolute;inset:64px 0 0;padding:32px 72px 0;z-index:2}
+.sheet:focus{outline:0}
+.sheet h2{font-size:43px;font-weight:300;line-height:1;text-transform:uppercase;letter-spacing:.5px}
+.sheet .lead{color:var(--fog);margin-top:10px}
+.close{position:absolute;right:72px;top:32px;height:40px;padding:0 16px;box-shadow:inset 0 0 0 1px var(--mist)}
+.close:hover{background:var(--ink);color:#0a1220}
+.league{display:flex;align-items:center;gap:22px;margin-top:34px}
+.league img{width:84px;height:84px}
+.league h3{font-size:28px;line-height:1.2}.league p{color:var(--fog)}.league p b{color:var(--hot);font-weight:600}
+.sheet h4{font-weight:400;font-size:18px;margin:38px 0 14px}
+.grid{list-style:none;padding:0;display:grid;grid-template-columns:repeat(8,1fr);gap:18px 12px}
+.grid div{height:49px;background:#0f1a2b;display:grid;place-items:center;overflow:hidden}
+.grid img{width:100%;height:100%;object-fit:cover;filter:saturate(.6) brightness(.8)}.grid img.icon{width:38px;height:38px;object-fit:contain}
+.grid span{display:block;font-size:14px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-stretch:85%;color:var(--fog)}
+.main{margin-top:22px;height:46px;padding:0 24px;background:var(--ink);color:#0a1220;font-weight:600}
+.main:hover{background:#fff}.main[aria-disabled=true]{background:#24344a;color:var(--fog);cursor:progress}
+.steps{list-style:none;padding:0;margin-top:30px;width:560px}
+.steps li{display:grid;grid-template-columns:20px 1fr auto;gap:0 20px;align-items:center;height:58px;position:relative;font-size:20px}
+.steps li::before{content:"";width:20px;height:20px;border:6px solid var(--c,var(--mist));background:#fff}
+.steps li+li::after{content:"";position:absolute;left:9px;top:-19px;height:38px;width:2px;background:var(--line)}
+.steps li.no::before{background:none;border-width:2px}
+.steps b{font-weight:300;font-size:28px;font-variant-numeric:tabular-nums}.steps li.no b{font-size:17px;font-weight:400;color:var(--mist)}
+.steps li.bad{color:var(--red)}
+.verdict{margin-top:22px;font-size:24px}.verdict p{color:var(--fog);font-size:16px;margin-top:4px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:24px;width:620px;padding:18px 0;cursor:pointer;position:relative;border-top:1px solid #ffffff24}
+.set:first-of-type{margin-top:28px}.set:last-of-type{border-bottom:1px solid #ffffff24}
+.set b{font-weight:400;font-size:20px;display:block}.set small{color:var(--fog);font-size:15px}
+.set input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.set u{flex:none;width:56px;height:30px;box-shadow:inset 0 0 0 2px var(--mist);position:relative}
+.set u::after{content:"";position:absolute;left:6px;top:6px;width:18px;height:18px;background:var(--mist);transition:transform .16s var(--ease)}
+.set input:checked~u{background:var(--ink);box-shadow:none}.set input:checked~u::after{background:#0a1220;transform:translateX(26px)}
+.set input:focus-visible~u{outline:2px solid var(--ink);outline-offset:4px}
+@media(max-width:560px){.page{padding:20px 14px 48px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="intro"><div><h1>Skippr, the city</h1><p>Press the button. Your real app hasn't changed.</p></div>
+    <fieldset id="scenes"><legend>Show the app during</legend></fieldset></header>
+  <div class="fit" id="fit"><div class="app" id="app">
+    <div class="city" role="img" id="city"><img src="@OFF@" alt=""><img src="@ON@" alt="" id="lit"></div>
+    <svg class="over" id="over" aria-hidden="true"></svg>
+    <div class="top"><button class="name" data-go="">Skippr</button>
+      <nav aria-label="Screens" id="nav"><button data-go="games">Games</button><button data-go="test">Lag test</button><button data-go="sets">Settings</button></nav>
+      <div class="caps" aria-hidden="true"><span><svg width="11" height="11"><path d="M0 5.500h11" stroke="currentColor"/></svg></span><span><svg width="11" height="11"><path d="M.5.5h10v10H.5z" stroke="currentColor" fill="none"/></svg></span><span><svg width="11" height="11"><path d="M.5.5l10 10M10.500.5l-10 10" stroke="currentColor"/></svg></span></div></div>
+
+    <section class="box" aria-label="Relay">
+      <div role="status"><h2 id="state"></h2><h3 id="game"></h3><p id="why"></p></div>
+      <div class="now"><div class="cell"><b id="ping"></b><small>ms</small></div><div><strong id="grade"></strong><span id="gap"></span></div></div>
+      <button class="power" id="power"><span id="powerText"></span><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.400" d="M12 2v10M6.700 5.600a8.500 8.500 0 1 0 10.600 0"/></svg></button>
+    </section>
+
+    <section class="sheet" id="games" tabindex="-1" aria-label="Games" hidden><h2>Games</h2><button class="close" data-go="">Close</button><div class="league" id="league"></div><h4>Relay not added yet</h4><ul class="grid" id="grid"></ul></section>
+    <section class="sheet" id="test" tabindex="-1" aria-label="Lag test" hidden><h2>Lag test</h2><button class="close" data-go="">Close</button><p class="lead">Finds out where your lag comes from. You can run it during a match.</p><button class="main" id="run">Run the test</button><ol class="steps" id="steps"></ol><div class="verdict" id="verdict" role="status"></div></section>
+    <section class="sheet" id="sets" tabindex="-1" aria-label="Settings" hidden><h2>Settings</h2><button class="close" data-go="">Close</button>
+      <label class="set"><span><b>Open when Windows starts</b><small>Skippr waits next to the clock.</small></span><input type="checkbox" role="switch"><u></u></label>
+      <label class="set"><span><b>Tell me when League opens</b><small>Before the match, never during it.</small></span><input type="checkbox" role="switch" checked><u></u></label>
+      <label class="set"><span><b>Keep running when I close the window</b><small>You can quit from the icon next to the clock.</small></span><input type="checkbox" role="switch" checked><u></u></label></section>
+  </div></div>
+  <p class="note" id="numbers"></p>
+</div>
+<script>
+const GAMES=@GAMES@;
+const $=id=>document.getElementById(id),still=matchMedia("(prefers-reduced-motion:reduce)").matches,app=$("app");
+/* 121 ms is the median of the evening of 26 December, 43 and 58 ms are from the first match with the relay. */
+const CITY=" The city is a picture, not a real map.";
+const SCENES={
+  evening:{name:"A laggy evening",live:1,normal:121,relay:58,shake:9,note:"121 ms is your real median from the evening of 26 December. 58 ms is what your first match through the relay measured, by day. How the relay does on a bad evening isn't measured yet."+CITY},
+  day:{name:"A good afternoon",live:1,normal:43,relay:58,shake:1,note:"43 and 58 ms are from your first match with the relay. By day your normal route is faster, and Skippr says so."+CITY},
+  idle:{name:"No match",live:0,normal:121,relay:58,shake:0,note:"Without a match, Skippr shows the ping of the last one. 47 ms is what your best route to the server measured."+CITY},
+  silent:{name:"The server stops answering",live:1,normal:121,relay:58,shake:9,fail:1,note:"Turn the relay on. When the server stops answering for 10 seconds, the relay ends by itself and your game keeps its normal route."+CITY},
+  other:{name:"ShadowPing on",live:1,normal:121,relay:44,shake:1,other:1,note:"Only one helper can carry your game at a time. 44 ms is an example."+CITY}
+};
+let scene,state="off",job=0,k=0,now=0;
+const sample=()=>{const s=scene;if(!s.live&&state=="on")return 47;const r=state=="on"||s.other;return Math.round((r?s.relay:s.normal)+(Math.random()-.5)*2*(r&&s.shake?1.3:s.shake))};
+
+/* The orange picture is uncovered from your PC up to the match server. */
+function light(x){k=x;const y=100-(11+63*x),m=x<=0?"linear-gradient(transparent,transparent)":x>=1?"none":`linear-gradient(to top,#000 ${100-y-4}%,transparent ${100-y+5}%)`;$("lit").style.maskImage=m;$("lit").style.webkitMaskImage=m}
+const PC=[497,609],GAME=[448.500,194.500];
+function over(){const c=state=="on"?"#ff6a2b":"#4fb4ff",pin=p=>`<path fill="#060b14" d="M${p[0]-13} ${p[1]-13}h26v26h-26z"/><path fill="${c}" d="M${p[0]-11} ${p[1]-11}h22v22h-22z"/><path fill="#fff" d="M${p[0]-4.500} ${p[1]-4.500}h9v9h-9z"/>`,l=`M${GAME[0]+12} ${GAME[1]}H700L744 238.500V${scene.other?416:338}`;
+  $("over").innerHTML=`<path d="${l}" fill="none" stroke="#060b14" stroke-width="5" opacity=".7"/><path d="${l}" fill="none" stroke="#fff" stroke-width="1.500"/>${pin(PC)}${pin(GAME)}<text x="474" y="185">Match server</text><text x="520" y="634">Your PC</text>`}
+
+function show(){const s=scene,on=state=="on",wait=state=="wait";
+  app.classList.toggle("on",on);app.classList.toggle("wait",wait);app.classList.toggle("fail",state=="fail");app.classList.toggle("other",!!s.other);
+  $("state").textContent=s.other?"ShadowPing is on":on?"Relay on":wait?"Connecting":"Relay off";$("state").classList.toggle("long",!!s.other);
+  $("game").textContent=s.live?"League of Legends":"No match running";
+  $("why").textContent=s.other?"Turn ShadowPing off to use your own relay.":wait?"Looking for the fastest route.":state=="fail"?"Your server stopped answering. Your normal route is back.":on&&!s.live?"Ready for your next match.":on?s.relay>s.normal+5?"Your normal route is faster right now. You can turn this off.":"Your game goes around the crowded links.":!s.live?"Turn it on before champion select.":s.normal<60?"Your normal route is fast right now. You don't need the relay.":"Your normal route is slow right now.";
+  $("power").hidden=!!s.other;$("power").setAttribute("aria-disabled",wait);$("powerText").textContent=wait?"Connecting":on?"Turn off":"Turn on";
+  $("numbers").textContent=s.note;$("city").setAttribute("aria-label",on?"A city at night. An orange route goes from your PC around the red lights to the match server.":"A city at night. A blue route goes from your PC past red lights, the crowded links, to the match server.");over();tick()}
+function tick(){const s=scene;now=sample();$("ping").textContent=now;$("grade").textContent=now<60?"Smooth":now<=90?"Noticeable":"Laggy";const d=s.normal-now;
+  $("gap").textContent=!s.live?state=="on"?"Ping to your relay":"Last match":state=="on"||s.other?Math.abs(d)<3?"Like your normal route":`${Math.abs(d)} ms ${d>0?"faster":"slower"}`:"Your ping now"}
+/* With Windows' animations off, the route comes in steps, one for each route that was measured. */
+function run(from,to,ms,done){const id=job,t0=performance.now();(function f(){if(id!=job)return;let x=Math.min(1,(performance.now()-t0)/ms);if(still)x=Math.floor(x*16)/16;light(from+(to-from)*x);x<1?(still?setTimeout(f,60):requestAnimationFrame(f)):done&&done()})()}
+$("power").onclick=()=>{if(state=="wait")return;job++;const id=job;
+  if(state=="on"){state="off";show();still?light(0):run(1,0,450);return}
+  state="wait";show();run(0,1,1700,()=>{state="on";show();if(scene.fail)setTimeout(()=>{if(id==job){job++;state="fail";show();still?light(0):run(1,0,450)}},2800)})};
+function start(key){job++;scene=SCENES[key];state="off";light(0);show()}
+setInterval(()=>{if(scene.live&&state!="wait"&&!document.hidden)tick()},2000);
+
+/* ---- The other screens */
+function go(id){app.classList.toggle("away",!!id);for(const s of document.querySelectorAll(".sheet"))s.hidden=s.id!=id;for(const b of $("nav").children)b.dataset.go==id?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");if(id)$(id).focus({preventScroll:true});if(id=="test")steps()}
+app.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
+addEventListener("keydown",e=>{if(e.key=="Escape"&&app.classList.contains("away")){const b=$("nav").querySelector("[aria-current]");go("");b&&b.focus()}});
+const art=a=>a.art?`<img ${a.icon?'class="icon"':""} src="${a.art}" alt="">`:"";
+$("league").innerHTML=`${art(GAMES[0])}<div><h3>${GAMES[0].name}</h3><p><b>Works with the relay.</b> ${GAMES[0].installed?"Installed on this PC.":"Not installed."}</p></div>`;
+$("grid").innerHTML=GAMES.slice(1).map(a=>`<li><div>${art(a)}</div><span title="${a.name}">${a.name}</span></li>`).join("");
+function steps(n=-1){const on=state=="on",end=n>=4,bad=scene.normal>60,S=[["Your router","1 ms"],["Your provider","4 ms"],["Links abroad",bad?"Crowded":"Clear",bad],["Your relay",on?"47 ms":"Off"]];
+  $("steps").innerHTML=S.map(([a,v,bad],i)=>{const got=i<n,no=!got||i==3&&!on;return`<li class="${no?"no":bad?"bad":""}" style="--c:${bad&&got?"var(--red)":got&&!no?"var(--ice)":"var(--mist)"}"><span>${a}</span><b>${got?v:n==i?"Testing":"Not tested yet"}</b></li>`}).join("");
+  $("verdict").innerHTML=!end?"":!bad?`No lag right now.<p>Every part of your connection is fine. You don't need the relay.</p>`:`The lag comes from the crowded links abroad.<p>Your router and your provider's line are fine. ${on?"Your relay goes around the crowded links.":scene.other?"ShadowPing already goes around them.":"Turn on the relay to go around them."}</p>`;
+  $("run").textContent=end?"Test again":n>=0?"Testing":"Run the test";$("run").setAttribute("aria-disabled",n>=0&&!end)}
+$("run").onclick=()=>{if($("run").getAttribute("aria-disabled")=="true")return;let i=0;(function f(){steps(i);if(i++<4)setTimeout(f,600)})()};
+
+$("scenes").insertAdjacentHTML("beforeend",Object.entries(SCENES).map(([v,s],i)=>`<label class="pick"><input type="radio" name="scene" value="${v}" ${i?"":"checked"}><span>${s.name}</span></label>`).join(""));
+$("scenes").onchange=e=>{go("");start(e.target.value)};
+function size(){const room=$("fit").parentElement.clientWidth-(innerWidth>560?48:28),s=Math.max(.58,Math.min(1.135,room/1050)),wide=1050*s>room+1;app.style.transform=`scale(${s})`;$("fit").style.width=Math.min(room,1050*s)+"px";$("fit").style.height=680*s+(wide?14:0)+"px";$("fit").style.overflowX=wide?"auto":"hidden";$("fit").scrollLeft=wide?474*s:0}
+size();addEventListener("resize",size);start("evening");
+</script>
+</body>
+</html>
