@@ -4,6 +4,8 @@
 //! Windows then hands the game's packets to whatever program listens there, and that is this one. No driver, no capture and
 //! nothing inside the game: only sockets, like in any other program.
 
+use crate::net::{self, PACKET, TICK};
+use crate::os::poll;
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, UdpSocket};
 use std::ops::RangeInclusive;
@@ -50,10 +52,10 @@ pub fn listen(
         }
         open.fetch_add(sockets.len(), Ordering::Relaxed);
         let mut waiting: Vec<_> = sockets.iter().map(|(s, _)| poll::Entry::new(s)).collect();
-        let mut buf = [0; 2048];
+        let mut buf = [0; PACKET];
         while !stop.load(Ordering::Relaxed) {
-            if poll::wait(&mut waiting, 200).is_err() {
-                thread::sleep(Duration::from_millis(1));
+            if poll::wait(&mut waiting, TICK).is_err() {
+                net::pause();
                 continue;
             }
             for ((socket, server), _) in sockets.iter().zip(&waiting).filter(|(_, w)| w.ready()) {
@@ -63,7 +65,7 @@ pub fn listen(
                         Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
                         Err(_) => {
                             // Windows reports here that a game that ended didn't get its last packets.
-                            thread::sleep(Duration::from_millis(1));
+                            net::pause();
                             break;
                         }
                     }
@@ -71,64 +73,4 @@ pub fn listen(
             }
         }
     });
-}
-
-/// Waits for many sockets at once. Rust's own library can't, but every system can, so declaring its function is enough.
-mod poll {
-    use std::io;
-    use std::net::UdpSocket;
-
-    #[cfg(windows)]
-    type Handle = std::os::windows::io::RawSocket;
-    #[cfg(unix)]
-    type Handle = std::os::fd::RawFd;
-
-    #[cfg(windows)]
-    const READ: i16 = 0x100; // POLLRDNORM
-    #[cfg(unix)]
-    const READ: i16 = 1; // POLLIN
-
-    /// One socket to wait for, in the form both Windows and Linux use.
-    #[repr(C)]
-    pub struct Entry {
-        socket: Handle,
-        wanted: i16,
-        got: i16,
-    }
-
-    impl Entry {
-        /// Stands for a socket that must stay open as long as this is used.
-        pub fn new(socket: &UdpSocket) -> Self {
-            #[cfg(windows)]
-            let socket = std::os::windows::io::AsRawSocket::as_raw_socket(socket);
-            #[cfg(unix)]
-            let socket = std::os::fd::AsRawFd::as_raw_fd(socket);
-            Self { socket, wanted: READ, got: 0 }
-        }
-
-        /// Whether the last wait found something here.
-        pub fn ready(&self) -> bool {
-            self.got != 0
-        }
-    }
-
-    /// Waits until something arrives or the time is over.
-    pub fn wait(entries: &mut [Entry], milliseconds: i32) -> io::Result<()> {
-        #[cfg(windows)]
-        #[link(name = "ws2_32", kind = "raw-dylib")]
-        extern "system" {
-            #[link_name = "WSAPoll"]
-            fn poll(entries: *mut Entry, count: u32, milliseconds: i32) -> i32;
-        }
-        #[cfg(unix)]
-        extern "C" {
-            fn poll(entries: *mut Entry, count: std::ffi::c_ulong, milliseconds: i32) -> i32;
-        }
-        let count = entries.len().try_into().map_err(io::Error::other)?;
-        // Safe: the system only writes `got`, inside a list of exactly this length.
-        if unsafe { poll(entries.as_mut_ptr(), count, milliseconds) } < 0 {
-            return Err(io::Error::last_os_error());
-        }
-        Ok(())
-    }
 }

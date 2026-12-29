@@ -3,15 +3,10 @@
 //! Written here because the project takes no packages. The design is the published standard, and the tests hold its vectors.
 //! Nothing below branches on a secret or uses one as an index, so timing shows nothing about the keys.
 
-use std::io;
+use super::key::{Key, KEY_LEN};
 
-/// Length of every key.
-pub const KEY_LEN: usize = 32;
 /// Bytes that prove a packet is genuine, at its end.
 pub const TAG_LEN: usize = 16;
-
-/// A secret key.
-pub type Key = [u8; KEY_LEN];
 
 const CONSTANTS: [u32; 4] = [0x6170_7865, 0x3320_646e, 0x7962_2d32, 0x6b20_6574];
 
@@ -221,36 +216,10 @@ pub fn open<'a>(key: &Key, number: u64, head: usize, packet: &'a mut [u8]) -> Op
     Some(body)
 }
 
-/// Fills an array from the operating system's own random source.
-pub fn random<const N: usize>() -> io::Result<[u8; N]> {
-    let mut out = [0; N];
-    fill(&mut out)?;
-    Ok(out)
-}
-
-#[cfg(windows)]
-fn fill(out: &mut [u8]) -> io::Result<()> {
-    #[link(name = "bcrypt", kind = "raw-dylib")]
-    extern "system" {
-        fn BCryptGenRandom(algorithm: *mut std::ffi::c_void, buffer: *mut u8, length: u32, flags: u32) -> i32;
-    }
-    const USE_SYSTEM_PREFERRED_RNG: u32 = 2;
-    let length = u32::try_from(out.len()).map_err(io::Error::other)?;
-    // Safe: Windows writes exactly `length` bytes into a buffer of that length.
-    match unsafe { BCryptGenRandom(std::ptr::null_mut(), out.as_mut_ptr(), length, USE_SYSTEM_PREFERRED_RNG) } {
-        0 => Ok(()),
-        code => Err(io::Error::other(format!("Windows gave no random numbers ({code:#x})"))),
-    }
-}
-
-#[cfg(not(windows))]
-fn fill(out: &mut [u8]) -> io::Result<()> {
-    io::Read::read_exact(&mut std::fs::File::open("/dev/urandom")?, out)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::os::random::random;
 
     fn hex(text: &str) -> Vec<u8> {
         let digits: Vec<u8> = text.bytes().filter(u8::is_ascii_hexdigit).collect();
@@ -290,7 +259,11 @@ mod tests {
         let one = "01".to_string() + &"00".repeat(31);
         for (key, data, want) in [
             (two.clone(), ones.clone(), "03000000000000000000000000000000"),
-            ("02".to_string() + &"00".repeat(15) + &ones, "02".to_string() + &"00".repeat(15), "03000000000000000000000000000000"),
+            (
+                "02".to_string() + &"00".repeat(15) + &ones,
+                "02".to_string() + &"00".repeat(15),
+                "03000000000000000000000000000000",
+            ),
             (one.clone(), format!("{ones}f0{}11{}", "ff".repeat(15), "00".repeat(15)), "05000000000000000000000000000000"),
             (one, format!("{ones}fb{}{}", "fe".repeat(15), "01".repeat(16)), "00000000000000000000000000000000"),
             (two, format!("fd{}", "ff".repeat(15)), "faffffffffffffffffffffffffffffff"),
@@ -342,7 +315,7 @@ mod tests {
         }
     }
 
-    /// Prints packets for a second program to check: docs/diag/scripts/cryptocheck.py runs this and compares.
+    /// Prints packets for a second program to check: pathrelay/tests/openssl.py runs this and compares.
     #[test]
     fn samples() {
         for size in (0..200).chain([1000, 1399, 1400, 1500]) {
@@ -354,10 +327,5 @@ mod tests {
             let show = |b: &[u8]| b.iter().map(|b| format!("{b:02x}")).collect::<String>();
             println!("sample {} {number} {} {} {}", show(&key), size % 40, show(&plain), show(&packet));
         }
-    }
-
-    #[test]
-    fn random_numbers_differ() {
-        assert_ne!(random::<32>().unwrap(), random::<32>().unwrap());
     }
 }

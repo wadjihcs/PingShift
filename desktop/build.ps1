@@ -14,14 +14,15 @@ $source = Join-Path ([IO.Path]::GetTempPath()) "pathrelay-$PID.tgz"
 $pack = Join-Path ([IO.Path]::GetTempPath()) "pathrelay-$PID"
 New-Item -ItemType Directory -Force "$pack\src" | Out-Null
 Copy-Item "$root\pathrelay\Cargo.toml" $pack
-Get-ChildItem "$root\pathrelay\src" -Filter *.rs | ForEach-Object {
-    [IO.File]::WriteAllText("$pack\src\$($_.Name)", ([IO.File]::ReadAllText($_.FullName) -replace '(?s)\r?\n#\[cfg\(test\)\]\r?\nmod tests \{.*$', "`n"))
+Copy-Item "$root\pathrelay\src\*" "$pack\src" -Recurse
+Get-ChildItem "$pack\src" -Filter *.rs -Recurse | ForEach-Object {
+    [IO.File]::WriteAllText($_.FullName, ([IO.File]::ReadAllText($_.FullName) -replace '(?s)\r?\n#\[cfg\(test\)\]\r?\nmod tests \{.*$', "`n"))
 }
 & "$env:windir\System32\tar.exe" --options gzip:compression-level=9 -czf $source -C $pack Cargo.toml src
 $packed = $LASTEXITCODE
 Remove-Item -Recurse $pack
 if ($packed -ne 0) { throw 'pathrelay could not be packed.' }
-& "$net\csc.exe" /nologo /utf8output /codepage:65001 /warn:4 /optimize /target:winexe /platform:x64 "/win32icon:$PSScriptRoot\icon.ico" "/out:$out\PingShift.exe" $refs "/resource:$PSScriptRoot\Window.xaml,Window.xaml" "/resource:$PSScriptRoot\dots.txt,dots.txt" "/resource:$source,pathrelay.tgz" "/resource:$root\relay-test\server-setup.sh,server-setup.sh" (Get-ChildItem $PSScriptRoot -Filter *.cs | ForEach-Object { $_.FullName })
+& "$net\csc.exe" /nologo /utf8output /codepage:65001 /warn:4 /optimize /target:winexe /platform:x64 "/win32icon:$PSScriptRoot\icon.ico" "/out:$out\PingShift.exe" $refs "/resource:$PSScriptRoot\Window.xaml,Window.xaml" "/resource:$PSScriptRoot\dots.txt,dots.txt" "/resource:$source,pathrelay.tgz" "/resource:$root\server\setup.sh,server-setup.sh" (Get-ChildItem $PSScriptRoot -Filter *.cs | ForEach-Object { $_.FullName })
 $built = $LASTEXITCODE
 Remove-Item $source
 if ($built -ne 0) { throw 'The app did not compile.' }

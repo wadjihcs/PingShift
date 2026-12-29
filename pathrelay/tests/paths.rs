@@ -1,8 +1,10 @@
 //! End to end over a simulated network that gives every client port its own fast or slow path.
 
+mod common;
+
+use common::{one, serve, socket, HOME};
+use pathrelay::client::door::Door;
 use pathrelay::client::{Client, Config};
-use pathrelay::door::Door;
-use pathrelay::server;
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 use std::net::{Ipv4Addr, SocketAddr, UdpSocket};
@@ -19,20 +21,9 @@ type Plan = fn(usize, Duration) -> (u64, u64);
 type Links = Arc<Mutex<Vec<(SocketAddr, Arc<UdpSocket>)>>>;
 type Queue = Arc<Mutex<BinaryHeap<Reverse<(Instant, u64, usize, bool, Vec<u8>)>>>>;
 
-fn any() -> UdpSocket {
-    let s = UdpSocket::bind("127.0.0.1:0").unwrap();
-    s.set_read_timeout(Some(Duration::from_millis(100))).unwrap();
-    s
-}
-
-fn start_server(public: UdpSocket, stop: Arc<AtomicBool>) -> thread::JoinHandle<()> {
-    let config = server::Config { listen: public.local_addr().unwrap(), keys: vec![KEY], allow: vec![(Ipv4Addr::LOCALHOST, 32)] };
-    thread::spawn(move || server::run(public, config, stop, || None).unwrap())
-}
-
 /// Stands between client and server. Each client port gets its own socket towards the server, like a NAT.
 fn network(server: SocketAddr, plan: Plan, stop: Arc<AtomicBool>) -> SocketAddr {
-    let front = Arc::new(any());
+    let front = Arc::new(socket());
     let addr = front.local_addr().unwrap();
     let start = Instant::now();
     let queue: Queue = Arc::default();
@@ -60,7 +51,7 @@ fn network(server: SocketAddr, plan: Plan, stop: Arc<AtomicBool>) -> SocketAddr 
             while !stop.load(Ordering::Relaxed) {
                 let Ok((n, from)) = front.recv_from(&mut buf) else { continue };
                 let i = *index.entry(from).or_insert_with(|| {
-                    let s = any();
+                    let s = socket();
                     s.connect(server).unwrap();
                     let s = Arc::new(s);
                     let mut l = links.lock().unwrap();
@@ -84,7 +75,11 @@ fn network(server: SocketAddr, plan: Plan, stop: Arc<AtomicBool>) -> SocketAddr 
         while !stop.load(Ordering::Relaxed) {
             let due = {
                 let mut q = queue.lock().unwrap();
-                if q.peek().is_some_and(|Reverse(x)| x.0 <= Instant::now()) { q.pop() } else { None }
+                if q.peek().is_some_and(|Reverse(x)| x.0 <= Instant::now()) {
+                    q.pop()
+                } else {
+                    None
+                }
             };
             match due {
                 Some(Reverse((_, _, i, up, data))) => {
@@ -102,7 +97,7 @@ fn network(server: SocketAddr, plan: Plan, stop: Arc<AtomicBool>) -> SocketAddr 
 fn play(plan: Plan, paths: usize, copies: usize, seconds: u64) -> Vec<(f64, Option<f64>)> {
     let stop = Arc::new(AtomicBool::new(false));
     // Riot's match server: sends everything back, and never sees a packet twice.
-    let riot = any();
+    let riot = socket();
     let port = riot.local_addr().unwrap().port();
     {
         let stop = stop.clone();
@@ -116,16 +111,15 @@ fn play(plan: Plan, paths: usize, copies: usize, seconds: u64) -> Vec<(f64, Opti
             }
         });
     }
-    let public = any();
-    let net = network(public.local_addr().unwrap(), plan, stop.clone());
-    start_server(public, stop.clone());
+    let server = serve(&[KEY]);
+    let net = network(server.at, plan, stop.clone());
     static NEXT: AtomicU8 = AtomicU8::new(1);
     let at = Ipv4Addr::new(127, 0, 78, NEXT.fetch_add(1, Ordering::Relaxed));
-    let doors = vec![Door { at, server: Ipv4Addr::LOCALHOST, ports: port..=port }];
+    let doors = vec![Door { at, server: HOME, ports: one(port) }];
     let client = Client::start(Config { server: net, key: KEY, paths, copies, doors }).unwrap();
     thread::sleep(Duration::from_millis(500));
 
-    let game = Arc::new(any());
+    let game = Arc::new(socket());
     game.connect((at, port)).unwrap();
     let start = Instant::now();
     let got: Arc<Mutex<HashMap<u32, Instant>>> = Arc::default();
@@ -183,7 +177,13 @@ fn jumping(i: usize, t: Duration) -> (u64, u64) {
 
 /// Every port that starts fast goes silent after 6 s.
 fn dying(i: usize, t: Duration) -> (u64, u64) {
-    if i % 4 == 1 && t >= Duration::from_secs(6) { (20, 100) } else if i % 4 == 1 { (20, 0) } else { (30, 0) }
+    if i % 4 == 1 && t >= Duration::from_secs(6) {
+        (20, 100)
+    } else if i % 4 == 1 {
+        (20, 0)
+    } else {
+        (30, 0)
+    }
 }
 
 #[test]
@@ -217,15 +217,11 @@ fn survives_dead_paths() {
 
 #[test]
 fn reports_no_ping_once_the_server_is_gone() {
-    let stop = Arc::new(AtomicBool::new(false));
-    let public = any();
-    let server = public.local_addr().unwrap();
-    let running = start_server(public, stop.clone());
-    let client = Client::start(Config { server, key: KEY, paths: 4, copies: 2, doors: vec![] }).unwrap();
+    let server = serve(&[KEY]);
+    let client = Client::start(Config { server: server.at, key: KEY, paths: 4, copies: 2, doors: vec![] }).unwrap();
     thread::sleep(Duration::from_secs(1));
     assert!(client.all().iter().all(|s| s.rtt.is_some()));
-    stop.store(true, Ordering::Relaxed);
-    running.join().unwrap();
+    drop(server);
     thread::sleep(Duration::from_millis(2800));
     assert!(client.all().iter().all(|s| s.rtt.is_none()));
 }

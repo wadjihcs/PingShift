@@ -2,6 +2,7 @@
 name = "pathrelay"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.75"    # what Ubuntu 24.04 has, where the server builds it
 publish = false
 
 [profile.release]
