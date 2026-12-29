@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using PingShift.Domain;
-using PingShift.Infrastructure.Files;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.Infrastructure.Files;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Infrastructure.League
+namespace Skippr.Infrastructure.League
 {
     /// <summary>The network measurements League itself writes during a match, one table for each.</summary>
     public class LeagueLog : ILeagueLog

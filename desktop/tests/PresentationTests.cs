@@ -11,19 +11,19 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using PingShift.Domain;
-using PingShift.Infrastructure.Files;
-using PingShift.Infrastructure.Games;
-using PingShift.Infrastructure.League;
-using PingShift.Infrastructure.Relay;
-using PingShift.Presentation;
-using PingShift.Presentation.Dashboard;
-using PingShift.Presentation.Pages;
-using PingShift.Presentation.Shell;
-using PingShift.Presentation.Tray;
-using PingShift.UseCases;
+using Skippr.Domain;
+using Skippr.Infrastructure.Files;
+using Skippr.Infrastructure.Games;
+using Skippr.Infrastructure.League;
+using Skippr.Infrastructure.Relay;
+using Skippr.Presentation;
+using Skippr.Presentation.Dashboard;
+using Skippr.Presentation.Pages;
+using Skippr.Presentation.Shell;
+using Skippr.Presentation.Tray;
+using Skippr.UseCases;
 
-namespace PingShift.Tests.Fast
+namespace Skippr.Tests.Fast
 {
     public static class WordingTests
     {
@@ -51,7 +51,7 @@ namespace PingShift.Tests.Fast
     }
 }
 
-namespace PingShift.Tests.Window
+namespace Skippr.Tests.Window
 {
     /// <summary>The real pages with nothing real behind them. Nothing opens on the screen.</summary>
     class Screen

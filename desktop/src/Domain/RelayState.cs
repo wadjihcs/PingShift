@@ -1,4 +1,4 @@
-namespace PingShift.Domain
+namespace Skippr.Domain
 {
     public enum RelayState { Off, Starting, On, NoReply, Stopping }
 

@@ -7,11 +7,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using PingShift.Domain;
-using PingShift.UseCases;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Presentation.Pages
+namespace Skippr.Presentation.Pages
 {
     /// <summary>The online games on this PC, and which of them the relay works with.</summary>
     public class GamesPage : IPage, ISearchable

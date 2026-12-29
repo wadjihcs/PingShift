@@ -1,7 +1,7 @@
 using System.Windows;
-using PingShift.UseCases;
+using Skippr.UseCases;
 
-namespace PingShift.Presentation
+namespace Skippr.Presentation
 {
     /// <summary>One page of the window. The menu is made from the list of pages, so a new one only has to be added there.</summary>
     public interface IPage

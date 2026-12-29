@@ -2,10 +2,10 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using PingShift.UseCases;
-using PingShift.UseCases.Ports;
+using Skippr.UseCases;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Presentation.Dashboard
+namespace Skippr.Presentation.Dashboard
 {
     /// <summary>The first page: the map, the power button and the four cards with numbers.</summary>
     public class DashboardPage : IPage

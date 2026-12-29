@@ -3,11 +3,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using PingShift.Domain;
-using PingShift.Infrastructure.Network;
-using PingShift.Infrastructure.Relay;
+using Skippr.Domain;
+using Skippr.Infrastructure.Network;
+using Skippr.Infrastructure.Relay;
 
-namespace PingShift.Tests.Real
+namespace Skippr.Tests.Real
 {
     /// <summary>The real pathrelay, with a server on this same PC.</summary>
     public static class RelayTests

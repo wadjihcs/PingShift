@@ -3,10 +3,11 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Shapes;
-using PingShift.UseCases;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Presentation.Pages
+namespace Skippr.Presentation.Pages
 {
     /// <summary>The switches for what the app does by itself.</summary>
     public class SettingsPage : IPage
@@ -20,7 +21,7 @@ namespace PingShift.Presentation.Pages
             this.theme = theme;
             view = theme.Load("Settings.xaml");
             rows = view.Get<StackPanel>("Rows");
-            Add("Open when Windows starts", "PingShift waits in the tray, next to the clock.", () => autoStart.On, on => autoStart.On = on);
+            Add("Open when Windows starts", Product.Name + " waits in the tray, next to the clock.", () => autoStart.On, on => autoStart.On = on);
             Add("Tell me when League opens", "A small message in the corner, before the match and never during it.", () => preferences.Notify, on => preferences.Notify = on);
             Add("Keep running when I close the window", "To close it fully, right-click its icon in the tray and choose Quit.", () => preferences.Tray, on => preferences.Tray = on);
         }

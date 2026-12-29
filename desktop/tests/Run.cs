@@ -5,10 +5,10 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace PingShift.Tests
+namespace Skippr.Tests
 {
     /// <summary>
-    /// Runs the tests of one kind: every public method of the classes in PingShift.Tests.(kind). A test fails by throwing.
+    /// Runs the tests of one kind: every public method of the classes in Skippr.Tests.(kind). A test fails by throwing.
     /// Started by test.ps1.
     /// </summary>
     static class Run
@@ -21,7 +21,7 @@ namespace PingShift.Tests
         {
             Folder = System.IO.Path.GetFullPath(args[1]);
             App = System.IO.Path.GetFullPath(args[2]);
-            List<MethodInfo> tests = Assembly.GetExecutingAssembly().GetTypes().Where(t => t.Namespace == "PingShift.Tests." + args[0] && t.IsPublic)
+            List<MethodInfo> tests = Assembly.GetExecutingAssembly().GetTypes().Where(t => t.Namespace == "Skippr.Tests." + args[0] && t.IsPublic)
                 .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)).ToList();
             int failed = tests.Count(t => !Passes(t));
             Console.WriteLine(args[0] + ": " + (tests.Count - failed) + " of " + tests.Count + " tests passed");

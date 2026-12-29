@@ -5,10 +5,10 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
-using PingShift.Domain;
-using PingShift.UseCases;
+using Skippr.Domain;
+using Skippr.UseCases;
 
-namespace PingShift.Presentation.Dashboard
+namespace Skippr.Presentation.Dashboard
 {
     /// <summary>The power button with the texts around it.</summary>
     class PowerButton

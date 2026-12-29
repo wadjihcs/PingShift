@@ -1,6 +1,6 @@
 using System;
 
-namespace PingShift.Domain
+namespace Skippr.Domain
 {
     /// <summary>Decides whether a relay that is on still does its job.</summary>
     public class RelayHealth

@@ -6,10 +6,10 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Threading.Tasks;
-using PingShift.Domain;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Infrastructure.Network
+namespace Skippr.Infrastructure.Network
 {
     /// <summary>Measures with a few small pings and DNS lookups.</summary>
     public class NetworkProbe : INetworkProbe

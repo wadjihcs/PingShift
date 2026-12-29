@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Linq;
-using PingShift.Domain;
+using Skippr.Domain;
 
-namespace PingShift.Infrastructure.Service
+namespace Skippr.Infrastructure.Service
 {
     /// <summary>What the service is started with: pathrelay's process number, and the addresses to take over.</summary>
     public class ServiceOrder

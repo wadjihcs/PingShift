@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using PingShift.Domain;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.UseCases
+namespace Skippr.UseCases
 {
     /// <summary>One line of the lag test: what it looks at, and how.</summary>
     public class DiagnosisStep

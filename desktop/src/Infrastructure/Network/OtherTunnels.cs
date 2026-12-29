@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using PingShift.UseCases.Ports;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Infrastructure.Network
+namespace Skippr.Infrastructure.Network
 {
     /// <summary>Finds other programs' tunnels by the names of their network cards.</summary>
     public class OtherTunnels : IOtherTunnels

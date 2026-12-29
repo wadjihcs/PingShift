@@ -1,8 +1,8 @@
 using System;
 using System.Linq;
-using PingShift.Domain;
+using Skippr.Domain;
 
-namespace PingShift.Tests.Fast
+namespace Skippr.Tests.Fast
 {
     public static class DomainTests
     {

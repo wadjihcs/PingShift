@@ -1,7 +1,7 @@
-using PingShift.Domain;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.UseCases
+namespace Skippr.UseCases
 {
     /// <summary>Tells the user about the relay when League opens, which is the right moment to turn it on.</summary>
     public class Announcer
@@ -24,7 +24,7 @@ namespace PingShift.UseCases
             bool open = league.IsOpen;
             if (open && !wasOpen && preferences.Notify && !league.InMatch)
                 notifier.Tell("League of Legends is open", other != null ? "Your game goes through " + other + "." : state == RelayState.On ? "The relay is on."
-                    : ready ? "Turn the relay on before champion select." : "PingShift shows your ping once a match starts.");
+                    : ready ? "Turn the relay on before champion select." : Product.Name + " shows your ping once a match starts.");
             wasOpen = open;
         }
     }

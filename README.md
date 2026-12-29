@@ -1,4 +1,4 @@
-# PingShift
+# Skippr
 
 A Windows app with one button that gives League of Legends a faster way out of the country in the evening, when the provider's
 links are crowded. It keeps 16 connections open to a server of its own abroad, and sends every packet of the match over the two
@@ -10,7 +10,7 @@ fastest. Everything else on the PC keeps its normal route. The router is not tou
 
 | Folder | What is in it |
 |---|---|
-| `app/` | The finished program. `PingShift.exe` starts it. |
+| `app/` | The finished program. `Skippr.exe` starts it. |
 | `desktop/` | The app: window, tray icon and Windows service (C#, WPF). |
 | `pathrelay/` | The relay: the same program runs on the PC and on the server (Rust, no libraries). |
 | `server/` | The script that sets up a server, and a small test lab for it in Docker. |

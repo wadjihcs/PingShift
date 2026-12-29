@@ -1,21 +1,21 @@
 using System.IO;
 using System.Windows;
-using PingShift.Domain;
-using PingShift.Infrastructure;
-using PingShift.Infrastructure.Files;
-using PingShift.Infrastructure.Games;
-using PingShift.Infrastructure.League;
-using PingShift.Infrastructure.Network;
-using PingShift.Infrastructure.Relay;
-using PingShift.Infrastructure.Service;
-using PingShift.Presentation;
-using PingShift.Presentation.Dashboard;
-using PingShift.Presentation.Pages;
-using PingShift.Presentation.Shell;
-using PingShift.Presentation.Tray;
-using PingShift.UseCases;
+using Skippr.Domain;
+using Skippr.Infrastructure;
+using Skippr.Infrastructure.Files;
+using Skippr.Infrastructure.Games;
+using Skippr.Infrastructure.League;
+using Skippr.Infrastructure.Network;
+using Skippr.Infrastructure.Relay;
+using Skippr.Infrastructure.Service;
+using Skippr.Presentation;
+using Skippr.Presentation.Dashboard;
+using Skippr.Presentation.Pages;
+using Skippr.Presentation.Shell;
+using Skippr.Presentation.Tray;
+using Skippr.UseCases;
 
-namespace PingShift
+namespace Skippr
 {
     /// <summary>The only place that knows every class. It decides which ones work together.</summary>
     public static class Composition

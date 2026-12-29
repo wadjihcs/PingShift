@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 
-namespace PingShift.Infrastructure.Files
+namespace Skippr.Infrastructure.Files
 {
     /// <summary>A text file with one name=value on each line. Lines that don't look like that are skipped.</summary>
     class ValueFile

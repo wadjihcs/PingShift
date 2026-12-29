@@ -1,8 +1,8 @@
 using System;
-using PingShift.Domain;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.UseCases
+namespace Skippr.UseCases
 {
     /// <summary>Keeps the average of the current match over the normal route, to compare the relay with.</summary>
     public class NormalRoute

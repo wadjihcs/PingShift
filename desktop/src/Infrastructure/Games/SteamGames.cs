@@ -3,10 +3,10 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
-using PingShift.Domain;
-using PingShift.Infrastructure.Files;
+using Skippr.Domain;
+using Skippr.Infrastructure.Files;
 
-namespace PingShift.Infrastructure.Games
+namespace Skippr.Infrastructure.Games
 {
     /// <summary>The games in Steam's folders, and well-known online games that Steam has a picture of.</summary>
     public class SteamGames : IGameSource

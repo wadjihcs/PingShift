@@ -5,12 +5,12 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using PingShift.Domain;
-using PingShift.UseCases;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases;
+using Skippr.UseCases.Ports;
 using Path = System.Windows.Shapes.Path;
 
-namespace PingShift.Presentation.Dashboard
+namespace Skippr.Presentation.Dashboard
 {
     /// <summary>The map with the way from this PC to the match server, and the relay on it if one is used.</summary>
     class MapView

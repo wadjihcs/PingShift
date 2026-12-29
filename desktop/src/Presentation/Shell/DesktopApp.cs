@@ -3,12 +3,12 @@ using System.ComponentModel;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
-using PingShift.Domain;
-using PingShift.Presentation.Tray;
-using PingShift.UseCases;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.Presentation.Tray;
+using Skippr.UseCases;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Presentation.Shell
+namespace Skippr.Presentation.Shell
 {
     /// <summary>Connects the window and the tray with what the app can do, and keeps them up to date.</summary>
     public class DesktopApp

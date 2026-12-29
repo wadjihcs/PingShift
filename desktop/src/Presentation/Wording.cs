@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
-using PingShift.Domain;
-using PingShift.UseCases;
+using Skippr.Domain;
+using Skippr.UseCases;
 
-namespace PingShift.Presentation
+namespace Skippr.Presentation
 {
     /// <summary>What the app says in each state. The window, the tray and the small window all take their words from here.</summary>
     public static class Wording

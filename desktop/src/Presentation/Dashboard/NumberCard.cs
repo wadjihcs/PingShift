@@ -1,8 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
-using PingShift.Domain;
+using Skippr.Domain;
 
-namespace PingShift.Presentation.Dashboard
+namespace Skippr.Presentation.Dashboard
 {
     /// <summary>A card with a name, one big value and a note.</summary>
     class NumberCard

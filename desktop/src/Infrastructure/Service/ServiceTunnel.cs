@@ -3,13 +3,13 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Security.Principal;
 using System.Threading.Tasks;
-using PingShift.Infrastructure.Files;
-using PingShift.UseCases.Ports;
+using Skippr.Infrastructure.Files;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Infrastructure.Service
+namespace Skippr.Infrastructure.Service
 {
     /// <summary>
-    /// Switches PingShift's Windows service, which leads the match's traffic to pathrelay. Windows asks for permission once, to
+    /// Switches Skippr's Windows service, which leads the match's traffic to pathrelay. Windows asks for permission once, to
     /// install it. After that this user may start and stop it, so turning it on and off asks nothing.
     /// </summary>
     public class ServiceTunnel : ITunnel

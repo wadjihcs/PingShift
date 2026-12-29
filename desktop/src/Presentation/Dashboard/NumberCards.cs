@@ -6,10 +6,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using PingShift.Domain;
-using PingShift.UseCases;
+using Skippr.Domain;
+using Skippr.UseCases;
 
-namespace PingShift.Presentation.Dashboard
+namespace Skippr.Presentation.Dashboard
 {
     /// <summary>The four cards under the map. They only show what was measured: before that, they say that there is nothing yet.</summary>
     class NumberCards

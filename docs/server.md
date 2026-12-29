@@ -15,7 +15,7 @@ Whoever plays only presses the power button. Steps 1 and 2 are done once, by who
 
 ## 1. Create the server (once)
 
-1. Run `app\PingShift.exe --server-setup FILE`. It writes the text that sets up a server, with the key the app made. The text
+1. Run `app\Skippr.exe --server-setup FILE`. It writes the text that sets up a server, with the key the app made. The text
    holds that key: don't share it, and delete it afterwards.
 2. Create an **Ubuntu Server 24.04** machine with a public IPv4 address, outside the country. 1 GB of memory is enough.
    Ours is on Azure for Students: size B2ats_v2 in Belgium Central, standard address, no SSH port.
@@ -27,7 +27,7 @@ Whoever plays only presses the power button. Steps 1 and 2 are done once, by who
 
 ### Update a server
 
-`app\PingShift.exe --server-update FILE` writes a text without any key. In the Azure portal: the server, **Operations**, **Run command**,
+`app\Skippr.exe --server-update FILE` writes a text without any key. In the Azure portal: the server, **Operations**, **Run command**,
 **RunShellScript**, empty the box, paste, **Run**. Line 1 must be `#!/bin/bash` and nothing else, or the server stops at line 9. It takes a minute or two, keeps all keys, and is a gap of about 1.3 seconds for a running match.
 
 ## 2. Build the server into the app (once)
@@ -40,7 +40,7 @@ The server has 8 places. Place 0 belongs to the PC that made the text in step 1.
 itself. Never copy the first PC's key to another PC: the two would keep throwing each other out.
 
 1. On the server, run `sudo cat /root/relay/pc1.txt`. The next PC gets `pc2.txt`, and so on. It holds a key, so send it privately.
-2. On the new PC, save that text as `%LOCALAPPDATA%\PingShift\keys.txt` **before** opening PingShift for the first time.
+2. On the new PC, save that text as `%LOCALAPPDATA%\Skippr\keys.txt` **before** opening Skippr for the first time.
 3. Copy the whole `app` folder to it, with `server.txt`.
 
 To take a PC off, put a `#` before its `client` line in `/root/relay/clients.conf` and run `sudo systemctl reload pathrelay`. The
@@ -54,7 +54,7 @@ Whoever has a key can only reach Riot's networks through your server, nothing el
 1. Turn off ShadowPing and Cloudflare. Only one can carry the game.
 2. Press the power button before champion select, and again when you finish.
 
-The first time, Windows asks for permission once, to install PingShift's own service. After that, on and off ask nothing. The service
+The first time, Windows asks for permission once, to install Skippr's own service. After that, on and off ask nothing. The service
 only runs while the relay is on, and only accepts Riot's addresses. I found no official Riot statement about relays and Vanguard. It is
 your account, so this is your decision.
 
@@ -87,5 +87,5 @@ through both and the first copy used, and automatic failover.
 
 ## 6. Undo
 
-Turn the relay off in the app, switch off "Open when Windows starts" in its settings, quit it, run `app\PingShift.exe --uninstall`, delete
-`%LOCALAPPDATA%\PingShift` and the desktop shortcut, and **destroy** the server.
+Turn the relay off in the app, switch off "Open when Windows starts" in its settings, quit it, run `app\Skippr.exe --uninstall`, delete
+`%LOCALAPPDATA%\Skippr` and the desktop shortcut, and **destroy** the server.

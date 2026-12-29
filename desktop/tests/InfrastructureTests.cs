@@ -5,13 +5,15 @@ using System.Linq;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
-using PingShift.Domain;
-using PingShift.Infrastructure.Files;
-using PingShift.Infrastructure.League;
-using PingShift.Infrastructure.Relay;
-using PingShift.Infrastructure.Service;
+using Microsoft.Win32;
+using Skippr.Domain;
+using Skippr.Infrastructure;
+using Skippr.Infrastructure.Files;
+using Skippr.Infrastructure.League;
+using Skippr.Infrastructure.Relay;
+using Skippr.Infrastructure.Service;
 
-namespace PingShift.Tests.Fast
+namespace Skippr.Tests.Fast
 {
     public static class FileTests
     {
@@ -90,6 +92,58 @@ namespace PingShift.Tests.Fast
         }
     }
 
+    /// <summary>A PC that knew the app under its former name keeps its key, its settings and its place in Windows' start-up list.</summary>
+    public static class FormerNameTests
+    {
+        static string Place(string name, params string[] apps)
+        {
+            string place = Path.Combine(Run.Folder, name);
+            foreach (string app in apps) File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(place, app)).FullName, "keys.txt"), "from " + app);
+            return place;
+        }
+
+        static string KeyIn(string place) { return File.ReadAllText(Path.Combine(DataFolder.Find(place), "keys.txt")); }
+
+        public static void TheFolderMovesOverOnce()
+        {
+            string old = Place("old", Product.FormerName), both = Place("both", Product.FormerName, Product.Name), fresh = Place("fresh");
+            Expect.Same("from " + Product.FormerName, KeyIn(old), "the key after moving");
+            Expect.Same(Path.Combine(old, Product.Name), DataFolder.Find(old));
+            Expect.True(!Directory.Exists(Path.Combine(old, Product.FormerName)), "the key isn't in two places");
+            Expect.Same("from " + Product.Name, KeyIn(both), "a folder that is there already stays as it is");
+            Expect.Same(Path.Combine(fresh, Product.Name), DataFolder.Find(fresh), "a new PC");
+        }
+
+        public static void AFolderInUseIsUsedWhereItIs()
+        {
+            string place = Place("busy", Product.FormerName), file = Path.Combine(place, Product.FormerName, "keys.txt");
+            using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read))
+                Expect.Same(Path.Combine(place, Product.FormerName), DataFolder.Find(place), "the folder with the key");
+            Expect.Same(Path.Combine(place, Product.Name), DataFolder.Find(place), "and the next time it moves");
+        }
+
+        public static void TheStartUpEntryIsReplaced()
+        {
+            const string list = @"Software\SkipprTest";
+            try
+            {
+                var start = new AutoStart(@"C:\new\Skippr.exe", list);
+                start.CarryOver();
+                Expect.True(!start.On, "nothing appears where nothing was");
+                using (RegistryKey run = Registry.CurrentUser.CreateSubKey(list))
+                {
+                    run.SetValue(Product.FormerName, "\"C:\\old\\PingShift.exe\" --tray");
+                    start.CarryOver();
+                    Expect.True(start.On, "the new entry");
+                    Expect.SameList(new[] { Product.Name }, run.GetValueNames());
+                }
+                start.On = false;
+                Expect.True(!start.On, "it can be switched off");
+            }
+            finally { Registry.CurrentUser.DeleteSubKeyTree(list, false); }
+        }
+    }
+
     public static class LeagueLogTests
     {
         static string Write(string name, string text, double age = 0)
@@ -157,9 +211,9 @@ namespace PingShift.Tests.Fast
             using (WindowsIdentity me = WindowsIdentity.GetCurrent()) user = me.User.Value;
             CommonAce mine = new RawSecurityDescriptor(ServiceInstaller.Rights(user)).DiscretionaryAcl.Cast<CommonAce>().Single(a => a.SecurityIdentifier.Value == user);
             Expect.Same(0x34, mine.AccessMask, "this user's rights: see, start, stop");
-            string[] steps = ServiceInstaller.Steps(@"C:\Program Files\PingShift\PingShift.exe", user);
-            Expect.Same("create PingShift binPath= \"\\\"C:\\Program Files\\PingShift\\PingShift.exe\\\" --service\" start= demand DisplayName= PingShift", steps[0]);
-            Expect.Same("failure PingShift reset= 60 actions= restart/500", steps[2]);
+            string[] steps = ServiceInstaller.Steps(@"C:\Program Files\Skippr\Skippr.exe", user);
+            Expect.Same("create Skippr binPath= \"\\\"C:\\Program Files\\Skippr\\Skippr.exe\\\" --service\" start= demand DisplayName= Skippr", steps[0]);
+            Expect.Same("failure Skippr reset= 60 actions= restart/500", steps[2]);
         }
 
         // Error 5 is "refused". Any other one means that the request itself is wrong. With full rights this would change the PC.

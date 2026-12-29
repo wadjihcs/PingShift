@@ -1,4 +1,4 @@
-namespace PingShift.Infrastructure
+namespace Skippr.Infrastructure
 {
     /// <summary>What the program can be started with. Windows and older installations know these words, so they stay as they are.</summary>
     public static class CommandLine

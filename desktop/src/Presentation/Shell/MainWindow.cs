@@ -7,9 +7,10 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Shapes;
 using System.Windows.Shell;
-using PingShift.UseCases;
+using Skippr.Domain;
+using Skippr.UseCases;
 
-namespace PingShift.Presentation.Shell
+namespace Skippr.Presentation.Shell
 {
     /// <summary>The window around the pages: the top bar and the menu.</summary>
     public class MainWindow
@@ -29,6 +30,7 @@ namespace PingShift.Presentation.Shell
             View view = theme.Load("Window.xaml");
             Window = (Window)view.Root;
             Window.FontFamily = theme.Text;
+            Window.Title = view.Get<TextBlock>("Brand").Text = Product.Name;
             badge = view.Get<TextBlock>("Badge");
             badgeDot = view.Get<Ellipse>("BadgeDot");
             foreach (IPage page in pages) Add(view, page, page == pages.Last());

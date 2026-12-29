@@ -5,13 +5,13 @@ using System.Linq;
 using System.ServiceProcess;
 using System.Threading;
 using System.Windows;
-using PingShift.Domain;
-using PingShift.Infrastructure;
-using PingShift.Infrastructure.Files;
-using PingShift.Infrastructure.Service;
-using PingShift.Presentation.Shell;
+using Skippr.Domain;
+using Skippr.Infrastructure;
+using Skippr.Infrastructure.Files;
+using Skippr.Infrastructure.Service;
+using Skippr.Presentation.Shell;
 
-namespace PingShift
+namespace Skippr
 {
     /// <summary>
     /// Where the program starts. The same file is the app, the Windows service and the tool that installs that service: the first
@@ -46,7 +46,7 @@ namespace PingShift
         // which holds none.
         static int WriteScript(string file, bool withKey)
         {
-            var key = new KeyFile(PreferencesFile.DefaultFolder);
+            var key = new KeyFile(DataFolder.Find());
             if (key.Error != null) return 1;
             bool owner = key.Number == 0;
             File.WriteAllText(file, owner ? new ServerScript(new EmbeddedAssets()).For(withKey ? key.Key : "")
@@ -62,7 +62,8 @@ namespace PingShift
             {
                 if (!first) { show.Set(); return; }         // the copy that is already running opens its window
                 var windows = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-                DesktopApp app = Composition.App(AppDomain.CurrentDomain.BaseDirectory, PreferencesFile.DefaultFolder);
+                new AutoStart(EmbeddedAssets.Program).CarryOver();
+                DesktopApp app = Composition.App(AppDomain.CurrentDomain.BaseDirectory, DataFolder.Find());
                 windows.SessionEnding += (o, e) => app.Leave();
                 ThreadPool.RegisterWaitForSingleObject(show, (o, timedOut) => windows.Dispatcher.BeginInvoke((Action)app.Open), null, -1, false);
                 windows.Startup += (o, e) =>

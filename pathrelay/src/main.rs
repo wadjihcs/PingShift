@@ -16,7 +16,7 @@ const USAGE: &str = "usage:
   pathrelay client [--lines] <server ip:port> <key file> <match server> [more match servers]
   pathrelay server <config file>    (a hangup signal makes it read the client list again)
 
-The client listens on the match servers' own addresses, as soon as this PC has them. PingShift's Windows service adds them.
+The client listens on the match servers' own addresses, as soon as this PC has them. Skippr's Windows service adds them.
 With --lines it prints one status line a second, for the app. For tests without that service, 127.9.9.9=162.249.72.5 listens
 on the first address for the second. The client ends when the server is silent for 10 seconds.";
 

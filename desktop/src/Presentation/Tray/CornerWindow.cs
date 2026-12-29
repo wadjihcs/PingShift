@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace PingShift.Presentation.Tray
+namespace Skippr.Presentation.Tray
 {
     static class CornerWindow
     {

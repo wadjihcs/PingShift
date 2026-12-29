@@ -5,10 +5,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using PingShift.Domain;
-using PingShift.UseCases;
+using Skippr.Domain;
+using Skippr.UseCases;
 
-namespace PingShift.Presentation.Pages
+namespace Skippr.Presentation.Pages
 {
     /// <summary>What the relay consists of, and how fast each of its routes is.</summary>
     public class RelayPage : IPage
@@ -51,8 +51,8 @@ namespace PingShift.Presentation.Pages
             bool show = s.Paths != null && s.Paths.All.Count > 0;
             measured.ShowIf(show);
             title.Text = show ? "16 routes to your server" : problem != null ? BadKeys + " keys" : "How it works";
-            intro.Text = problem ?? (show ? "The two brightest carry your game. PingShift changes them by itself when another one gets faster."
-                : "Your provider sends each connection over a different link, and some are crowded. PingShift opens 16 connections to your server, "
+            intro.Text = problem ?? (show ? "The two brightest carry your game. " + Product.Name + " changes them by itself when another one gets faster."
+                : "Your provider sends each connection over a different link, and some are crowded. " + Product.Name + " opens 16 connections to your server, "
                 + "measures them four times a second and sends your game over the two fastest.");
             if (show) DrawRoutes(s.Paths);
         }

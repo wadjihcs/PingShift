@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using PingShift.Domain;
-using PingShift.Infrastructure.Files;
+using Skippr.Domain;
+using Skippr.Infrastructure.Files;
 
-namespace PingShift.Infrastructure.Games
+namespace Skippr.Infrastructure.Games
 {
     /// <summary>League of Legends, which is always listed, and Riot's other games if they are installed.</summary>
     public class RiotGames : IGameSource

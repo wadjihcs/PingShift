@@ -1,4 +1,4 @@
-namespace PingShift.UseCases.Ports
+namespace Skippr.UseCases.Ports
 {
     public interface IPrompt
     {

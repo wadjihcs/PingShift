@@ -1,8 +1,8 @@
 using System.Windows;
-using PingShift.Domain;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Presentation.Shell
+namespace Skippr.Presentation.Shell
 {
     /// <summary>Asks with Windows' own message box, on top of the app's window if that is open. "No" is the default.</summary>
     public class Prompt : IPrompt

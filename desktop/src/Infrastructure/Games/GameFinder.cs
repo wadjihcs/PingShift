@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
-using PingShift.Domain;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Infrastructure.Games
+namespace Skippr.Infrastructure.Games
 {
     /// <summary>One shop's games. Its files are only read.</summary>
     public interface IGameSource { IEnumerable<Game> Games(); }

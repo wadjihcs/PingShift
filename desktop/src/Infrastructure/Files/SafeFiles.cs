@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace PingShift.Infrastructure.Files
+namespace Skippr.Infrastructure.Files
 {
     /// <summary>Files can be locked or forbidden at any moment. Whoever uses one says here what counts instead.</summary>
     static class SafeFiles

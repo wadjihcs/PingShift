@@ -243,3 +243,15 @@
 103. **Checked with the real server and the installed service** (2026-12-29, no match running): the server answered, the service took the match
     server's address, 999 ports opened, and the address was given back both when switched off and when pathrelay simply ended.
     Still open: a real match with this version.
+
+## The name Skippr
+
+104. **PingShift is now called Skippr** (2026-12-29). The user picked the name and asked for it now; the new design comes later, so the look is unchanged.
+    The spelling is the one the user chose first and has in their own picture files. This ends the part of 95 that kept the old name.
+105. **The app moves its own things over.** `%LOCALAPPDATA%\PingShift` becomes `%LOCALAPPDATA%\Skippr` at the first start, because the server only knows the key
+    inside. If Windows refuses, the old folder is used as it is. An entry in Windows' start-up list gets the new name too.
+106. **The Windows service is new,** so Windows asks for permission once more, the next time the relay is turned on. The same step removes the old service and
+    its copy in Program Files.
+107. **Four labels in the encryption still say "pingshift".** Both ends must use the same ones, and changing them would mean updating the server for
+    something nobody sees. So the server needs no update.
+108. **The name is written once,** in `Domain/Product.cs`; every sentence takes it from there. Older entries here and the drafts in `docs/design` keep the old name.

@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using PingShift.Domain;
-using PingShift.UseCases;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Tests.Fast
+namespace Skippr.Tests.Fast
 {
     public static class SwitchTests
     {
@@ -53,7 +53,7 @@ namespace PingShift.Tests.Fast
 
         public static async Task EveryProblemBringsTheNormalRouteBack()
         {
-            await Fails("pathrelay.exe is missing. It belongs in the same folder as PingShift.", pc => pc.Relay.CanStart = false);
+            await Fails("pathrelay.exe is missing. It belongs in the same folder as Skippr.", pc => pc.Relay.CanStart = false);
             await Fails("The server didn't answer. Your game keeps its normal route.", pc => pc.Relay.Answers = false);
             await Fails("bad key", pc => { pc.Relay.Dies = true; pc.Relay.Error = "bad key"; });
             await Fails("Windows wasn't allowed to do it, so nothing changed.", pc => { pc.Tunnel.Installed = false; pc.Tunnel.Answer = Installation.Refused; });

@@ -1,10 +1,8 @@
-using System;
 using System.Globalization;
 using System.IO;
-using PingShift.Domain;
-using PingShift.UseCases.Ports;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Infrastructure.Files
+namespace Skippr.Infrastructure.Files
 {
     /// <summary>settings.txt, in the app's own data folder.</summary>
     public class PreferencesFile : IPreferences
@@ -13,9 +11,6 @@ namespace PingShift.Infrastructure.Files
         string installed = "";
         bool tray = true, notify = true;
         double normal;
-
-        /// <summary>Outside the app's folder, so that neither the address nor the keys end up on GitHub.</summary>
-        public static string DefaultFolder { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Product.Name); } }
 
         public PreferencesFile(string folder)
         {

@@ -5,10 +5,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
-using PingShift.Domain;
-using PingShift.UseCases;
+using Skippr.Domain;
+using Skippr.UseCases;
 
-namespace PingShift.Presentation.Pages
+namespace Skippr.Presentation.Pages
 {
     /// <summary>The lag test: a button, and a table with one row for each step.</summary>
     public class DiagnosticsPage : IPage

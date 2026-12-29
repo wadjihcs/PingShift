@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using PingShift.UseCases.Ports;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Infrastructure.League
+namespace Skippr.Infrastructure.League
 {
     /// <summary>League's two programs. Only their names are looked up, nothing inside them.</summary>
     public class LeaguePrograms : ILeague

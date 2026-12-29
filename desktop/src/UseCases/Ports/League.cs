@@ -1,6 +1,6 @@
-using PingShift.Domain;
+using Skippr.Domain;
 
-namespace PingShift.UseCases.Ports
+namespace Skippr.UseCases.Ports
 {
     /// <summary>League's own log. It is only ever read.</summary>
     public interface ILeagueLog

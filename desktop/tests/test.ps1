@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 $desktop = Split-Path $PSScriptRoot
 . "$desktop\compiler.ps1"
 if (-not $App) { $App = Join-Path (Split-Path $desktop) 'app' }
-if (-not $Out) { $Out = Join-Path ([IO.Path]::GetTempPath()) 'pingshift-tests' }
+if (-not $Out) { $Out = Join-Path ([IO.Path]::GetTempPath()) 'skippr-tests' }
 New-Item -ItemType Directory -Force $Out | Out-Null
 $src = "$desktop\src"
 

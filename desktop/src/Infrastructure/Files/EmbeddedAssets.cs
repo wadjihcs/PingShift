@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using PingShift.UseCases.Ports;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Infrastructure.Files
+namespace Skippr.Infrastructure.Files
 {
     /// <summary>The files that build.ps1 puts into the program.</summary>
     public class EmbeddedAssets : IAssets

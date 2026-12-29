@@ -1,10 +1,10 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using PingShift.Domain;
-using PingShift.UseCases;
+using Skippr.Domain;
+using Skippr.UseCases;
 
-namespace PingShift.Presentation.Tray
+namespace Skippr.Presentation.Tray
 {
     /// <summary>The icon next to the clock.</summary>
     public sealed class TrayIcon : IDisposable

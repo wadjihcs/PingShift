@@ -1,4 +1,4 @@
-# How PingShift is built
+# How Skippr is built
 
 Two programs work together. **The app** (`desktop/`, C#) is what the user sees: it decides when the relay runs. **pathrelay**
 (`pathrelay/`, Rust) carries the packets, on the PC and on the server.
@@ -38,7 +38,7 @@ desktop/src/
 | Infrastructure | `Service/` | The Windows service: install it, switch it, take and give back the address |
 | | `Relay/` | Runs pathrelay and reads its status line |
 | | `League/`, `Games/` | Reads League's log and programs; finds installed games |
-| | `Files/` | Settings, key, server address, and what is built into the program |
+| | `Files/` | Where the app's folder is; settings, key, server address, and what is built into the program |
 | | `Network/`, `AutoStart`, `SystemClock` | Pings, other programs' tunnels, start with Windows, time |
 | Presentation | `Theme` | Colours, fonts and shapes, once for all windows |
 | | `Wording` | Every sentence about a state, once for window and tray |
@@ -94,6 +94,7 @@ a crash or a killed app all end in the normal route.
 | Riot's networks (`riot.txt`) | Nothing: app, service and server read this one file. Rebuild, raise `ServiceInstaller.Version`, update the server. |
 | What the service does or is started with | Raise `ServiceInstaller.Version`, so that the app replaces the installed one |
 | `settings.txt`, `keys.txt`, `server.txt` | Old files must still be read |
+| The app's name (`Domain/Product.cs`) | The old name goes into `FormerName`, so that PCs move over; `desktop/build.ps1`; raise `ServiceInstaller.Version`. Not the labels in `protocol.rs` and `session.rs`: the server knows those. |
 
 ## Limits on purpose
 

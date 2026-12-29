@@ -1,8 +1,8 @@
 using System.IO;
 using System.Linq;
-using PingShift.Domain;
+using Skippr.Domain;
 
-namespace PingShift.Infrastructure.Files
+namespace Skippr.Infrastructure.Files
 {
     /// <summary>server.txt next to the program: one line with the server's address and city.</summary>
     public static class ServerFile

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PingShift.Domain
+namespace Skippr.Domain
 {
     /// <summary>One of League's own measurements. It makes one every ten seconds during a match.</summary>
     public struct Sample

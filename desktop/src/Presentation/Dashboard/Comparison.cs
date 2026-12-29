@@ -1,9 +1,9 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
-using PingShift.UseCases;
+using Skippr.UseCases;
 
-namespace PingShift.Presentation.Dashboard
+namespace Skippr.Presentation.Dashboard
 {
     /// <summary>The line on the map that compares the ping with and without help. It needs a match over the normal route to compare with.</summary>
     class Comparison

@@ -1,8 +1,8 @@
 #!/bin/bash
-# Relay for League of Legends, for an Ubuntu 24.04 server. The PingShift app fills in the @...@ parts:
-#   PingShift.exe --server-setup FILE    for a new server: paste it into the start-up script box ("Custom data", "User data"
+# Relay for League of Legends, for an Ubuntu 24.04 server. The Skippr app fills in the @...@ parts:
+#   Skippr.exe --server-setup FILE    for a new server: paste it into the start-up script box ("Custom data", "User data"
 #                                        or "cloud-init") while creating it. It holds this PC's key.
-#   PingShift.exe --server-update FILE   for a server that is already set up. It holds no key: the server's own ones stay.
+#   Skippr.exe --server-update FILE   for a server that is already set up. It holds no key: the server's own ones stay.
 # The server decrypts the packets of up to 8 PCs and passes them to Riot from ordinary sockets. It forwards nothing else, and
 # pathrelay runs without any special rights. Every PC has its own key. The first place is for the PC that made this text.
 # The log is /root/setup.log and ends with READY.

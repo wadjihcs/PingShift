@@ -4,7 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 
-namespace PingShift.Domain
+namespace Skippr.Domain
 {
     /// <summary>IPv4 addresses as text.</summary>
     public static class Ipv4

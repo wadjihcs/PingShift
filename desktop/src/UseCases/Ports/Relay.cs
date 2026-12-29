@@ -1,8 +1,8 @@
 using System;
 using System.Threading.Tasks;
-using PingShift.Domain;
+using Skippr.Domain;
 
-namespace PingShift.UseCases.Ports
+namespace Skippr.UseCases.Ports
 {
     /// <summary>The program that carries the game's packets.</summary>
     public interface IRelay

@@ -5,10 +5,10 @@ using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
-using PingShift.Domain;
-using PingShift.Infrastructure.Network;
+using Skippr.Domain;
+using Skippr.Infrastructure.Network;
 
-namespace PingShift.Infrastructure.Service
+namespace Skippr.Infrastructure.Service
 {
     /// <summary>
     /// The addresses this PC takes over, on the network card that only exists inside Windows (loopback). It needs no driver: only a

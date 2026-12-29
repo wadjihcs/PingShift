@@ -1,4 +1,4 @@
-namespace PingShift.Domain
+namespace Skippr.Domain
 {
     /// <summary>The server that is built into the app. Without an address there is none.</summary>
     public class RelayServer

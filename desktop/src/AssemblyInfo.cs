@@ -1,5 +1,5 @@
 using System.Reflection;
-using PingShift.Domain;
+using Skippr.Domain;
 
 [assembly: AssemblyTitle(Product.Name)]
 [assembly: AssemblyProduct(Product.Name)]

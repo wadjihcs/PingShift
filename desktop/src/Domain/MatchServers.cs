@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PingShift.Domain
+namespace Skippr.Domain
 {
     /// <summary>The match servers whose traffic the relay takes.</summary>
     public class MatchServers

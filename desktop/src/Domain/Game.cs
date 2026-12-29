@@ -1,4 +1,4 @@
-namespace PingShift.Domain
+namespace Skippr.Domain
 {
     /// <summary>One game on the Games page.</summary>
     public class Game

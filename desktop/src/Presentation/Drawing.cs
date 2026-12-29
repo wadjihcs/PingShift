@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
-namespace PingShift.Presentation
+namespace Skippr.Presentation
 {
     /// <summary>What the map and the charts are drawn with.</summary>
     static class Drawing

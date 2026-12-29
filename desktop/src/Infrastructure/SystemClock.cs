@@ -1,8 +1,8 @@
 using System;
 using System.Threading.Tasks;
-using PingShift.UseCases.Ports;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Infrastructure
+namespace Skippr.Infrastructure
 {
     public class SystemClock : IClock
     {

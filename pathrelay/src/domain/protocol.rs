@@ -98,7 +98,8 @@ pub(super) fn root(key: &Key, client: &Random, server: &Random) -> Key {
     derive(&derive(&derive(key, b"pingshift data\0\0"), client), server)
 }
 
-// Every use of a key gets its own label, so no key ever does two jobs.
+// Every use of a key gets its own label, so no key ever does two jobs. The labels keep the name the app had before Skippr: PC and
+// server have to use the same ones, and nobody sees them.
 
 fn hello_key(key: &Key, client: &Random) -> Key {
     derive(&derive(key, b"pingshift hello\0"), client)

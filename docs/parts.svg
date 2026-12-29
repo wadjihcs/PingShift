@@ -5,7 +5,7 @@
   <g fill="#4a5568" font-weight="600"><text x="32" y="42">Your PC</text><text x="642" y="122">Your server</text><text x="850" y="122">Riot</text></g>
   <g fill="#ffffff" stroke="#4a5568"><rect x="32" y="146" width="130" height="50" rx="7"/><rect x="290" y="146" width="140" height="50" rx="7"/><rect x="32" y="58" width="398" height="46" rx="7"/><rect x="32" y="246" width="398" height="50" rx="7"/><rect x="642" y="146" width="128" height="50" rx="7"/><rect x="848" y="146" width="82" height="50" rx="7"/></g>
   <g fill="#1a202c" text-anchor="middle"><text x="97" y="176">League</text><text x="360" y="176">pathrelay</text><text x="706" y="176">pathrelay</text><text x="889" y="168">match</text><text x="889" y="185">server</text>
-    <text x="231" y="86">PingShift: window, power button, checks</text><text x="231" y="268">Windows service: gives this PC the match server's</text><text x="231" y="286">address, so that the packets end up at pathrelay</text></g>
+    <text x="231" y="86">Skippr: window, power button, checks</text><text x="231" y="268">Windows service: gives this PC the match server's</text><text x="231" y="286">address, so that the packets end up at pathrelay</text></g>
   <g stroke="#b8c0d0" fill="none"><path d="M430 156 C500 110 570 110 642 156"/><path d="M430 162 C500 135 570 135 642 162"/><path d="M430 186 C500 215 570 215 642 186"/><path d="M430 191 C500 235 570 235 642 191"/></g>
   <g stroke="#0077a3" stroke-width="3" fill="none"><path d="M162 171 H290"/><path d="M430 168 C500 155 570 155 642 168"/><path d="M430 176 C500 190 570 190 642 176"/><path d="M770 171 H848"/></g>
   <g stroke="#4a5568" fill="none" stroke-dasharray="4 4"><path d="M360 104 V146"/><path d="M226 246 V171"/></g>

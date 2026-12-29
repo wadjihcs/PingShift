@@ -1,6 +1,6 @@
 //! Where the game's packets come in on the PC.
 //!
-//! While the relay is on, this PC holds the address of Riot's match server itself (PingShift's Windows service gives it one).
+//! While the relay is on, this PC holds the address of Riot's match server itself (Skippr's Windows service gives it one).
 //! Windows then hands the game's packets to whatever program listens there, and that is this one. No driver, no capture and
 //! nothing inside the game: only sockets, like in any other program.
 

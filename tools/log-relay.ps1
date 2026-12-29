@@ -3,7 +3,7 @@ param(
     [double]$Minutes = 40,
     [string]$OutDir = (Join-Path $PSScriptRoot '..\docs\diag\raw')
 )
-# One row every 2 s. -1 = no reply within 900 ms. relay_on = 1 while this PC has the match server's address, which only PingShift gives it.
+# One row every 2 s. -1 = no reply within 900 ms. relay_on = 1 while this PC has the match server's address, which only Skippr gives it.
 (Get-Process -Id $PID).PriorityClass = 'BelowNormal'
 $targets = [ordered]@{
     router = '192.168.1.1'; isp_hop = '10.104.25.101'; relay = "$Relay"

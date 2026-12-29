@@ -2,10 +2,10 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
-using PingShift.Domain;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Infrastructure.Relay
+namespace Skippr.Infrastructure.Relay
 {
     /// <summary>Runs pathrelay.exe and keeps its latest status.</summary>
     public class RelayProcess : IRelay

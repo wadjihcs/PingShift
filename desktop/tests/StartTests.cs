@@ -7,11 +7,11 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
-using PingShift.Infrastructure.Service;
-using PingShift.Presentation.Shell;
-using PingShift.Tests.Window;
+using Skippr.Infrastructure.Service;
+using Skippr.Presentation.Shell;
+using Skippr.Tests.Window;
 
-namespace PingShift.Tests.Start
+namespace Skippr.Tests.Start
 {
     /// <summary>
     /// The complete app with everything real behind it, but its own folder for settings, and its window far outside the screen. The

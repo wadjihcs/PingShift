@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using PingShift.Domain;
+using Skippr.Domain;
 
-namespace PingShift.Infrastructure.Relay
+namespace Skippr.Infrastructure.Relay
 {
     /// <summary>The line pathrelay prints every second. Its report.rs writes it, so both have to change together.</summary>
     public static class StatusLine

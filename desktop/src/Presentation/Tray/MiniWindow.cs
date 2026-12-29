@@ -2,10 +2,10 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using PingShift.Domain;
-using PingShift.UseCases;
+using Skippr.Domain;
+using Skippr.UseCases;
 
-namespace PingShift.Presentation.Tray
+namespace Skippr.Presentation.Tray
 {
     /// <summary>The small window for the tray icon: ping, on and off, open and quit.</summary>
     public class MiniWindow

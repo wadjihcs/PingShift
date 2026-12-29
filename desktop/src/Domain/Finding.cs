@@ -1,4 +1,4 @@
-namespace PingShift.Domain
+namespace Skippr.Domain
 {
     /// <summary>One line of the lag test.</summary>
     public class Finding

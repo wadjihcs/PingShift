@@ -1,9 +1,9 @@
 using System;
 using System.Threading.Tasks;
-using PingShift.Domain;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.UseCases
+namespace Skippr.UseCases
 {
     /// <summary>Everything that has to be up for the relay to work, in the right order: first the relay, then the way to it.</summary>
     public class RelayConnection
@@ -40,7 +40,7 @@ namespace PingShift.UseCases
         {
             Progress("Finding the fastest routes.");
             Taken = servers.All;
-            if (!relay.Start(Access.Server.EndPoint, Taken)) return "pathrelay.exe is missing. It belongs in the same folder as PingShift.";
+            if (!relay.Start(Access.Server.EndPoint, Taken)) return "pathrelay.exe is missing. It belongs in the same folder as " + Product.Name + ".";
             if (!await Until(() => relay.Answering || !relay.Running, 8) || !relay.Answering)
                 return relay.Error ?? "The server didn't answer. Your game keeps its normal route.";
             string problem = await OpenTunnel();

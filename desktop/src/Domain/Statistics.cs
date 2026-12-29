@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PingShift.Domain
+namespace Skippr.Domain
 {
     public static class Statistics
     {

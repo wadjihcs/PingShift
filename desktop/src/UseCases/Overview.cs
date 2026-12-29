@@ -1,8 +1,8 @@
 using System.Threading.Tasks;
-using PingShift.Domain;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.UseCases
+namespace Skippr.UseCases
 {
     /// <summary>Looks at League and the relay every two seconds, and knows what there is to show.</summary>
     public class Overview

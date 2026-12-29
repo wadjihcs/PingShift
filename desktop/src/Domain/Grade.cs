@@ -1,4 +1,4 @@
-namespace PingShift.Domain
+namespace Skippr.Domain
 {
     /// <summary>How good a measured value is. The window has one colour for each.</summary>
     public enum Grade { None, Good, Fair, Bad }

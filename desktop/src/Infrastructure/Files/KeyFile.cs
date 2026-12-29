@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 
-namespace PingShift.Infrastructure.Files
+namespace Skippr.Infrastructure.Files
 {
     /// <summary>
     /// The key this PC shares with its server, in keys.txt. The app makes it itself the first time, so nobody has to handle key files.

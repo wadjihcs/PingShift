@@ -1,6 +1,6 @@
 using System;
 
-namespace PingShift.Infrastructure.Files
+namespace Skippr.Infrastructure.Files
 {
     /// <summary>
     /// The text that sets up a new server by itself. It holds this PC's key and pathrelay's source, and is pasted into the box for

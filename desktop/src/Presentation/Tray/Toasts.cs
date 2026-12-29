@@ -2,9 +2,9 @@ using System;
 using System.Windows;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
-using PingShift.UseCases.Ports;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Presentation.Tray
+namespace Skippr.Presentation.Tray
 {
     /// <summary>A message in the corner for five seconds. It never takes the keyboard, and never shows during a match.</summary>
     public class Toasts : INotifier

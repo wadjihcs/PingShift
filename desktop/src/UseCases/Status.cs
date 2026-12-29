@@ -1,6 +1,6 @@
-using PingShift.Domain;
+using Skippr.Domain;
 
-namespace PingShift.UseCases
+namespace Skippr.UseCases
 {
     /// <summary>Everything the window shows, at one moment. It only holds what was measured.</summary>
     public class Status

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.NetworkInformation;
 
-namespace PingShift.Infrastructure.Network
+namespace Skippr.Infrastructure.Network
 {
     static class NetworkCards
     {

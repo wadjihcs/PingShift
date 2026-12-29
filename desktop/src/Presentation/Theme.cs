@@ -4,10 +4,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
-using PingShift.Domain;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Presentation
+namespace Skippr.Presentation
 {
     /// <summary>The colours by name. Theme.xaml says what they look like.</summary>
     public enum Tone { Base, Card, Edge, Raised, Rim, Ink, Dim, Cyan, Good, Mid, Bad, Dots, Black }

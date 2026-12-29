@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace PingShift.Domain
+namespace Skippr.Domain
 {
     /// <summary>What pathrelay last said about its paths, in ms. Null means no answer yet.</summary>
     public class PathStatus

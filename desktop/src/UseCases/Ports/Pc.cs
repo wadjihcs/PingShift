@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
-using PingShift.Domain;
+using Skippr.Domain;
 
-namespace PingShift.UseCases.Ports
+namespace Skippr.UseCases.Ports
 {
     /// <summary>What the app remembers. Every change is saved right away.</summary>
     public interface IPreferences

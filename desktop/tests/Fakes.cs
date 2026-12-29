@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using PingShift.Domain;
-using PingShift.UseCases;
-using PingShift.UseCases.Ports;
+using Skippr.Domain;
+using Skippr.UseCases;
+using Skippr.UseCases.Ports;
 
-namespace PingShift.Tests
+namespace Skippr.Tests
 {
     class FakeRelay : IRelay
     {
