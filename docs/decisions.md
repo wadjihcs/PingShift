@@ -82,3 +82,10 @@
 38. **Everything goes to GitHub.** At the user's request the project is in the private repo `wadjihcs/league-relay`,
     including the brief, the measurement scripts and the built app. Left out: keys and Rust's `target/` build cache,
     which `cargo build` recreates.
+39. **The app makes the keys itself; no file or folder to choose.** At the user's request. They are kept in
+    `%LOCALAPPDATA%\LeagueRelay`, outside the repo, and are never replaced once made, because the server knows them.
+    The PC's private key no longer leaves the PC. "Copy" gives one text that sets up a new server through its start-up
+    script box. The text holds the server's own keys, so it is not shared. Not yet run on a real server.
+40. **The look is the user's choice.** `docs/design/options.html` has four, three of them modelled on real apps. Until
+    then `app\` keeps the old window, and the new code in `desktop/` has a draft window (option D, wide).
+41. **The app refuses to turn on while ShadowPing or Cloudflare is on.** Only one can carry the game.

@@ -8,4 +8,4 @@ addresses in them. Run them from the repo root.
 - `hoplog.ps1`, `matchlog.ps1`, `routelog.ps1`, `tcplog.ps1`, `night.ps1`, `night2.ps1`: evening loggers.
 - `warp.ps1`: Cloudflare route search. **Do not run it during a match: it disconnects the game.**
 - `write.py`: rebuilds `matches.csv`. **Do not run it now: League has deleted old logs, so rows would be lost.**
-- `uitest/`: app test scripts and screenshots. The test key is left out on purpose.
+- `uitest/`: app test scripts and screenshots of the draft window. `keys.ps1` and `check_setup.py` check the keys the app makes. Test keys are left out on purpose.

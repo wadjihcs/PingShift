@@ -168,3 +168,11 @@ The two per-second loggers were stopped about 20:15 and replaced with one lighte
 - 19:35 match, mostly on the normal route: 43 of 124 readings at 100 ms or more. Some of those came from switching WARP.
 - WARP's leg to Madrid took about 40 ms, so about 31 ms was left for the rest. The fastest direct TCP connection to
   Madrid on 26 December took 26 ms. ShadowPing's own leg was not measured: it was off when checked at 20:57.
+
+## ShadowPing's own diagnostics, 2026-12-29 (pasted by the user, no match running)
+
+- Profile `league-of-legends/paris`, two paths ready: 39.8 ms and 68.0 ms, 0 % loss. It counts which path wins and has
+  fields for error correction ("fec"), late packets and gaps. Sending over two paths and keeping the first copy is what
+  `pathrelay` does too.
+- Its tunnel (10.77.0.23) routes 162.249.72.0/21, 185.40.64.0/22, 192.64.168.0/21, 151.106.246.0/23, 151.106.248.0/22,
+  151.106.252.0/23 and 151.106.254.0/24. A traceroute through it shows no hops, so where its relays are stays unknown.

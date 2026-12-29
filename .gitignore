@@ -2,3 +2,6 @@
 *.key
 *.pem
 *.conf
+keys.txt
+server.txt
+app/settings.txt

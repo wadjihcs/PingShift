@@ -13,34 +13,28 @@ using System.Threading.Tasks;
 
 namespace LeagueRelay
 {
-    /// <summary>The two things the user sets, kept in settings.txt next to the app.</summary>
+    /// <summary>The server's address, the one thing the user types. It is kept with the keys in the app's own data folder.</summary>
     public class Settings
     {
         public const int RelayPort = 51900;
         public string Server = "";
-        public string Folder = "";
         readonly string file;
 
-        public Settings(string file)
+        /// <summary>Outside the app's folder, so that neither the address nor the keys end up on GitHub.</summary>
+        public static string DefaultFolder
         {
-            this.file = file;
-            Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "league-relay");
-            if (!File.Exists(file)) return;
-            foreach (string line in File.ReadAllLines(file))
-            {
-                int i = line.IndexOf('=');
-                if (i < 0) continue;
-                string key = line.Substring(0, i), value = line.Substring(i + 1).Trim();
-                if (key == "server") Server = value;
-                if (key == "folder" && value != "") Folder = value;
-            }
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LeagueRelay"); }
         }
 
-        public void Save() { File.WriteAllLines(file, new[] { "server=" + Server, "folder=" + Folder }); }
+        public Settings(string folder)
+        {
+            file = Path.Combine(folder, "server.txt");
+            try { if (File.Exists(file)) Server = File.ReadAllText(file).Trim(); }
+            catch (IOException) { }                             // it can be typed again
+            catch (UnauthorizedAccessException) { }
+        }
 
-        public string Conf { get { return Path.Combine(Folder, "league.conf"); } }
-        public string Key { get { return Path.Combine(Folder, "relay.key"); } }
-        public bool HasKeys { get { return File.Exists(Conf) && File.Exists(Key); } }
+        public void Save() { File.WriteAllText(file, Server); }
 
         /// <summary>True for a full IPv4 address. "1.2" also parses as an address, so the dots are counted.</summary>
         public bool HasServer
@@ -267,6 +261,26 @@ namespace LeagueRelay
                     return (await ping.SendPingAsync(Server, 1000)).Status == IPStatus.Success;
             }
             catch (PingException) { return false; }
+        }
+    }
+
+    /// <summary>Another program that already carries League's traffic. Only one may do that at a time.</summary>
+    public static class OtherTunnel
+    {
+        /// <summary>The name of the program whose tunnel is up, or null.</summary>
+        public static string Find()
+        {
+            try
+            {
+                foreach (NetworkInterface n in NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up))
+                {
+                    string id = n.Name + " " + n.Description;
+                    if (id.IndexOf("ShadowPing", StringComparison.OrdinalIgnoreCase) >= 0) return "ShadowPing";
+                    if (id.IndexOf("CloudflareWARP", StringComparison.OrdinalIgnoreCase) >= 0) return "Cloudflare";
+                }
+            }
+            catch (NetworkInformationException) { }
+            return null;
         }
     }
 }

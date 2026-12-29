@@ -15,11 +15,11 @@ $srv.Kill(); Start-Sleep 5; "server gone: answering $($rp2.Answering)"
 $rp2.Stop(); Start-Sleep 1; "left over: $(@(Get-Process pathrelay -ErrorAction SilentlyContinue | Where-Object Path -eq $relay).Count)"
 $rp3 = New-Object LeagueRelay.RelayProcess $relay; $rp3.Start('127.0.0.1:51900', "$t\none"); Start-Sleep 1; "bad key: running $($rp3.Running), says '$($rp3.Error)'"; $rp3.Stop()
 # 2. the real window, off-screen and without taking focus
-$ui = New-Object LeagueRelay.Ui $t
+$ui = New-Object LeagueRelay.Ui (Split-Path $exe), "$t\live"
 $w = $ui.Window; $w.WindowStartupLocation='Manual'; $w.Left=-9000; $w.Top=0; $w.ShowActivated=$false; $w.ShowInTaskbar=$false
 $ui.Run()
 $w.FindName('Server').Text = '203.0.113.7'
 $timer = New-Object Windows.Threading.DispatcherTimer; $timer.Interval=[TimeSpan]::FromSeconds(4)
-$timer.Add_Tick({ $timer.Stop(); "window: ping '$($w.FindName('PingValue').Text)' ($($w.FindName('PingNote').Text)), relay '$($w.FindName('RelayState').Text)', button enabled $($w.FindName('Toggle').IsEnabled), size $([int]$w.ActualWidth)x$([int]$w.ActualHeight)" | Out-Host; $w.Close() })
+$timer.Add_Tick({ $timer.Stop(); "window: ping '$($w.FindName('PingValue').Text)' ($($($w.FindName("PingNote").Text))), relay '$($w.FindName('RelayState').Text)', button enabled $($w.FindName('Toggle').IsEnabled), size $([int]$w.ActualWidth)x$([int]$w.ActualHeight)" | Out-Host; $w.Close() })
 $timer.Start(); $app = New-Object Windows.Application; [void]$app.Run($w)
-"closed cleanly; saved: $((Get-Content "$t\settings.txt") -join '; ')"
+"closed cleanly; saved: $((Get-Content "$t\live\server.txt") -join '; ')"
