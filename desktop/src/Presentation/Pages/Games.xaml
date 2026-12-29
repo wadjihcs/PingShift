@@ -1,0 +1,4 @@
+<HeaderedContentControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Style="{StaticResource Page}"
+    Header="Games" Tag="The relay works with League of Legends. Support for other games can be added one by one.">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-12,0"><WrapPanel x:Name="Cards" Width="846" HorizontalAlignment="Left"/></ScrollViewer>
+</HeaderedContentControl>

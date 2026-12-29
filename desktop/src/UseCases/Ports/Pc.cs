@@ -1,0 +1,40 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Threading.Tasks;
+using PingShift.Domain;
+
+namespace PingShift.UseCases.Ports
+{
+    /// <summary>What the app remembers. Every change is saved right away.</summary>
+    public interface IPreferences
+    {
+        /// <summary>Closing the window leaves the app in the tray.</summary>
+        bool Tray { get; set; }
+        /// <summary>Shows a message when League opens.</summary>
+        bool Notify { get; set; }
+        /// <summary>League's average ping in the last match over the normal route, or 0 if none was seen yet.</summary>
+        double Normal { get; set; }
+    }
+
+    /// <summary>Whether Windows opens the app when it starts.</summary>
+    public interface IAutoStart { bool On { get; set; } }
+
+    /// <summary>The online games on this PC.</summary>
+    public interface IGameFinder { List<Game> Find(); }
+
+    /// <summary>Small measurements that are safe during a match. All times are in ms.</summary>
+    public interface INetworkProbe
+    {
+        /// <summary>The router's address, or null.</summary>
+        string Router();
+        /// <summary>The address of the first device after the router, or null if it stays silent.</summary>
+        Task<string> Provider();
+        /// <summary>Pings an address this often. The list holds the answers only.</summary>
+        Task<List<double>> Ping(string address, int count);
+        /// <summary>How long a server abroad takes over a new connection, or null if it doesn't answer.</summary>
+        Task<double?> Abroad();
+    }
+
+    /// <summary>The files that are built into the program.</summary>
+    public interface IAssets { Stream Open(string name); }
+}

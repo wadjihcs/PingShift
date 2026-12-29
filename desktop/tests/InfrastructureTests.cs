@@ -1,0 +1,174 @@
+using System;
+using System.ComponentModel;
+using System.IO;
+using System.Linq;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text;
+using PingShift.Domain;
+using PingShift.Infrastructure.Files;
+using PingShift.Infrastructure.League;
+using PingShift.Infrastructure.Relay;
+using PingShift.Infrastructure.Service;
+
+namespace PingShift.Tests.Fast
+{
+    public static class FileTests
+    {
+        static string New(string name, string file = null, string text = "")
+        {
+            string folder = Directory.CreateDirectory(Path.Combine(Run.Folder, name)).FullName;
+            if (file != null) File.WriteAllText(Path.Combine(folder, file), text);
+            return folder;
+        }
+
+        public static void PreferencesSurvive()
+        {
+            string folder = New("preferences");
+            var first = new PreferencesFile(folder);
+            Expect.True(first.Tray && first.Notify && first.Normal == 0 && first.Installed == "", "the defaults");
+            first.Installed = "ABC";
+            first.Tray = false;
+            first.Normal = 146.2;
+            var again = new PreferencesFile(folder);
+            Expect.True(again.Installed == "ABC" && !again.Tray && again.Notify && again.Normal == 146.2, "what was saved");
+            Expect.Same("installed=ABC\r\ntray=no\r\nnotify=yes\r\nnormal=146.2\r\n", File.ReadAllText(Path.Combine(folder, "settings.txt")), "the file that older versions know");
+        }
+
+        public static void TheServerFileIsRead()
+        {
+            RelayServer s = ServerFile.Read(New("server", "server.txt", "203.0.113.7 New York \r\nsecond line"));
+            Expect.Same("203.0.113.7:51900 New York", s.EndPoint + " " + s.City);
+            Expect.True(!ServerFile.Read(New("server-empty", "server.txt")).Exists && !ServerFile.Read(New("server-none")).Exists, "an empty file and no file are no server");
+        }
+
+        public static void TheKeyIsMadeOnceAndKept()
+        {
+            string folder = Path.Combine(Run.Folder, "key");
+            var made = new KeyFile(folder);
+            string text = File.ReadAllText(Path.Combine(folder, "keys.txt"));
+            Expect.Same(null, made.Error);
+            Expect.Same(made.Key, new KeyFile(folder).Key, "the key after a restart");
+            Expect.Same(text, File.ReadAllText(Path.Combine(folder, "keys.txt")), "the file after a restart");
+            Expect.Same(string.Concat(Convert.FromBase64String(text.Trim().Substring("shared=".Length)).Select(b => b.ToString("x2"))), File.ReadAllText(made.RelayFile), "what pathrelay reads");
+        }
+
+        public static void OlderKeyFilesStillWork()
+        {
+            string shared = "shared=" + Convert.ToBase64String(new byte[32]) + "\r\n";
+            string folder = New("key-old", "keys.txt", "client=a\r\nserver=b\r\n" + shared + "relay=c");
+            File.WriteAllText(Path.Combine(folder, "league.conf"), "x");
+            Expect.Same(new string('0', 64), new KeyFile(folder).Key, "a file from the time with WireGuard");
+            Expect.True(!File.Exists(Path.Combine(folder, "league.conf")), "WireGuard's file is gone");
+            var third = new KeyFile(New("key-3", "keys.txt", "number=3\r\n" + shared));
+            Expect.True(third.Number == 3 && third.Key != null, "the third PC's file");
+        }
+
+        public static void ADamagedKeyFileIsNeverReplaced()
+        {
+            foreach (string text in new[] { "client=x", "shared=abc", "number=9\r\nshared=" + Convert.ToBase64String(new byte[32]) })
+            {
+                string folder = New("key-bad", "keys.txt", text);
+                var key = new KeyFile(folder);
+                Expect.Same("The app's key file is damaged: " + Path.Combine(folder, "keys.txt"), key.Error);
+                Expect.Same(null, key.Key, "the key");
+                Expect.Same(text, File.ReadAllText(Path.Combine(folder, "keys.txt")), "the file");
+            }
+        }
+
+        public static void TheServerTextIsComplete()
+        {
+            var script = new ServerScript(new EmbeddedAssets());
+            string key = new string('7', 64), setup = script.For(key), update = script.For("");
+            Expect.True(setup.Contains(key) && !update.Contains(key), "only the text for a new server holds the key");
+            foreach (string text in new[] { setup, update })
+            {
+                Expect.True(text.StartsWith("#!") && !text.Contains("\r") && !text.Contains("@KEY@") && !text.Contains("@SOURCE@"), "it is a complete Linux script");
+                int size = Convert.ToBase64String(Encoding.UTF8.GetBytes(text)).Length;
+                Expect.True(size < 60000, "Azure takes 64 KB, and this is " + size);
+            }
+        }
+    }
+
+    public static class LeagueLogTests
+    {
+        static string Write(string name, string text, double age = 0)
+        {
+            string match = Directory.CreateDirectory(Path.Combine(Run.Folder, name, "2026-12-29T20-00-00")).FullName, file = Path.Combine(match, "x_netstats.csv");
+            File.WriteAllText(file, text);
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddSeconds(-age));
+            return Path.Combine(Run.Folder, name);
+        }
+
+        static string Server(string rows, double age = 0)
+        {
+            return new LeagueLog(Some.Riot, Write("log-server", "network.packets_sent,network.peer_address,network.peer_port\n" + rows, age)).MatchServer();
+        }
+
+        public static void TheMatchServerIsFound()
+        {
+            Expect.Same("104.160.141.3", Server("9,162.249.72.5,7024\n9,104.160.141.3,7024\n"), "the newest one");
+            Expect.Same("162.249.72.5", Server("9,162.249.72.5,7024\n9,104.160.14"), "with a line that is still being written");
+            foreach (string a in new[] { "127.0.0.1", "192.168.1.4", "", "1.2.3" }) Expect.Same(null, Server("9," + a + ",1\n"), "from '" + a + "'");
+            Expect.Same(null, Server("9,162.249.72.5,7024\n", 40), "from the last match");
+        }
+
+        public static void TheReadingsAreRead()
+        {
+            const string Head = "time,network.rtt_average,network.packets_lost,network.packets_sent,network.rtt_jitter\n";
+            var log = new LeagueLog(Some.Riot, Write("log-readings", Head + "1,0,0,0,0\n2,0.05,0,300,0.001\n3,0.0625,3,300,0.002\n4,0.07"));
+            MatchReadings m = log.Read(2);
+            Expect.Same("62.5 2 3 300, 70 0 0 0", string.Join(", ", m.Samples.Select(s => string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0} {1} {2} {3}", s.Ping, s.Jitter, s.Lost, s.Sent))));
+            Expect.True(m.IsLive(DateTime.UtcNow), "it was written just now");
+            Expect.Same(null, new LeagueLog(Some.Riot, Write("log-empty", Head)).Read(30), "a log without readings");
+            Expect.Same(null, new LeagueLog(Some.Riot, null).Read(30), "no log");
+            Expect.Same(null, new LeagueLog(Some.Riot, Path.Combine(Run.Folder, "log-gone")).Read(30), "a folder that is gone");
+        }
+    }
+
+    public static class RelayAndServiceTests
+    {
+        public static void TheStatusLineIsRead()
+        {
+            PathStatus s = StatusLine.Parse("status in_use=31:0,-:100 all=61:0,31.5:0,-:100 open=1002 received=5000");
+            Expect.Same("31||61|31.5||1002|5000", string.Join("|", s.InUse.Concat(s.All).Select(x => x == null ? "" : x.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))) + "|" + s.Open + "|" + s.Received);
+            Expect.SameList(new[] { 31.0 }, s.Answers);
+            foreach (string bad in new[] { null, "", "hello", "status in_use=1:0 all=1:0 open=x received=1", "status in_use=1:0 all=1:0 open=1", "status all=1:0 in_use=1:0 open=1 received=1" })
+                Expect.Same(null, StatusLine.Parse(bad), "'" + bad + "'");
+        }
+
+        public static void AMissingRelayFileIsNoCrash() { Expect.True(!new RelayProcess(Path.Combine(Run.Folder, "nothing.exe"), "none").Start("203.0.113.7:51900", new[] { "127.9.9.9" }), "it says that it didn't start"); }
+
+        public static void TheServiceChecksItsOrder()
+        {
+            Func<string, string> read = text =>
+            {
+                ServiceOrder o = ServiceOrder.Parse(text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries), Some.Riot);
+                return o == null ? "refused" : string.Join(" ", o.Arguments);
+            };
+            foreach (string good in new[] { "12 162.249.72.5", "12 162.249.72.5 104.160.141.3" }) Expect.Same(good, read(good));
+            foreach (string bad in new[] { "", "12", "x 162.249.72.5", "-1 162.249.72.5", "12 162.249.72.5 93.184.216.34", "12" + string.Concat(Enumerable.Repeat(" 162.249.72.5", 10)) })
+                Expect.Same("refused", read(bad), "'" + bad + "'");
+        }
+
+        public static void TheServiceIsInstalledWithTheRightRights()
+        {
+            string user;
+            using (WindowsIdentity me = WindowsIdentity.GetCurrent()) user = me.User.Value;
+            CommonAce mine = new RawSecurityDescriptor(ServiceInstaller.Rights(user)).DiscretionaryAcl.Cast<CommonAce>().Single(a => a.SecurityIdentifier.Value == user);
+            Expect.Same(0x34, mine.AccessMask, "this user's rights: see, start, stop");
+            string[] steps = ServiceInstaller.Steps(@"C:\Program Files\PingShift\PingShift.exe", user);
+            Expect.Same("create PingShift binPath= \"\\\"C:\\Program Files\\PingShift\\PingShift.exe\\\" --service\" start= demand DisplayName= PingShift", steps[0]);
+            Expect.Same("failure PingShift reset= 60 actions= restart/500", steps[2]);
+        }
+
+        // Error 5 is "refused". Any other one means that the request itself is wrong. With full rights this would change the PC.
+        public static void OnlyTheServiceMayAddAnAddress()
+        {
+            using (WindowsIdentity me = WindowsIdentity.GetCurrent()) if (new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator)) return;
+            try { new Claims(Some.Riot).Add("162.249.72.5"); }
+            catch (Win32Exception e) { Expect.Same(5, e.NativeErrorCode, "Windows' answer"); return; }
+            throw new InvalidOperationException("An address was added without permission");
+        }
+    }
+}

@@ -1,0 +1,14 @@
+<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" VerticalAlignment="Top">
+  <TextBlock Text="League of Legends" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+  <TextBlock x:Name="Match" Style="{StaticResource Note}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+  <Grid Width="190" Height="176" Margin="-10,4,-10,0">
+    <Ellipse x:Name="Glow" Width="186" Height="186" Margin="-5"><Ellipse.Fill><RadialGradientBrush><GradientStop Color="#6600E5FF" Offset="0.55"/><GradientStop Color="#0000E5FF" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
+    <Button x:Name="Button" Width="132" Height="132" FocusVisualStyle="{StaticResource RoundFocus}">
+      <Button.Template><ControlTemplate TargetType="Button"><Grid><Ellipse x:Name="e" Fill="{TemplateBinding Background}" Stroke="{TemplateBinding BorderBrush}" StrokeThickness="3"/>
+        <ContentControl Style="{StaticResource Icon}" Width="46" Height="46" Content="M12,2 V12 M18.4,6.6 A9,9 0 1 1 5.63,6.64"/></Grid>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="e" Property="Opacity" Value="0.85"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
+    <Path x:Name="Spinner" Width="132" Height="132" Stroke="{StaticResource Cyan}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M66,1.5 A64.5,64.5 0 0 1 130.5,66" IsHitTestVisible="False" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5"/>
+  </Grid>
+  <TextBlock x:Name="State" Style="{StaticResource Title}" TextAlignment="Center" TextWrapping="Wrap"/>
+  <TextBlock x:Name="Why" Style="{StaticResource Note}" TextAlignment="Center" Margin="0,3,0,0"/>
+</StackPanel>
