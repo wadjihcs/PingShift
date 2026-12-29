@@ -10,8 +10,6 @@ $list | ForEach-Object { "  {0,-20} installed {1,-5} relay {2,-5} picture {3}" -
 "missing relay file handled: $(-not (New-Object PingShift.RelayProcess "$t\nothing.exe").Start('203.0.113.7:51900', "$t\none.key"))"
 New-Item -ItemType Directory -Force "$t\checks" | Out-Null
 $ui = New-Object PingShift.Ui (Split-Path $exe), "$t\checks"; $w = $ui.Window
-$w.FindName('Server').Text = '203.0.113.9'; $w.FindName('Cities').Children[1].IsChecked = $true
-"typed address and city are saved: $((Get-Content "$t\checks\settings.txt") -join ' ')"
 $w.FindName('Search').Text = 'dota'; "searching opens the Games page: $($w.FindName('PageGames').Visibility -eq 'Visible')"
 $w.FindName('NavTest').IsChecked = $true; "menu opens Diagnostics and hides Games: $($w.FindName('PageTest').Visibility -eq 'Visible' -and $w.FindName('PageGames').Visibility -ne 'Visible')"
 "start with Windows is off until asked: $($w.FindName('SetStart').IsChecked -eq $false)"

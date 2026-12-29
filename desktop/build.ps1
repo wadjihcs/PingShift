@@ -5,7 +5,7 @@ $root = Split-Path $PSScriptRoot
 $net = "$env:windir\Microsoft.NET\Framework64\v4.0.30319"
 if (-not $Out) { $Out = Join-Path $root 'app' }
 New-Item -ItemType Directory -Force $out | Out-Null
-$refs = 'System.dll', 'System.Core.dll', 'System.Numerics.dll', 'System.Xaml.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll', 'WPF\PresentationFramework.dll', 'WPF\PresentationCore.dll', 'WPF\WindowsBase.dll' |
+$refs = 'System.dll', 'System.Core.dll', 'System.Numerics.dll', 'System.Xaml.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll', 'System.ServiceProcess.dll', 'WPF\PresentationFramework.dll', 'WPF\PresentationCore.dll', 'WPF\WindowsBase.dll' |
     ForEach-Object { "/r:$net\$_" }
 # pathrelay's source travels inside the app, for the text that sets up the server. It has no dependencies, so its lock
 # file stays out: Ubuntu 24.04's cargo is too old for that format.

@@ -26,17 +26,18 @@ namespace PingShift
 
         Dictionary<string, Tuple<RadioButton, FrameworkElement>> pages;
         TextBlock badge, matchNote, stateText, why, pingTitle, pingValue, jitterValue, jitterNote, lossValue, lossNote, routeName, routeNote, searchHint,
-            setupTitle, wireGuardNote, copyNote, serverNote, relayTitle, relayNote, routesNote;
-        Canvas map, spark, lossBars, routes, wireGuardMark, copyMark, serverMark;
-        Button power, setupLink, getWireGuard, copySetup, runTest, minWindow, maxWindow, closeWindow;
+            partsNote, relayTitle, relayNote, routesNote;
+        Canvas map, spark, lossBars, routes;
+        Button power, runTest, minWindow, maxWindow, closeWindow;
         RadioButton viewNear, viewWorld;
         CheckBox setStart, setNotify, setTray;
-        TextBox search, server;
+        TextBox search;
         Path dots, spinner;
         Ellipse badgeDot, mapGlow, powerGlow;
         StackPanel pill;
-        WrapPanel gamePanel, cities;
+        WrapPanel gamePanel;
         Grid results;
+        StackPanel parts;
         Viewbox fit;
         Geometry[] dotMaps;
         List<Game> games;
@@ -57,17 +58,16 @@ namespace PingShift
             badge = Get<TextBlock>("Badge"); matchNote = Get<TextBlock>("MatchNote"); stateText = Get<TextBlock>("State"); why = Get<TextBlock>("Why");
             pingTitle = Get<TextBlock>("PingTitle"); pingValue = Get<TextBlock>("PingValue"); jitterValue = Get<TextBlock>("JitterValue"); jitterNote = Get<TextBlock>("JitterNote");
             lossValue = Get<TextBlock>("LossValue"); lossNote = Get<TextBlock>("LossNote"); routeName = Get<TextBlock>("RouteName"); routeNote = Get<TextBlock>("RouteNote");
-            searchHint = Get<TextBlock>("SearchHint"); setupTitle = Get<TextBlock>("SetupTitle"); wireGuardNote = Get<TextBlock>("WireGuardNote"); copyNote = Get<TextBlock>("CopyNote");
-            serverNote = Get<TextBlock>("ServerNote"); relayTitle = Get<TextBlock>("RelayTitle"); relayNote = Get<TextBlock>("RelayNote"); routesNote = Get<TextBlock>("RoutesNote");
+            searchHint = Get<TextBlock>("SearchHint"); partsNote = Get<TextBlock>("PartsNote"); parts = Get<StackPanel>("Parts");
+            relayTitle = Get<TextBlock>("RelayTitle"); relayNote = Get<TextBlock>("RelayNote"); routesNote = Get<TextBlock>("RoutesNote");
             map = Get<Canvas>("Map"); spark = Get<Canvas>("Spark"); lossBars = Get<Canvas>("LossBars"); routes = Get<Canvas>("Routes");
-            wireGuardMark = Get<Canvas>("WireGuardMark"); copyMark = Get<Canvas>("CopyMark"); serverMark = Get<Canvas>("ServerMark");
-            power = Get<Button>("Power"); setupLink = Get<Button>("SetupLink"); getWireGuard = Get<Button>("GetWireGuard"); copySetup = Get<Button>("CopySetup"); runTest = Get<Button>("RunTest");
+            power = Get<Button>("Power"); runTest = Get<Button>("RunTest");
             minWindow = Get<Button>("MinWindow"); maxWindow = Get<Button>("MaxWindow"); closeWindow = Get<Button>("CloseWindow");
             viewNear = Get<RadioButton>("ViewNear"); viewWorld = Get<RadioButton>("ViewWorld");
             setStart = Get<CheckBox>("SetStart"); setNotify = Get<CheckBox>("SetNotify"); setTray = Get<CheckBox>("SetTray");
-            search = Get<TextBox>("Search"); server = Get<TextBox>("Server"); dots = Get<Path>("Dots"); spinner = Get<Path>("Spinner");
+            search = Get<TextBox>("Search"); dots = Get<Path>("Dots"); spinner = Get<Path>("Spinner");
             badgeDot = Get<Ellipse>("BadgeDot"); mapGlow = Get<Ellipse>("MapGlow"); powerGlow = Get<Ellipse>("PowerGlow"); pill = Get<StackPanel>("Pill");
-            gamePanel = Get<WrapPanel>("Games"); cities = Get<WrapPanel>("Cities"); results = Get<Grid>("Results"); fit = Get<Viewbox>("Fit");
+            gamePanel = Get<WrapPanel>("Games"); results = Get<Grid>("Results"); fit = Get<Viewbox>("Fit");
             using (var r = new StreamReader(Resource("dots.txt")))
                 dotMaps = new[] { Geometry.Parse(r.ReadLine()), Geometry.Parse(r.ReadLine()) };
             foreach (Geometry g in dotMaps) g.Freeze();
@@ -94,18 +94,17 @@ namespace PingShift
 
             bool blocked = off && other != null;
             stateText.Text = wait ? (s == RelayState.Starting ? "Connecting" : "Disconnecting") : on ? "Connected" : s == RelayState.NoReply ? "Server not answering"
-                : blocked ? other + " is on" : ready ? "Connect" : "Not set up";
+                : blocked ? other + " is on" : ready ? "Connect" : "No server yet";
             stateText.Foreground = Paint(on || blocked ? "Cyan" : s == RelayState.NoReply ? "Bad" : "Ink");
             why.Text = text ?? (on ? "Your game uses the fastest routes." : blocked ? (ready ? "Turn it off to use your own relay." : "It carries your game right now.")
-                : ready ? "Do it before champion select." : "The relay needs a server first.");
+                : ready ? "Do it before champion select." : "The button works once a server is added.");
             power.IsEnabled = !wait && !(blocked && ready);
             power.Foreground = Paint(on ? "Cyan" : s == RelayState.NoReply ? "Bad" : "Dim");
             power.BorderBrush = on ? Paint("Cyan") : wait ? Paint("Edge") : s == RelayState.NoReply ? Paint("Bad") : Paint("Rim");
             power.Background = on ? new SolidColorBrush(Color.FromRgb(0x0B, 0x24, 0x30)) : Paint("Raised");
-            System.Windows.Automation.AutomationProperties.SetName(power, on || s == RelayState.NoReply ? "Turn off relay" : ready ? "Turn on relay" : "Set up your relay");
+            System.Windows.Automation.AutomationProperties.SetName(power, on || s == RelayState.NoReply ? "Turn off relay" : ready ? "Turn on relay" : "See what is missing");
             powerGlow.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             Spin(wait);
-            setupLink.Visibility = off && !ready ? Visibility.Visible : Visibility.Collapsed;
 
             DrawNumbers();
             routeName.Text = on || s == RelayState.NoReply ? "Your relay" : blocked ? other : "Normal";
@@ -230,7 +229,7 @@ namespace PingShift
             Point home = At(Home), match = At(Match);
             // The curve's bend is only there to keep the two routes apart. The real cables are not known.
             Curve(home, match, world ? 0.5 : 0.62, helped ? 0.35 : 1, normal, true);
-            Point relayAt = shownOther == null && Places.ContainsKey(settings.City) ? At(Places[settings.City]) : world ? new Point(290, 96) : new Point(214, 176);
+            Point relayAt = shownOther == null && Places.ContainsKey(place.City) ? At(Places[place.City]) : world ? new Point(290, 96) : new Point(214, 176);
             bool same = (relayAt - match).Length < 14;
             if (helped)
             {
@@ -246,7 +245,7 @@ namespace PingShift
             if (!helped || same) return;
             bool left = relayAt.X < match.X;
             Node(relayAt, 6, dead ? "Bad" : "Cyan");
-            Name(shownOther ?? (settings.City == "" ? "Your server" : "Relay, " + settings.City), relayAt, left ? -13 : 13, -9, "Ink", left);
+            Name(shownOther ?? (place.City == "" ? "Your server" : "Relay, " + place.City), relayAt, left ? -13 : 13, -9, "Ink", left);
         }
 
         void Curve(Point a, Point b, double bend, double opacity, Brush stroke, bool dotted)
@@ -351,17 +350,11 @@ namespace PingShift
 
         void DrawSetup(PathStatus status, bool on)
         {
-            bool ready = Ready;
-            setupTitle.Text = ready ? "Setup is finished" : "Three steps, once";
-            wireGuardNote.Text = Tunnel.Installed ? "Installed" : "Free. It encrypts your game's traffic.";
-            getWireGuard.Visibility = Tunnel.Installed ? Visibility.Collapsed : Visibility.Visible;
-            copyNote.Text = copied ? "Copied. Paste it in the start-up script box. Azure calls it Custom data." : "Copy this text and paste it when you create the server. It sets everything up, keys included.";
-            copySetup.IsEnabled = keys.Ready;
-            serverNote.Text = settings.HasServer ? "" : settings.Server == "" ? "Its IP address, like 203.0.113.7" : "This isn't a complete IP address yet.";
-            serverNote.Visibility = settings.HasServer ? Visibility.Collapsed : Visibility.Visible;
-            Mark(wireGuardMark, Tunnel.Installed);
-            Mark(copyMark, copied || settings.HasServer);
-            Mark(serverMark, settings.HasServer);
+            parts.Children.Clear();
+            Part("Your keys", keys.Ready ? "Made by the app" : "Something is wrong with them", keys.Ready);
+            Part("WireGuard", Tunnel.Installed ? "Installed" : "Installs itself the first time you turn the relay on", Tunnel.Installed);
+            Part("Server", !place.Exists ? "Not added yet" : place.City == "" ? "Built in" : "Built in, " + place.City, place.Exists);
+            partsNote.Text = Ready ? "Nothing to set up. Use the power button on the Dashboard." : keys.Ready ? "You don't have to do anything here. The power button starts working when a server is added to the app." : keyError;
 
             routes.Children.Clear();
             bool show = status != null && status.All.Count > 0;
@@ -385,9 +378,21 @@ namespace PingShift
             routesNote.Text = sorted.All(x => x == null) ? "None of them answers." : sorted.Count(x => x < 60) + " of " + sorted.Count + " are under 60 ms. The fastest takes " + sorted[0].Value.ToString("0") + " ms.";
         }
 
+        void Part(string name, string note, bool done)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 16) };
+            var mark = new Canvas { Width = 20, Height = 20, Margin = new Thickness(0, 1, 12, 0), VerticalAlignment = VerticalAlignment.Top };
+            Mark(mark, done);
+            var words = new StackPanel();
+            words.Children.Add(new TextBlock { Text = name, FontWeight = FontWeights.SemiBold });
+            words.Children.Add(new TextBlock { Text = note, Foreground = Paint("Dim"), FontSize = 13, TextWrapping = TextWrapping.Wrap });
+            row.Children.Add(mark);
+            row.Children.Add(words);
+            parts.Children.Add(row);
+        }
+
         void Mark(Canvas on, bool done)
         {
-            on.Children.Clear();
             on.Children.Add(new Ellipse { Width = 20, Height = 20, Stroke = Paint(done ? "Good" : "Rim"), StrokeThickness = 2, Fill = done ? Paint("Good") : null });
             if (done) on.Children.Add(new Polyline { Points = new PointCollection { new Point(5.5, 10.5), new Point(8.8, 13.6), new Point(14.5, 7) }, Stroke = Paint("Black"), StrokeThickness = 2 });
         }
@@ -461,7 +466,7 @@ namespace PingShift
                 Row(2, await Diagnose.Abroad());
                 PathStatus s = relay.Status;
                 double?[] used = s == null ? new double?[0] : s.InUse.Where(x => x != null).ToArray();
-                Row(3, state != RelayState.On ? new Finding { Text = Ready ? "The relay is off" : "Not set up yet", Grade = -1 }
+                Row(3, state != RelayState.On ? new Finding { Text = Ready ? "The relay is off" : "No server yet", Grade = -1 }
                     : used.Length == 0 ? new Finding { Text = "It doesn't answer", Loss = "100%", Grade = 2 }
                     : new Finding { Ping = used.Min().Value.ToString("0") + " ms", Text = used.Min() < 60 ? "Good" : "Slow", Grade = used.Min() < 60 ? 0 : 1 });
             }

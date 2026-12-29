@@ -9,6 +9,8 @@ using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Security.Principal;
+using System.ServiceProcess;
 using System.Threading.Tasks;
 
 namespace PingShift
@@ -16,8 +18,8 @@ namespace PingShift
     /// <summary>What the user chose, kept with the keys in the app's own data folder.</summary>
     public class Settings
     {
-        public const int RelayPort = 51900;
-        public string Server = "", City = "";
+        /// <summary>Which version of the tunnel is installed in Windows, or empty. See Tunnel.Mark.</summary>
+        public string Installed = "";
         /// <summary>Closing the window leaves the app in the tray.</summary>
         public bool Tray = true;
         /// <summary>Shows a message when League opens.</summary>
@@ -44,8 +46,7 @@ namespace PingShift
                 int i = line.IndexOf('=');
                 if (i < 0) continue;
                 string key = line.Substring(0, i), value = line.Substring(i + 1).Trim();
-                if (key == "server") Server = value;
-                else if (key == "city") City = value;
+                if (key == "installed") Installed = value;
                 else if (key == "tray") Tray = value != "no";
                 else if (key == "notify") Notify = value != "no";
                 else if (key == "normal") double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out Normal);
@@ -54,19 +55,40 @@ namespace PingShift
 
         public void Save()
         {
-            File.WriteAllLines(file, new[] { "server=" + Server, "city=" + City, "tray=" + (Tray ? "yes" : "no"),
+            File.WriteAllLines(file, new[] { "installed=" + Installed, "tray=" + (Tray ? "yes" : "no"),
                 "notify=" + (Notify ? "yes" : "no"), "normal=" + Normal.ToString("0.0", CultureInfo.InvariantCulture) });
         }
 
-        /// <summary>True for a full IPv4 address. "1.2" also parses as an address, so the dots are counted.</summary>
-        public bool HasServer
+    }
+
+    /// <summary>
+    /// The relay server that is built into the app: one line in server.txt next to the program, with its address and city.
+    /// </summary>
+    public class RelayServer
+    {
+        const int Port = 51900;
+        public readonly string Address, City = "";
+
+        public RelayServer(string app)
         {
-            get
-            {
-                IPAddress ip;
-                return Server.Count(c => c == '.') == 3 && IPAddress.TryParse(Server, out ip)
-                    && ip.AddressFamily == AddressFamily.InterNetwork;
-            }
+            string file = Path.Combine(app, "server.txt"), line = "";
+            try { if (File.Exists(file)) line = File.ReadLines(file).FirstOrDefault() ?? ""; }
+            catch (IOException) { return; }                     // the same as no server
+            catch (UnauthorizedAccessException) { return; }
+            string[] parts = line.Trim().Split(new[] { ' ' }, 2);
+            if (!IsAddress(parts[0])) return;
+            Address = parts[0];
+            if (parts.Length > 1) City = parts[1].Trim();
+        }
+
+        public bool Exists { get { return Address != null; } }
+        public string EndPoint { get { return Address + ":" + Port; } }
+
+        /// <summary>True for a full IPv4 address. "1.2" also parses as an address, so the dots are counted.</summary>
+        public static bool IsAddress(string text)
+        {
+            IPAddress ip;
+            return text.Count(c => c == '.') == 3 && IPAddress.TryParse(text, out ip) && ip.AddressFamily == AddressFamily.InterNetwork;
         }
     }
 
@@ -251,15 +273,16 @@ namespace PingShift
         }
     }
 
-    /// <summary>The WireGuard tunnel called "league". Changing it needs the Windows permission prompt.</summary>
+    /// <summary>
+    /// The WireGuard tunnel called "league". Windows asks for permission once, to install it. After that it is a normal
+    /// Windows service that this user may start and stop, so turning it on and off asks nothing.
+    /// </summary>
     public static class Tunnel
     {
         const string Client = "10.66.0.2", Server = "10.66.0.1", Service = "WireGuardTunnel$league";
 
-        public static string Exe
-        {
-            get { return Path.Combine(Environment.GetEnvironmentVariable("ProgramW6432") ?? @"C:\Program Files", @"WireGuard\wireguard.exe"); }
-        }
+        static string Programs { get { return Environment.GetEnvironmentVariable("ProgramW6432") ?? @"C:\Program Files"; } }
+        static string Exe { get { return Path.Combine(Programs, @"WireGuard\wireguard.exe"); } }
 
         public static bool Installed { get { return File.Exists(Exe); } }
 
@@ -277,17 +300,89 @@ namespace PingShift
             }
         }
 
-        // The service is set to manual start. Otherwise the tunnel would come back after a restart without the relay
-        // behind it, and League would have no connection.
-        public static string UpCommand(string conf)
+        /// <summary>
+        /// Changes when the tunnel's file, its rights or the user change, so that an old installation is replaced.
+        /// </summary>
+        public static string Mark(string conf)
         {
-            return "/d /s /c \"\"" + Exe + "\" /installtunnelservice \"" + conf + "\" && sc.exe config \"" + Service + "\" start= demand\"";
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                return BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(conf) + Rights(UserSid)))).Replace("-", "").Substring(0, 16);
         }
 
-        public static string DownCommand() { return "/d /s /c \"\"" + Exe + "\" /uninstalltunnelservice league\""; }
+        /// <summary>Whether Windows has the tunnel's service.</summary>
+        public static bool ServiceExists
+        {
+            get
+            {
+                ServiceController[] all = ServiceController.GetServices();
+                try { return all.Any(s => s.ServiceName == Service); }
+                finally { foreach (ServiceController s in all) s.Dispose(); }
+            }
+        }
 
-        /// <summary>Runs a command as administrator. Returns false if the user says no to the prompt.</summary>
-        public static Task<bool> Elevated(string arguments)
+        static string UserSid { get { using (WindowsIdentity me = WindowsIdentity.GetCurrent()) return me.User.Value; } }
+
+        /// <summary>Windows' usual rights for a service, and for this user the right to see, start and stop it. Nothing more.</summary>
+        public static string Rights(string user)
+        {
+            return "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)(A;;LCRPWP;;;" + user + ")";
+        }
+
+        /// <summary>The one command that needs permission. It installs WireGuard if it is missing, then the tunnel, and leaves it running.</summary>
+        public static string InstallCommand(string conf)
+        {
+            return InstallCommand(conf, Exe, Path.Combine(Programs, "PingShift"), "sc.exe", UserSid, !Installed);
+        }
+
+        /// <summary>
+        /// The tunnel's file is copied to a folder that only administrators can change or read, because the service runs with
+        /// full rights. The service is set to manual start: otherwise the tunnel would come back after a restart without the
+        /// relay behind it, and League would have no connection.
+        /// </summary>
+        public static string InstallCommand(string conf, string exe, string folder, string sc, string user, bool wireGuard)
+        {
+            string file = Path.Combine(folder, "league.conf"), service = "\"" + Service + "\"";
+            var steps = new List<string>();
+            if (wireGuard)
+                steps.Add("winget.exe install --exact --id WireGuard.WireGuard --source winget --silent --custom DO_NOT_LAUNCH=1 --accept-source-agreements --accept-package-agreements");
+            steps.Add("(if not exist \"" + folder + "\" mkdir \"" + folder + "\")");
+            steps.Add("copy /y \"" + conf + "\" \"" + file + "\"");
+            steps.Add("icacls.exe \"" + file + "\" /inheritance:r /grant:r *S-1-5-18:F *S-1-5-32-544:F");
+            // An older tunnel has to go first. It is fine if there is none.
+            steps.Add("(start \"\" /wait \"" + exe + "\" /uninstalltunnelservice league & ver > nul)");
+            steps.Add("start \"\" /wait \"" + exe + "\" /installtunnelservice \"" + file + "\"");
+            steps.Add("(if errorlevel 1 exit 1)");             // "start" itself succeeds even if the program it waited for failed
+            steps.Add(sc + " config " + service + " start= demand");
+            steps.Add(sc + " sdset " + service + " \"" + Rights(user) + "\"");
+            return "/d /s /c \"" + string.Join(" && ", steps) + "\"";
+        }
+
+        /// <summary>Removes the tunnel. Only needed if Windows no longer lets this user stop it.</summary>
+        public static string RemoveCommand() { return "/d /s /c \"start \"\" /wait \"" + Exe + "\" /uninstalltunnelservice league\""; }
+
+        /// <summary>Starts or stops the installed tunnel without a permission prompt. Returns false if Windows refuses.</summary>
+        public static Task<bool> Switch(bool on)
+        {
+            return Task.Run(() =>
+            {
+                try
+                {
+                    using (var s = new ServiceController(Service))
+                    {
+                        ServiceControllerStatus goal = on ? ServiceControllerStatus.Running : ServiceControllerStatus.Stopped;
+                        if (s.Status == goal) return true;
+                        if (on) s.Start(); else s.Stop();
+                        s.WaitForStatus(goal, TimeSpan.FromSeconds(10));
+                        return true;
+                    }
+                }
+                catch (InvalidOperationException) { return false; }      // not installed, or no right to
+                catch (System.ServiceProcess.TimeoutException) { return false; }
+            });
+        }
+
+        /// <summary>Runs a command as administrator. Returns its exit code, or null if the user says no to the prompt.</summary>
+        public static Task<int?> Elevated(string arguments)
         {
             return Task.Run(() =>
             {
@@ -296,12 +391,9 @@ namespace PingShift
                     string cmd = Path.Combine(Environment.SystemDirectory, "cmd.exe");
                     using (Process p = Process.Start(new ProcessStartInfo(cmd, arguments)
                         { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden }))
-                    {
-                        p.WaitForExit(30000);
-                        return true;
-                    }
+                        return p.WaitForExit(180000) ? (int?)p.ExitCode : -1;      // WireGuard's download can be slow
                 }
-                catch (Win32Exception) { return false; }
+                catch (Win32Exception) { return (int?)null; }
             });
         }
 

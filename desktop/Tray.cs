@@ -84,8 +84,8 @@ namespace PingShift
             miniPing.Text = ping;
             miniPing.Foreground = live ? Speed(game.Latest) : Paint("Dim");
             miniNote.Text = state == RelayState.On ? "The relay is on" : state == RelayState.NoReply ? "Your server isn't answering" : via != null ? "Through " + via : "On your normal route";
-            miniSwitch.Content = state == RelayState.On || state == RelayState.NoReply ? "Turn off relay" : Ready ? "Turn on relay" : "Set up your relay";
-            miniSwitch.IsEnabled = state != RelayState.Starting && state != RelayState.Stopping && !(Ready && via != null && state == RelayState.Off);
+            miniSwitch.Content = state == RelayState.On || state == RelayState.NoReply ? "Turn off relay" : Ready ? "Turn on relay" : "No server yet";
+            miniSwitch.IsEnabled = state != RelayState.Starting && state != RelayState.Stopping && (state != RelayState.Off || (Ready && via == null));
         }
 
         /// <summary>A message in the corner for five seconds. It never takes the keyboard, and never shows during a match.</summary>

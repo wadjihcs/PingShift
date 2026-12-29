@@ -28,6 +28,14 @@ namespace PingShift
         [STAThread]
         static void Main(string[] args)
         {
+            if (args.Length == 2 && args[0] == "--server-setup")
+            {
+                // For whoever creates the server: writes the text that sets it up. It holds the server's keys.
+                var made = new Keys(Settings.DefaultFolder);
+                Environment.ExitCode = made.Prepare() == null ? 0 : 1;
+                if (made.Ready) File.WriteAllText(args[1], made.ServerSetup());
+                return;
+            }
             bool first;
             using (new Mutex(true, "PingShift.SingleInstance", out first))
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, "PingShift.Show"))
@@ -55,19 +63,21 @@ namespace PingShift
         readonly Keys keys;
         readonly string keyError;
         readonly RelayProcess relay;
+        readonly RelayServer place;
         readonly string logs = GamePing.FindLogs();
         RelayState state = RelayState.Off;
         string message;
         int misses, tick;
-        bool busy, copied, clientOpen;
+        bool busy, clientOpen;
         string via;                                     // another program that carries League's traffic
         GamePing game;
         bool live;
 
-        /// <summary>app: where pathrelay.exe and the fonts are. data: where the keys and settings are kept.</summary>
+        /// <summary>app: where pathrelay.exe, server.txt and the fonts are. data: where the keys and settings are kept.</summary>
         public Ui(string app, string data)
         {
             settings = new Settings(data);
+            place = new RelayServer(app);
             keys = new Keys(data);
             keyError = keys.Prepare();
             relay = new RelayProcess(System.IO.Path.Combine(app, "pathrelay.exe"));
@@ -79,7 +89,6 @@ namespace PingShift
 
             foreach (var page in pages) { string name = page.Key; page.Value.Item1.Checked += (o, e) => Go(name); }
             power.Click += async (o, e) => await Switch();
-            setupLink.Click += (o, e) => Go("relay");
             viewNear.Checked += (o, e) => DrawMap();
             viewWorld.Checked += (o, e) => DrawMap();
             search.TextChanged += (o, e) =>
@@ -88,17 +97,6 @@ namespace PingShift
                 if (search.Text != "") Go("games");
                 DrawGames();
             };
-            server.Text = settings.Server;
-            server.TextChanged += (o, e) => { settings.Server = server.Text.Trim(); TrySave(); message = null; Draw(); };
-            copySetup.Click += (o, e) => CopySetup();
-            getWireGuard.Click += (o, e) => InstallWireGuard();
-            foreach (string city in Places.Keys)
-            {
-                string name = city;
-                var chip = new RadioButton { Content = city, Style = (Style)Window.Resources["Chip"], GroupName = "City", IsChecked = city == settings.City };
-                chip.Checked += (o, e) => { settings.City = name; TrySave(); Draw(); };
-                cities.Children.Add(chip);
-            }
             runTest.Click += async (o, e) => await RunTest();
             ShowSettings();
             minWindow.Click += (o, e) => Window.WindowState = WindowState.Minimized;
@@ -119,7 +117,7 @@ namespace PingShift
 
         static Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
         Brush Paint(string name) { return (Brush)Window.Resources[name]; }
-        bool Ready { get { return settings.HasServer && keys.Ready && Tunnel.Installed; } }
+        bool Ready { get { return place.Exists && keys.Ready; } }
         bool Visible { get { return Window.IsVisible && Window.WindowState != WindowState.Minimized; } }
 
         [DllImport("dwmapi.dll")]
@@ -142,9 +140,9 @@ namespace PingShift
             timer.Start();
             if (Tunnel.IsUp)
             {
-                if (settings.HasServer && keys.Ready)
+                if (Ready)
                 {
-                    relay.Start(settings.Server + ":" + Settings.RelayPort, keys.Relay);
+                    relay.Start(place.EndPoint, keys.Relay);
                     Set(RelayState.On, null);
                 }
                 else Set(RelayState.NoReply, "The tunnel was left on, but its setup is missing. Turn it off to play normally.");
@@ -212,7 +210,7 @@ namespace PingShift
 
         async Task Check()
         {
-            if (!relay.Running && settings.HasServer && keys.Ready) relay.Start(settings.Server + ":" + Settings.RelayPort, keys.Relay);
+            if (!relay.Running && Ready) relay.Start(place.EndPoint, keys.Relay);
             misses = await Tunnel.Answers() ? 0 : misses + 1;
             if (state != RelayState.On && state != RelayState.NoReply) return;      // turned off meanwhile
             if (misses == 0 && state == RelayState.NoReply) Set(RelayState.On, null);
@@ -223,7 +221,7 @@ namespace PingShift
             }
         }
 
-        /// <summary>The power button: turns the relay on or off, or opens the setup if something is missing.</summary>
+        /// <summary>The power button. Without a server it opens the page that says so.</summary>
         async Task Switch()
         {
             if (state == RelayState.On || state == RelayState.NoReply) { await TurnOff(true); return; }
@@ -238,17 +236,16 @@ namespace PingShift
             if (via != null || state != RelayState.Off) { Draw(); return; }
             if (GamePing.InMatch && !Ask("You're in a match. Turning the relay on can disconnect you for a moment. Turn it on now?")) return;
             Set(RelayState.Starting, "Finding the fastest routes.");
-            if (!relay.Start(settings.Server + ":" + Settings.RelayPort, keys.Relay)) { Set(RelayState.Off, "pathrelay.exe is missing. It belongs in the same folder as PingShift."); return; }
+            if (!relay.Start(place.EndPoint, keys.Relay)) { Set(RelayState.Off, "pathrelay.exe is missing. It belongs in the same folder as PingShift."); return; }
             if (!await Until(() => relay.Answering || !relay.Running, 8) || !relay.Answering)
             {
                 string why = relay.Error;
                 relay.Stop();
-                Set(RelayState.Off, why ?? "The server didn't answer. Check its address, and that it's running.");
+                Set(RelayState.Off, why ?? "The server didn't answer. Your game keeps its normal route.");
                 return;
             }
-            Set(RelayState.Starting, "Say yes to the Windows prompt.");
-            bool allowed = await Tunnel.Elevated(Tunnel.UpCommand(keys.Conf));
-            if (!allowed) { relay.Stop(); Set(RelayState.Off, "Windows wasn't allowed to switch it on, so nothing changed."); return; }
+            string problem = await StartTunnel();
+            if (problem != null) { relay.Stop(); Set(RelayState.Off, problem); return; }
             Set(RelayState.Starting, "Almost there.");
             bool ok = await Until(() => Tunnel.IsUp, 15);
             for (int i = 0; ok && i < 8; i++)
@@ -257,21 +254,50 @@ namespace PingShift
                 await Task.Delay(500);
             }
             // Leaving a tunnel up that does not work would cut League off.
-            await Tunnel.Elevated(Tunnel.DownCommand());
+            await StopTunnel();
             if (Tunnel.IsUp) { Set(RelayState.NoReply, "It's on but doesn't work. Turn it off to play normally."); return; }
             relay.Stop();
             Set(RelayState.Off, "WireGuard couldn't connect, so it was switched off again.");
+        }
+
+        /// <summary>Starts the tunnel, and installs it the first time. Returns what went wrong, or null.</summary>
+        async Task<string> StartTunnel()
+        {
+            string mark = Tunnel.Mark(keys.Conf);
+            if (settings.Installed == mark && Tunnel.Installed && await Tunnel.Switch(true)) return null;
+            Set(RelayState.Starting, Tunnel.Installed ? "First time only: say yes to Windows." : "First time only: say yes to Windows. This installs WireGuard.");
+            int? code = await Tunnel.Elevated(Tunnel.InstallCommand(keys.Conf));
+            if (code == null) return "Windows wasn't allowed to do it, so nothing changed.";
+            if (code != 0)
+            {
+                // A half-made tunnel must not stay on.
+                if (Tunnel.ServiceExists) await StopTunnel();
+                return Tunnel.Installed ? "Windows couldn't set up the tunnel. Try again." : "WireGuard couldn't be installed. Check your internet and try again.";
+            }
+            settings.Installed = mark;
+            TrySave();
+            return null;
+        }
+
+        /// <summary>Stops the tunnel. Asks for permission only if Windows doesn't let this user stop it.</summary>
+        async Task StopTunnel()
+        {
+            if (await Tunnel.Switch(false)) return;
+            Set(state, "Say yes to Windows to turn it off.");
+            await Tunnel.Elevated(Tunnel.RemoveCommand());
+            settings.Installed = "";                    // it has to be installed again
+            TrySave();
         }
 
         async Task<bool> TurnOff(bool ask)
         {
             if (ask && GamePing.InMatch && !Ask("You're in a match. Turning the relay off can disconnect you for a moment. Turn it off now?")) return false;
             RelayState before = state;
-            Set(RelayState.Stopping, "Say yes to the Windows prompt.");
-            await Tunnel.Elevated(Tunnel.DownCommand());
+            Set(RelayState.Stopping, null);
+            await StopTunnel();
             if (!await Until(() => !Tunnel.IsUp, 8))
             {
-                Set(before, "It's still on, because WireGuard wasn't switched off.");
+                Set(before, "It's still on, because Windows didn't switch it off.");
                 return false;
             }
             relay.Stop();
@@ -346,22 +372,6 @@ namespace PingShift
                 catch (UnauthorizedAccessException) { setStart.IsChecked = false; }
                 catch (System.Security.SecurityException) { setStart.IsChecked = false; }
             };
-        }
-
-        void CopySetup()
-        {
-            try { Clipboard.SetText(keys.ServerSetup()); copied = true; message = null; }
-            catch (ExternalException) { message = "Windows didn't let the app copy. Try again."; }
-            Draw();
-        }
-
-        /// <summary>Installs WireGuard with Windows' own installer in a visible window, or opens its website.</summary>
-        void InstallWireGuard()
-        {
-            try { System.Diagnostics.Process.Start("winget.exe", "install --exact --id WireGuard.WireGuard"); return; }
-            catch (Win32Exception) { }
-            try { System.Diagnostics.Process.Start("https://www.wireguard.com/install/"); }
-            catch (Win32Exception) { message = "Your browser didn't open. Go to wireguard.com/install"; Draw(); }
         }
 
         void TrySave()

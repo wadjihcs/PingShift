@@ -142,7 +142,6 @@
             <TextBlock x:Name="State" FontSize="17" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap"/>
             <TextBlock x:Name="Why" Style="{StaticResource Note}" TextAlignment="Center" Margin="0,3,0,0"/>
           </StackPanel>
-          <Button x:Name="SetupLink" VerticalAlignment="Bottom" Content="Set up your relay"/>
         </DockPanel></Border>
 
         <UniformGrid Grid.Row="2" Grid.ColumnSpan="3" Columns="4" Margin="0,0,-16,0">
@@ -179,15 +178,9 @@
         <TextBlock Style="{StaticResource H1}" Text="Relay" Grid.ColumnSpan="3"/>
         <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Style="{StaticResource Note}" FontSize="14" Text="Your own server, which gives League a faster way out of the country." Margin="0,2,0,14"/>
         <Border Grid.Row="2" Style="{StaticResource CardBox}" Padding="20" VerticalAlignment="Top"><StackPanel>
-          <TextBlock x:Name="SetupTitle" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,16"/>
-          <DockPanel Margin="0,0,0,18"><Canvas x:Name="WireGuardMark" DockPanel.Dock="Left" Width="20" Height="20" Margin="0,1,12,0" VerticalAlignment="Top"/><Button x:Name="GetWireGuard" DockPanel.Dock="Right" Content="Install" VerticalAlignment="Top" Margin="12,0,0,0"/>
-            <StackPanel><TextBlock Text="WireGuard" FontWeight="SemiBold"/><TextBlock x:Name="WireGuardNote" Style="{StaticResource Note}" Margin="0,2,0,0"/></StackPanel></DockPanel>
-          <DockPanel Margin="0,0,0,18"><Canvas x:Name="CopyMark" DockPanel.Dock="Left" Width="20" Height="20" Margin="0,1,12,0" VerticalAlignment="Top"/><Button x:Name="CopySetup" DockPanel.Dock="Right" Content="Copy" VerticalAlignment="Top" Margin="12,0,0,0"/>
-            <StackPanel><TextBlock Text="Server setup" FontWeight="SemiBold"/><TextBlock x:Name="CopyNote" Style="{StaticResource Note}" Margin="0,2,0,0"/></StackPanel></DockPanel>
-          <DockPanel><Canvas x:Name="ServerMark" DockPanel.Dock="Left" Width="20" Height="20" Margin="0,1,12,0" VerticalAlignment="Top"/>
-            <StackPanel><TextBlock Text="Server address" FontWeight="SemiBold"/><TextBox x:Name="Server" Height="34" Margin="0,7,0,0" Padding="7,0" MaxLength="15" Background="{StaticResource Base}" FontFamily="{DynamicResource Mono}" AutomationProperties.Name="Server address"/><TextBlock x:Name="ServerNote" Style="{StaticResource Note}" Margin="0,4,0,0"/></StackPanel></DockPanel>
-          <TextBlock Text="City of the server, for the map" FontWeight="SemiBold" Margin="32,18,0,8"/>
-          <WrapPanel x:Name="Cities" Margin="32,0,0,-6"/>
+          <TextBlock Text="What the power button uses" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,16"/>
+          <StackPanel x:Name="Parts"/>
+          <TextBlock x:Name="PartsNote" Style="{StaticResource Note}"/>
         </StackPanel></Border>
         <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource CardBox}" Padding="20" VerticalAlignment="Top"><StackPanel>
           <TextBlock x:Name="RelayTitle" FontSize="17" FontWeight="SemiBold"/>

@@ -106,3 +106,11 @@
     during a match could cut the connection). Corner messages never show during a match.
 49. **The diagnostics are light**: 20 pings and 48 small DNS questions to 9.9.9.9, so they can run during a match. A route
     counts as fast under 70 ms.
+50. **Only on and off.** The user asked for the settings and the server to be integrated. The setup steps, address box, copy
+    button and city list are gone from the window. This replaces the setup parts of decisions 40 and 45.
+51. **The server is one line in `app\server.txt`** (address and city), next to the program and not on GitHub. The text that sets up a
+    server comes from `PingShift.exe --server-setup FILE`. One server knows one PC's keys; more PCs need more work.
+52. **One permission prompt, ever.** The first "on" installs WireGuard (with winget, which checks the download) and the tunnel, and lets this
+    user start and stop that one service. The tunnel's file is a copy in `C:\Program Files\PingShift` that only administrators can read or
+    change, because the service has full rights. Not tested with the real WireGuard: that needs a server first.
+53. **The project now lives in `Desktop\PingShift`.** The work of decisions 50 to 52 is on the branch `one-button-relay`.
