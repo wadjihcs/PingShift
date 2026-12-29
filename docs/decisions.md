@@ -182,3 +182,8 @@
 81. **The real server was updated on 2026-12-29 at 15:19.** The first try did nothing: 95 characters of an older command were left in front of
     the pasted text, so it ran in the wrong shell and stopped at line 9. Its output still showed READY, from that older command. After
     the update, from this PC for 40 seconds: best route 47 ms (47 to 59), no loss. That is the way to the server only, not to Riot.
+82. **The first real match through PingShift's own tunnel** (ARAM, 2026-12-29, 15:30, port 7359). Windows accepted the match server's address
+    on the loopback card, all 999 free ports opened, League connected, and Windows showed no firewall rule for pathrelay. The user
+    switched the relay off and on again during the match: 1 packet of 6445 lost, no reconnect. League's own ping was 57 to 60 ms
+    with the relay and 43 ms without it. So in the afternoon the normal route is faster. Whether the relay wins in the evening,
+    when the normal route was at 71 ms the day before, is still to be measured.
