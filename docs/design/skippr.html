@@ -10,7 +10,7 @@
   Character  Cold, exact, then hot.
   World      The owner's four pictures: angular steel windows, a tilted night map with one glowing route, narrow technical lettering.
   Moment     The map. Relay off: everything is steel blue. Relay on: the real route jumps over it in orange and the land under it warms up.
-  Signature  The cut corner, top right and bottom left. The S, the map marker, the button and every window share it.
+  Signature  The cut corner, top right and bottom left. The map marker, the button and every window share it.
   Rules      Orange only ever means "the relay". Stripes only ever mean "crowded" or "not through yet". Every tick and number is a real one.
 -->
 <style>
@@ -61,7 +61,10 @@ svg{display:block}
 .app{width:1050px;height:680px;background:var(--hull);position:relative;overflow:hidden;transform-origin:0 0;box-shadow:0 0 0 1px var(--seam)}
 .bar{height:48px;display:flex;align-items:stretch;background:var(--deep);border-bottom:1px solid var(--soft);position:relative;z-index:3}
 .brand{display:flex;align-items:center;gap:10px;padding:0 26px 0 18px;font-size:20px;font-weight:600;font-stretch:85%}
-.brand svg{width:24px;height:24px}
+.brand svg{width:26px;height:26px}
+/* The lettering is a logo by itself, so it takes the place of both the sign and the name. */
+.brand .word,[data-logo=word] .brand svg:first-child,[data-logo=word] .brand .name{display:none}
+[data-logo=word] .brand .word{display:block;width:84px;height:28px}
 .bar nav{display:flex;align-items:center;gap:4px}
 .bar nav button{--c:8px;--line:transparent;--fill:transparent;height:32px;padding:0 14px;color:var(--fog);transition:color .15s var(--ease)}
 .bar nav button:hover{color:var(--ink)}
@@ -198,21 +201,23 @@ svg{display:block}
 .under{display:grid;grid-template-columns:1.55fr 1fr;gap:48px;margin-top:56px}
 .under h2{font-size:22px;font-stretch:85%}
 .under>div>p{color:var(--fog);margin:4px 0 20px;max-width:60ch}
-.logos{display:grid;gap:12px;border:0;padding:0}
+.logos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .logo{position:relative;display:block}
-.logo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.logo>div{display:grid;grid-template-columns:76px 1fr auto;gap:22px;align-items:center;padding:16px 22px}
+.logo.wide{grid-column:1/-1}
+.logo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1}
+.logo>div{height:100%;padding:22px 22px 20px;display:grid;grid-template-columns:112px 1fr;gap:0 22px;align-items:center}
 .logo input:checked+div{--line:var(--steel);--fill:var(--raised)}
+.logo:hover>div{--line:var(--mist)}
 .logo input:focus-visible+div{outline:2px solid var(--steel);outline-offset:3px}
-.logo .lg{width:72px;height:72px}
-.logo strong{font-size:34px;font-stretch:85%;font-weight:600;line-height:1.1;display:block}
-.logo em{font-style:normal;color:var(--fog);font-size:14px;display:block;max-width:44ch}
-.sizes{display:flex;align-items:center;gap:14px}
-.tile{background:var(--hot);color:#fff;--h:#12100f;width:52px;height:52px;display:grid;place-items:center;--c:10px;clip-path:var(--cut)}
-.tile svg{width:34px;height:34px}
+.logo .lg{width:112px;height:112px}
+.logo strong{font-size:32px;font-stretch:85%;font-weight:600;line-height:1.1;display:block}
+.sizes{display:flex;align-items:end;gap:14px;margin-top:16px}
+.logo p{grid-column:1/-1;color:var(--fog);font-size:14px;margin-top:16px;text-wrap:pretty}
+.logo p b{color:var(--ink);font-weight:600}
+.logo.wide>div{grid-template-columns:1fr auto}.logo.wide .lg{width:290px;height:96px;max-width:100%}
 .small{display:grid;gap:20px;justify-items:start}
 .tray{width:264px;padding:16px 18px 18px}
-.tray .brand{padding:0;font-size:17px;gap:8px}.tray .brand svg{width:20px;height:20px}
+.tray .brand{padding:0;font-size:17px;gap:8px}.tray .brand svg{width:22px;height:22px}
 .tray .num{font-size:52px;margin:12px 0 0}
 .tray .num small{font-size:18px;color:var(--fog);margin-left:6px;font-weight:400}
 .tray p{color:var(--fog);font-size:14px;margin:4px 0 14px}
@@ -221,16 +226,36 @@ svg{display:block}
 .msg svg{width:32px;height:32px}
 .msg b{font-weight:600}.msg p{color:var(--fog);font-size:14px}
 @media(max-width:940px){.under{grid-template-columns:1fr}}
-@media(max-width:560px){.page{padding:20px 14px 48px}.logo>div{grid-template-columns:56px 1fr;padding:14px 16px;gap:16px}.logo .lg{width:52px;height:52px}.sizes{display:none}.msg{width:100%}}
+@media(max-width:560px){.page{padding:20px 14px 48px}.logos{grid-template-columns:1fr}.msg{width:100%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <symbol id="logo-s" viewBox="0 0 32 32"><path fill="currentColor" d="M28 4H11L4 11v3.6l4.2 4.2h4.2l5.5-5.6h-7.3l-1-1v-.5l2.2-2.2h12.7L28 6z"/><path fill="var(--h,var(--hot))" d="M4 28h17l7-7v-3.6l-4.2-4.2h-4.2l-5.5 5.6h7.3l1 1v.5l-2.2 2.2H7.5L4 26z"/></symbol>
-  <symbol id="logo-gate" viewBox="0 0 32 32"><path fill="var(--h,var(--hot))" d="M2 5h8.500L21 16 10.500 27H2l10.500-11z"/><path fill="currentColor" d="M14.500 5H26l4 4v4.500h-7.400zM14.500 27H30v-8.500h-7.400z"/></symbol>
-  <symbol id="logo-pin" viewBox="0 0 32 32"><path fill="var(--h,var(--hot))" fill-rule="evenodd" d="M3 3h19l7 7v19H10l-7-7zm6.500 6.500v9.800l3.200 3.200h9.800v-9.800l-3.200-3.200z"/><path fill="currentColor" d="M13.500 13.500h5v5h-5z"/></symbol>
+  <symbol id="logo-fennec" viewBox="0 0 64 64">
+    <path fill="#f0591f" d="M2 3 14 5 27 23 32 25 37 23 50 5 62 3 60 24 53 38 44 42 36 54H28L20 42 11 38 4 24z"/>
+    <path fill="#5e220d" d="M7 9 13 10.500 22.500 24 13.500 33.500 8.500 23zM57 9 51 10.500 41.500 24 50.500 33.500 55.500 23z"/>
+    <path fill="#ff8f57" d="M27 23 32 25 37 23 35.500 38 32 43 28.500 38z"/>
+    <path fill="#f6f1ea" d="M11 38 20 42 27.500 47 30 55H34L36.500 47 44 42 53 38 47 49 38 57 32 63 26 57 17 49z"/>
+    <path fill="#0e151c" d="M17 37 26.500 41.500 25 45 19.500 43zM47 37 37.500 41.500 39 45 44.500 43zM27.500 55H36.500L32 60.500z"/></symbol>
+  <symbol id="logo-captain" viewBox="0 0 64 64">
+    <path fill="#e6edf2" d="M17 4H32V60H18L6 41V16z"/><path fill="#9fb2c1" d="M32 4H47L58 16V41L46 60H32z"/>
+    <path fill="#f0591f" d="M27 4H37L34.500 15H29.500z"/>
+    <path fill="#0e151c" d="M5 20H59V27L53.500 44 38 46 32 41 26 46 10.500 44 5 27z"/>
+    <path fill="#f0591f" d="M9.500 24H54.500V27L50.500 40.500 38.500 42 32 36.500 25.500 42 13.500 40.500 9.500 27z"/>
+    <path fill="#ffb28c" d="M13 27H28L21.500 36.500H16z"/>
+    <path fill="#0e151c" d="M26 50H38V53H26z"/></symbol>
+  <symbol id="logo-fish" viewBox="0 0 64 64">
+    <path fill="#ebf0f4" d="M41 18 13 3 24 31z"/><path fill="#9fb2c1" d="M41 30 45 60 27 38z"/>
+    <path fill="#f0591f" d="M63 12 45 10 23 25 9 45 24 40 49 28z"/><path fill="#ffa37a" d="M63 12 49 28 24 40 42 26z"/>
+    <path fill="#b83a0d" d="M12 42 1 36 6 48 3 61 17 43z"/><path fill="#0e151c" d="M49 13.500H53V17.500H49z"/></symbol>
+  <symbol id="logo-s3d" viewBox="0 0 64 64">
+    <path fill="#ff8f57" d="M32 3 57 17.500V27.500L32 13 15.500 22.500 7 17.500z"/>
+    <path fill="#a9360d" d="M7 17.500 57 46.500 48.500 51.500 7 27.500z"/>
+    <path fill="#f0591f" d="M7 36.500 32 51 48.500 41.500 57 46.500 32 61 7 46.500z"/></symbol>
+  <symbol id="logo-word" viewBox="0 0 64 64"><path fill="none" stroke="currentColor" stroke-width="8.500" d="M46 30H21L16 35V40L21 44.500H41L46 49.500V54.500L41.500 59.500H14"/><path fill="none" stroke="#f0591f" stroke-width="7.500" d="M8 24C14 4 40 1 50 13"/><path fill="#f0591f" d="M40 20.500 60 24 57 3z"/></symbol>
+  <symbol id="word" viewBox="0 -4 145 48"><g fill="none" stroke="currentColor" stroke-width="5.500"><path d="M19 18H6.800L3.800 21V25L6.800 28H15.500L18.500 31V36.200L15.500 39.200H3M27.700 15.200V42M42.500 15.500 31 28 42.500 41.500M50 15.200V42M59.200 42V18H70L73.200 21.200V28.300L70 31.500H59M81.200 42V18H92L95.200 21.200V28.300L92 31.500H81M126.200 42V18H137L140.200 21.200V27.300L137 30.500H126M133 30.500 141 42"/></g><path stroke="#5c7184" stroke-width="3" d="M103 19H117M103 28.700H114M103 38.500H117"/><path fill="none" stroke="#f0591f" stroke-width="5" d="M88 10.500C92-1 114-2 122 7"/><path fill="#f0591f" d="M115.500 11.500 129 13 127-1.500z"/></symbol>
   <symbol id="tick" viewBox="0 0 18 18"><path fill="none" stroke="currentColor" stroke-width="2.500" d="M2 9.500l4.500 4.500L16 4"/></symbol>
 </defs></svg>
 
@@ -242,7 +267,7 @@ svg{display:block}
 
   <div class="fit" id="fit"><div class="app" id="app">
     <div class="bar">
-      <div class="brand"><svg aria-hidden="true"><use class="mark" href="#logo-s"/></svg>Skippr</div>
+      <div class="brand"><svg aria-hidden="true"><use class="mark" href="#logo-fennec"/></svg><span class="name">Skippr</span><svg class="word" role="img" aria-label="Skippr"><use href="#word"/></svg></div>
       <nav aria-label="Pages" id="nav">
         <button class="cut" data-go="dash" aria-current="page">Dashboard</button>
         <button class="cut" data-go="games">Games</button>
@@ -317,11 +342,11 @@ svg{display:block}
   <p class="note" id="numbers"></p>
 
   <div class="under">
-    <div><h2>Three new logos</h2><p>Click one to see it in the app above.</p><div class="logos" id="logos" role="radiogroup" aria-label="Logo"></div></div>
+    <div><h2>Five new logos</h2><p>Click one to see it in the app above.</p><div class="logos" id="logos" role="radiogroup" aria-label="Logo"></div></div>
     <div><h2>Next to the clock</h2><p>The small window behind the tray icon, and the message when League opens.</p>
       <div class="small">
-        <div class="tray cut"><div class="brand"><svg aria-hidden="true"><use class="mark" href="#logo-s"/></svg>Skippr</div><div class="num">58<small>ms</small></div><p>Through your relay</p><span class="b cut">Turn off relay</span><span class="b cut">Open Skippr</span><span class="b cut">Quit</span></div>
-        <div class="msg cut"><svg aria-hidden="true"><use class="mark" href="#logo-s"/></svg><div><b>League of Legends is open</b><p>Turn the relay on before champion select.</p></div></div>
+        <div class="tray cut"><div class="brand"><svg aria-hidden="true"><use class="mark" href="#logo-fennec"/></svg><span class="name">Skippr</span><svg class="word" role="img" aria-label="Skippr"><use href="#word"/></svg></div><div class="num">58<small>ms</small></div><p>Through your relay</p><span class="b cut">Turn off relay</span><span class="b cut">Open Skippr</span><span class="b cut">Quit</span></div>
+        <div class="msg cut"><svg aria-hidden="true"><use class="mark" href="#logo-fennec"/></svg><div><b>League of Legends is open</b><p>Turn the relay on before champion select.</p></div></div>
       </div></div>
   </div>
 </div>
@@ -514,9 +539,10 @@ chain();
 document.querySelectorAll(".sw input").forEach(i=>{const f=()=>i.nextElementSibling.textContent=i.checked?"On":"Off";i.onchange=f;f()});
 function go(id){app.classList.toggle("away",id!="dash");for(const v of document.querySelectorAll(".view"))v.hidden=v.id!=id;for(const b of $("nav").children)b.dataset.go==id?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current");$(id).focus({preventScroll:true});draw()}
 app.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)});
-const LOGOS=[["s","Split S","The S of Skippr, cut so that its two halves skip past each other."],["gate","Open gate","An arrow going straight through a gap, like your game through the crowded links."],["pin","Marker","The same marker that shows your route on the map."]];
-$("logos").innerHTML=LOGOS.map(([k,n,t],i)=>`<label class="logo"><input type="radio" name="logo" value="${k}" ${i?"":"checked"} aria-label="${n}"><div class="cut"><svg class="lg" aria-hidden="true"><use href="#logo-${k}"/></svg><span><strong>Skippr</strong><em>${n}. ${t}</em></span><span class="sizes" aria-hidden="true"><svg width="32" height="32"><use href="#logo-${k}"/></svg><svg width="16" height="16"><use href="#logo-${k}"/></svg><span class="tile"><svg><use href="#logo-${k}"/></svg></span></span></div></label>`).join("");
-$("logos").onchange=e=>document.querySelectorAll(".mark").forEach(m=>m.setAttribute("href","#logo-"+e.target.value));
+const LOGOS=[["fennec","Fennec","Algeria's national animal: small, fast, awake at night, with ears that hear everything."],["captain","Captain","A skipper is the captain of a team or a ship. This one looks out through an orange visor."],["fish","Flying fish","It skips over the water, like your game skips over the crowded links."],["s3d","Folded S","One ribbon folded into an S that looks 3D, like the map."],["word","The skipped e","The name itself. Skippr leaves out an e, so the route jumps over it."]];
+$("logos").innerHTML=LOGOS.map(([k,n,t],i)=>{const small=[48,32,16].map(z=>`<svg width="${z}" height="${z}"><use href="#logo-${k}"/></svg>`).join(""),wide=k=="word";
+  return`<label class="logo ${wide?"wide":""}"><input type="radio" name="logo" value="${k}" ${i?"":"checked"} aria-label="${n}"><div class="cut"><svg class="lg" aria-hidden="true"><use href="#${wide?"word":"logo-"+k}"/></svg><span aria-hidden="true">${wide?"":"<strong>Skippr</strong>"}<span class="sizes">${small}</span></span><p><b>${n}.</b> ${t}</p></div></label>`}).join("");
+$("logos").onchange=e=>{document.body.dataset.logo=e.target.value;document.querySelectorAll(".mark").forEach(m=>m.setAttribute("href","#logo-"+e.target.value))};
 $("scenes").insertAdjacentHTML("beforeend",Object.entries(SCENES).map(([k,s],i)=>`<label class="pick"><input type="radio" name="scene" value="${k}" ${i?"":"checked"}><span class="cut">${s.name}</span></label>`).join(""));
 $("scenes").onchange=e=>{start(e.target.value);go("dash")};
 function size(){const k=Math.min(1.180,$("fit").parentElement.clientWidth-(innerWidth>560?48:28)),s=Math.min(1.180,($("fit").parentElement.clientWidth-(innerWidth>560?48:28))/1050);app.style.transform=`scale(${s})`;$("fit").style.height=680*s+"px";$("fit").style.width=1050*s+"px";

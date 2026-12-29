@@ -205,3 +205,6 @@
     normal route, the text next to the button says so. Diagnostics names the first step that is slow.
 87. **The preview's numbers are marked.** 121, 43 and 58 ms are measured; the rest are examples, and the page says so under the window.
 88. **Design skill added on this PC:** `unslop` by Damir Sokolovsky (CC BY 4.0), only its texts, without its scripts.
+89. **Second round of logos.** The user liked none of the first three (Split S, Open gate, Marker), which were all flat geometric signs. The
+    preview now has five that differ in kind: Fennec (animal), Captain (character), Flying fish, Folded S and the skipped e (lettering). They
+    are my own drawings, checked at 16, 32 and 48 pixels. The rest of the design is unchanged.
