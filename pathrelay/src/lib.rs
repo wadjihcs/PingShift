@@ -5,6 +5,7 @@
 //! WireGuard encrypts everything and throws away the extra copies, so no encryption happens here.
 
 pub mod client;
+pub mod crypto;
 pub mod proto;
 pub mod select;
 pub mod server;
