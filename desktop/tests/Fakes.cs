@@ -63,11 +63,11 @@ namespace Skippr.Tests
             return Task.FromResult(Answer);
         }
 
-        public Task Remove()
+        public Task<bool> Remove()
         {
             Removals++;
             if (!StuckForGood) IsUp = false;
-            return Task.FromResult(0);
+            return Task.FromResult(!IsUp);
         }
     }
 

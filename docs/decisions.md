@@ -255,3 +255,14 @@
 107. **Four labels in the encryption still say "pingshift".** Both ends must use the same ones, and changing them would mean updating the server for
     something nobody sees. So the server needs no update.
 108. **The name is written once,** in `Domain/Product.cs`; every sentence takes it from there. Older entries here and the drafts in `docs/design` keep the old name.
+
+## The installer
+
+109. **`Skippr-Setup.exe` is our own program,** not made with an installer kit, because nothing may be downloaded. It has the app's look and is
+    one file of about 1 MB. Windows 10 and 11 have everything it needs.
+110. **It installs for one user, without permission,** into `%LOCALAPPDATA%\Programs\Skippr`, as many apps do. Only the Windows service needs permission, and the
+    app asks for that when the relay is turned on for the first time, as before.
+111. **The same file for everybody, and a key for each PC.** The file holds the server's address but never a key. On a new PC it asks for the key the
+    server made for it, and doesn't install without one, because a key of its own would be useless to the server.
+112. **It closes the app by itself,** but never during a match. Removing keeps the key and the settings unless the user says otherwise.
+113. **It isn't signed.** A signature costs money every year, so Windows warns on other PCs that the app is unknown.

@@ -36,8 +36,8 @@ namespace Skippr.UseCases.Ports
         Task<bool> Off();
         /// <summary>Puts it into Windows, which asks the user for permission.</summary>
         Task<Installation> Install();
-        /// <summary>Takes it out of Windows, which asks the user for permission.</summary>
-        Task Remove();
+        /// <summary>Takes it out of Windows, which asks the user for permission. Returns false if that didn't work.</summary>
+        Task<bool> Remove();
     }
 
     /// <summary>Other programs that can carry League's traffic. Only one may do that at a time.</summary>

@@ -66,6 +66,18 @@ namespace Skippr.Tests.Fast
             Expect.True(third.Number == 3 && third.Key != null, "the third PC's file");
         }
 
+        public static void AKeyFromTheServersOwnerIsTaken()
+        {
+            const string key = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
+            string folder = New("sent");
+            foreach (string bad in new[] { "", "hello", "number=3", "shared=" + key, "number=0\nshared=" + key, "number=8\nshared=" + key, "number=3\nshared=AAEC" })
+                Expect.True(!KeyFile.Take(folder, bad) && !KeyFile.Exists(folder), "refused: " + bad);
+            Expect.True(KeyFile.Take(folder, "  number=3\r\nshared=" + key + "\r\n"), "as the server wrote it");
+            Expect.Same(3, new KeyFile(folder).Number);
+            Expect.True(KeyFile.Take(folder, "number=4 shared=" + key), "in one line, as a chat may send it");
+            Expect.Same(3, new KeyFile(folder).Number, "but the first key stays");
+        }
+
         public static void ADamagedKeyFileIsNeverReplaced()
         {
             foreach (string text in new[] { "client=x", "shared=abc", "number=9\r\nshared=" + Convert.ToBase64String(new byte[32]) })
@@ -136,6 +148,9 @@ namespace Skippr.Tests.Fast
                     start.CarryOver();
                     Expect.True(start.On, "the new entry");
                     Expect.SameList(new[] { Product.Name }, run.GetValueNames());
+                    run.SetValue(Product.Name, "\"C:\\elsewhere\\Skippr.exe\" --tray");
+                    start.CarryOver();
+                    Expect.True(start.On, "a copy that was moved opens from its new place");
                 }
                 start.On = false;
                 Expect.True(!start.On, "it can be switched off");

@@ -48,7 +48,7 @@ namespace Skippr
             var toasts = new Toasts(theme, league);
 
             var servers = new MatchServers(riot);
-            var connection = new RelayConnection(relay, new ServiceTunnel(new Claims(riot), preferences), clock, servers, new Access(ServerFile.Read(app), key.Error));
+            var connection = new RelayConnection(relay, new ServiceTunnel(new Claims(riot), preferences, EmbeddedAssets.Program), clock, servers, new Access(ServerFile.Read(app), key.Error));
             var relaySwitch = new RelaySwitch(connection, league, new OtherTunnels(), prompt, toasts, clock);
             var overview = new Overview(connection, relaySwitch, log, league, servers, new NormalRoute(preferences), new Announcer(league, preferences, toasts), clock);
 

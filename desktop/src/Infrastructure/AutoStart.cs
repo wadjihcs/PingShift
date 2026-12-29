@@ -25,14 +25,14 @@ namespace Skippr.Infrastructure
             set { Change(run => { if (value) run.SetValue(Product.Name, command); else run.DeleteValue(Product.Name, false); }); }
         }
 
-        /// <summary>Replaces an entry with the app's former name, which would open a program that is gone.</summary>
+        /// <summary>If there is an entry with the app's former name, or for a copy in another folder, it opens this copy from now on.</summary>
         public void CarryOver()
         {
             Change(run =>
             {
-                if (run.GetValue(Product.FormerName) == null) return;
+                if (run.GetValue(Product.Name) == null && run.GetValue(Product.FormerName) == null) return;
                 run.SetValue(Product.Name, command);
-                run.DeleteValue(Product.FormerName);
+                run.DeleteValue(Product.FormerName, false);
             });
         }
 

@@ -22,6 +22,9 @@ namespace Skippr.Infrastructure.Files
             return found;
         }
 
+        /// <summary>The names of all files that begin like this.</summary>
+        public IEnumerable<string> Names(string start) { return Own.GetManifestResourceNames().Where(n => n.StartsWith(start, StringComparison.Ordinal)); }
+
         public string Text(string name) { using (var r = new StreamReader(Open(name))) return r.ReadToEnd(); }
 
         public IEnumerable<string> Lines(string name) { return Text(name).Split('\n').Select(l => l.Trim()); }

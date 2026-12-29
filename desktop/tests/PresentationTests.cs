@@ -57,6 +57,10 @@ namespace Skippr.Tests.Window
     class Screen
     {
         static Theme theme;
+
+        /// <summary>The look, which can only be made once.</summary>
+        public static Theme Theme { get { if (theme == null) new Screen(); return theme; } }
+
         static readonly EmbeddedAssets Assets = new EmbeddedAssets();
         public readonly FakePc Pc = new FakePc();
         public readonly FakeAutoStart AutoStart = new FakeAutoStart();
@@ -85,12 +89,19 @@ namespace Skippr.Tests.Window
             Main = new MainWindow(theme, Dashboard, Games, Relay, Diagnostics, Settings);
             Mini = new MiniWindow(theme);
             // A window that isn't open can't be drawn, so its content is.
-            var content = (UIElement)Main.Window.Content;
-            Main.Window.Content = null;
-            picture = new Border { Child = content, Background = Main.Window.Background, UseLayoutRounding = true };
-            TextElement.SetForeground(picture, Main.Window.Foreground);
-            TextElement.SetFontFamily(picture, Main.Window.FontFamily);
-            TextElement.SetFontSize(picture, 14);
+            picture = Inside(Main.Window);
+        }
+
+        /// <summary>What is in a window, with the window's own look.</summary>
+        public static Border Inside(System.Windows.Window window)
+        {
+            var content = (UIElement)window.Content;
+            window.Content = null;
+            var inside = new Border { Child = content, Background = window.Background, UseLayoutRounding = true };
+            TextElement.SetForeground(inside, window.Foreground);
+            TextElement.SetFontFamily(inside, window.FontFamily);
+            TextElement.SetFontSize(inside, 14);
+            return inside;
         }
 
         public static void Wait(Task task)
@@ -103,7 +114,7 @@ namespace Skippr.Tests.Window
 
         public void Shoot(string name) { Shoot(name, picture, 1050, 680); }
 
-        public void Shoot(string name, FrameworkElement what, double width, double height)
+        public static void Shoot(string name, FrameworkElement what, double width, double height)
         {
             what.Measure(new Size(width, height));
             what.Arrange(new Rect(0, 0, width, double.IsInfinity(height) ? what.DesiredSize.Height : height));
@@ -207,7 +218,7 @@ namespace Skippr.Tests.Window
             var on = new Status { Access = ready, Normal = 146, Match = Good, Live = true, State = RelayState.On, Paths = Paths };
             Draw(s, on, "12-on");
             s.Mini.Draw(on);
-            s.Shoot("13-tray", (FrameworkElement)s.Mini.Window.Content, 260, double.PositiveInfinity);
+            Screen.Shoot("13-tray", (FrameworkElement)s.Mini.Window.Content, 260, double.PositiveInfinity);
             s.Main.Show(s.Relay);
             s.Shoot("14-relay-on");
             s.Main.Show(s.Dashboard);

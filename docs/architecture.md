@@ -45,6 +45,18 @@ desktop/src/
 | | `Dashboard/`, `Pages/` | One class and one XAML file for each part of the screen |
 | | `Shell/`, `Tray/` | The window around the pages; the icon, its small window and the messages |
 
+### The installer
+
+`desktop/setup` is a program of its own that uses the app's inner layers and its look. `Skippr-Setup.exe` carries the app's files inside.
+
+| File | Its one job |
+|---|---|
+| `AppInstaller` | The steps for installing, updating and removing, and what stops them: a match, an open app, a wrong key |
+| `Places` | Where everything goes: the user's own `Programs` folder, so that installing needs no permission |
+| `Payload`, `Shortcut`, `AppList` | The packed files, the shortcuts, the entry under Installed apps |
+| `Ports`, `ThisPc` | The running app and the Windows service, as interfaces and for real |
+| `SetupWindow` | The window: one question or result at a time |
+
 ### Where the SOLID principles show
 
 - **One job each:** see the table. The biggest class has under 150 lines.
@@ -90,6 +102,7 @@ a crash or a killed app all end in the normal route.
 |---|---|
 | The messages between PC and server (`protocol.rs`, `session.rs`) | Update the server at the same time. A test compares them byte by byte with the version in use. |
 | pathrelay's status line (`client/report.rs`) | `Relay/StatusLine.cs` |
+| The names of the app's files (`desktop/build.ps1`) | `Get-SetupFiles` in `desktop/compiler.ps1`, `setup/Places.cs` |
 | pathrelay's command line (`main.rs`) | `Relay/RelayProcess.cs`, `server/setup.sh` |
 | Riot's networks (`riot.txt`) | Nothing: app, service and server read this one file. Rebuild, raise `ServiceInstaller.Version`, update the server. |
 | What the service does or is started with | Raise `ServiceInstaller.Version`, so that the app replaces the installed one |

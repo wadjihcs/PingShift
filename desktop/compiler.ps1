@@ -37,3 +37,11 @@ function Get-Inside([string]$temporary) {
     $files | ForEach-Object { "/resource:$_,$(Split-Path $_ -Leaf)" }
     "/resource:$(New-RelayPackage $temporary),pathrelay.tgz"
 }
+
+# What the installer carries: its window, and the app's own files under the paths they get on the other PC.
+function Get-SetupFiles([string]$app) {
+    "/resource:$PSScriptRoot\setup\Setup.xaml,Setup.xaml"
+    $files = @('Skippr.exe', 'pathrelay.exe') + (Get-ChildItem "$app\fonts" -File | ForEach-Object { "fonts/$($_.Name)" })
+    if (Test-Path "$app\server.txt") { $files += 'server.txt' }
+    $files | ForEach-Object { "/resource:$app\$($_.Replace('/', '\')),app/$_" }
+}

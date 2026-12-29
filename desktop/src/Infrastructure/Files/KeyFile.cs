@@ -35,28 +35,52 @@ namespace Skippr.Infrastructure.Files
 
         string Prepare(string folder)
         {
-            string file = Path.Combine(folder, "keys.txt");
-            Directory.CreateDirectory(folder);
-            if (!File.Exists(file)) Make(file);
+            string file = In(folder);
+            if (!File.Exists(file)) Write(file, "shared=" + Convert.ToBase64String(Fresh()));
             // Files from the time with WireGuard also hold its keys, which nothing uses any more.
             ValueFile saved = ValueFile.Read(file);
-            string place = saved["number"];                 // files from before there were several places have no number
-            Number = place.Length == 1 && place[0] >= '0' && place[0] <= '7' ? place[0] - '0' : 0;
+            int? place = saved["number"] == "" ? 0 : Place(saved["number"]);        // files from before there were several places have no number
             byte[] shared = Bytes(saved["shared"]);
-            if (shared == null || (place != "" && place != Number.ToString())) return "The app's key file is damaged: " + file;
+            Number = place ?? 0;
+            if (shared == null || place == null) return "The app's key file is damaged: " + file;
             Key = string.Concat(shared.Select(x => x.ToString("x2")));
             File.WriteAllText(RelayFile, Key);
             File.Delete(Path.Combine(folder, "league.conf"));       // WireGuard's file, made by older versions of the app
             return null;
         }
 
-        static void Make(string file)
+        static string In(string folder) { return Path.Combine(folder, "keys.txt"); }
+
+        public static bool Exists(string folder) { return File.Exists(In(folder)); }
+
+        /// <summary>
+        /// Keeps the key that the server made for this PC. text: what the server's owner sent. Returns false if that isn't such a key.
+        /// </summary>
+        public static bool Take(string folder, string text)
+        {
+            var sent = new ValueFile(text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+            int? place = Place(sent["number"]);
+            if (place == null || place == 0 || Bytes(sent["shared"]) == null) return false;
+            if (!Exists(folder)) Write(In(folder), "number=" + place, "shared=" + sent["shared"]);
+            return true;
+        }
+
+        static void Write(string file, params string[] lines)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            File.WriteAllLines(file + ".new", lines);
+            File.Move(file + ".new", file);                 // so a crash can't leave half a file
+        }
+
+        static byte[] Fresh()
         {
             var made = new byte[32];
             using (var r = new RNGCryptoServiceProvider()) r.GetBytes(made);
-            File.WriteAllLines(file + ".new", new[] { "shared=" + Convert.ToBase64String(made) });
-            File.Move(file + ".new", file);                 // so a crash can't leave half a file
+            return made;
         }
+
+        // One of the server's eight places, or null.
+        static int? Place(string text) { return text.Length == 1 && text[0] >= '0' && text[0] <= '7' ? text[0] - '0' : (int?)null; }
 
         // 32 bytes written in base64, or null if they are anything else.
         static byte[] Bytes(string base64)

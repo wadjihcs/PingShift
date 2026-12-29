@@ -3,9 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.ServiceProcess;
-using System.Threading;
 using System.Windows;
-using Skippr.Domain;
 using Skippr.Infrastructure;
 using Skippr.Infrastructure.Files;
 using Skippr.Infrastructure.Service;
@@ -56,16 +54,19 @@ namespace Skippr
 
         static void ShowApp(bool inTray)
         {
-            bool first;
-            using (new Mutex(true, Product.Name + ".SingleInstance", out first))
-            using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, Product.Name + ".Show"))
+            using (var one = new SingleInstance())
             {
-                if (!first) { show.Set(); return; }         // the copy that is already running opens its window
+                if (!one.First) { one.Show(); return; }
                 var windows = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 new AutoStart(EmbeddedAssets.Program).CarryOver();
                 DesktopApp app = Composition.App(AppDomain.CurrentDomain.BaseDirectory, DataFolder.Find());
                 windows.SessionEnding += (o, e) => app.Leave();
-                ThreadPool.RegisterWaitForSingleObject(show, (o, timedOut) => windows.Dispatcher.BeginInvoke((Action)app.Open), null, -1, false);
+                Action quit = () =>
+                {
+                    app.Leave();
+                    windows.Shutdown();
+                };
+                one.Listen(() => windows.Dispatcher.BeginInvoke((Action)app.Open), () => windows.Dispatcher.BeginInvoke(quit));
                 windows.Startup += (o, e) =>
                 {
                     app.Run();

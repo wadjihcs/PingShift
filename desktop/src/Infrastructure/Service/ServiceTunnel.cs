@@ -16,11 +16,14 @@ namespace Skippr.Infrastructure.Service
     {
         readonly Claims claims;
         readonly PreferencesFile preferences;
+        readonly string program;
 
-        public ServiceTunnel(Claims claims, PreferencesFile preferences)
+        /// <summary>program: the app's own file, which installs and removes the service.</summary>
+        public ServiceTunnel(Claims claims, PreferencesFile preferences, string program)
         {
             this.claims = claims;
             this.preferences = preferences;
+            this.program = program;
         }
 
         public bool IsUp { get { return claims.Now.Count > 0; } }
@@ -47,10 +50,11 @@ namespace Skippr.Infrastructure.Service
             return Installation.Done;
         }
 
-        public async Task Remove()
+        public async Task<bool> Remove()
         {
-            await Elevated(CommandLine.Uninstall);
-            preferences.Installed = "";                     // it has to be installed again
+            int? code = await Elevated(CommandLine.Uninstall);
+            if (code != null) preferences.Installed = "";   // it has to be installed again, unless the user said no to the prompt
+            return code == 0;
         }
 
         static bool Restart(string[] arguments) { return Calmly(() => ServiceSwitch.Restart(arguments)); }
@@ -64,14 +68,14 @@ namespace Skippr.Infrastructure.Service
 
         static string User() { using (WindowsIdentity me = WindowsIdentity.GetCurrent()) return me.User.Value; }
 
-        // Runs a copy of this program with permission. Returns its exit code, or null if the user says no to the prompt.
-        static Task<int?> Elevated(string arguments)
+        // Runs the program with permission. Returns its exit code, or null if the user says no to the prompt.
+        Task<int?> Elevated(string arguments)
         {
             return Task.Run(() =>
             {
                 try
                 {
-                    var start = new ProcessStartInfo(EmbeddedAssets.Program, arguments) { UseShellExecute = true, Verb = "runas" };
+                    var start = new ProcessStartInfo(program, arguments) { UseShellExecute = true, Verb = "runas" };
                     using (Process p = Process.Start(start)) return p.WaitForExit(60000) ? (int?)p.ExitCode : -1;
                 }
                 catch (Win32Exception) { return (int?)null; }

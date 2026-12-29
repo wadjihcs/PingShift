@@ -39,9 +39,11 @@ Write its address and city into `app\server.txt`, as one line: `203.0.113.7 Madr
 The server has 8 places. Place 0 belongs to the PC that made the text in step 1. The server made the keys for places 1 to 7
 itself. Never copy the first PC's key to another PC: the two would keep throwing each other out.
 
-1. On the server, run `sudo cat /root/relay/pc1.txt`. The next PC gets `pc2.txt`, and so on. It holds a key, so send it privately.
-2. On the new PC, save that text as `%LOCALAPPDATA%\Skippr\keys.txt` **before** opening Skippr for the first time.
-3. Copy the whole `app` folder to it, with `server.txt`.
+1. Get a key for it. In the Azure portal: the server, **Operations**, **Run command**, **RunShellScript**, type `cat /root/relay/pc1.txt`, **Run**. The next
+   PC gets `pc2.txt`, and so on up to `pc7.txt`. Copy the two lines `number=...` and `shared=...`.
+2. Send that PC's user the two lines, privately, and `dist\Skippr-Setup.exe`. The installer is the same for everybody.
+3. They start the installer, paste the two lines and press **Install**. Windows may warn about an unknown app, because the file has no paid
+   signature: **More info**, then **Run anyway**.
 
 To take a PC off, put a `#` before its `client` line in `/root/relay/clients.conf` and run `sudo systemctl reload pathrelay`. The
 first line belongs to place 0, the second to place 1. A reload keeps everybody else connected, but do it between matches anyway.
@@ -87,5 +89,7 @@ through both and the first copy used, and automatic failover.
 
 ## 6. Undo
 
-Turn the relay off in the app, switch off "Open when Windows starts" in its settings, quit it, run `app\Skippr.exe --uninstall`, delete
+If Skippr was installed: Windows' settings, **Apps**, **Installed apps**, Skippr, **Uninstall**. Then **destroy** the server.
+
+If it was started from the `app` folder: turn the relay off in the app, switch off "Open when Windows starts" in its settings, quit it, run `app\Skippr.exe --uninstall`, delete
 `%LOCALAPPDATA%\Skippr` and the desktop shortcut, and **destroy** the server.

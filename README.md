@@ -11,7 +11,7 @@ fastest. Everything else on the PC keeps its normal route. The router is not tou
 | Folder | What is in it |
 |---|---|
 | `app/` | The finished program. `Skippr.exe` starts it. |
-| `desktop/` | The app: window, tray icon and Windows service (C#, WPF). |
+| `desktop/` | The app: window, tray icon and Windows service (C#, WPF). `desktop/setup` is its installer. |
 | `pathrelay/` | The relay: the same program runs on the PC and on the server (Rust, no libraries). |
 | `server/` | The script that sets up a server, and a small test lab for it in Docker. |
 | `tools/` | Measurements: is the relay faster, and does each connection get its own path? |
@@ -26,13 +26,16 @@ cargo build --release --manifest-path pathrelay\Cargo.toml
 cargo test --manifest-path pathrelay\Cargo.toml
 powershell -ExecutionPolicy Bypass -File desktop\build.ps1
 powershell -ExecutionPolicy Bypass -File desktop\tests\test.ps1
+powershell -ExecutionPolicy Bypass -File desktop\setup\build.ps1
 ```
+
+The last one makes the installer, `dist\Skippr-Setup.exe`. It holds the server's address from `app\server.txt`, so it isn't on GitHub.
 
 The app can't be replaced while it runs: quit it from the tray first, or build it elsewhere with `-Out FOLDER`.
 
 ## Read more
 
 - [How it is built](docs/architecture.md): the layers, what each file does, and what has to change together.
-- [Server](docs/server.md): add one, update it, let another PC use it, undo everything.
+- [Server](docs/server.md): add one, update it, give Skippr to somebody else, undo everything.
 - [Other games](docs/other-games.md): what it would take.
 - [Decisions](docs/decisions.md) and [the diagnosis](docs/diag/verdict.md) that started it all.

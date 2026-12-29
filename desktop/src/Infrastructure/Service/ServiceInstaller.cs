@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security.Principal;
-using System.Threading;
 using Skippr.Domain;
 using Skippr.Infrastructure.Files;
 
@@ -73,8 +72,7 @@ namespace Skippr.Infrastructure.Service
         static void Delete(string exe)
         {
             // The program can stay open for a moment after its service has stopped.
-            for (int i = 0; i < 20 && File.Exists(exe) && !SafeFiles.Try(() => File.Delete(exe)); i++) Thread.Sleep(250);
-            if (File.Exists(exe)) File.Delete(exe);
+            if (File.Exists(exe)) SafeFiles.Insist(() => File.Delete(exe));
             string folder = Path.GetDirectoryName(exe);
             if (Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
         }

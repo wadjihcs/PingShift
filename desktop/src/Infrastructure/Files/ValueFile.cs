@@ -8,7 +8,7 @@ namespace Skippr.Infrastructure.Files
     {
         readonly Dictionary<string, string> values = new Dictionary<string, string>();
 
-        ValueFile(IEnumerable<string> lines)
+        public ValueFile(IEnumerable<string> lines)
         {
             foreach (string line in lines)
             {

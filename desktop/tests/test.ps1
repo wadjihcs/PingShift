@@ -1,4 +1,4 @@
-# Tests the app: the borders between its layers, every rule in it, its pages, and the real relay with a server on this PC.
+# Tests the app and its installer: the borders between its layers, every rule in it, its pages, and the real relay with a server on this PC.
 # It installs nothing and leaves the real service alone. Build the app first. The pictures end up in -Out.
 param([string]$App, [string]$Out)
 $ErrorActionPreference = 'Stop'
@@ -24,8 +24,15 @@ foreach ($name in $layers.Keys) {
 $reaching = Get-ChildItem "$src\Domain", "$src\UseCases" -Filter *.cs -Recurse | Select-String 'System\.(IO\.(File|Directory|Path)|Diagnostics|Net\.NetworkInformation)|Microsoft\.Win32|DllImport|\bFile\.|\bProcess\.'
 if ($reaching) { throw "The inner layers reach for this PC: $reaching" }
 
-$inside = Get-Inside $Out
-Invoke-Compiler exe "$Out\Tests.exe" ($basic + $service + $screen) ((Get-Code $src | Where-Object { $_ -notlike '*\Program.cs' }) + (Get-Code $PSScriptRoot)) $inside
+# The installer in the tests carries a server that doesn't exist, whatever this PC's app has.
+$packed = "$Out\packed"
+New-Item -ItemType Directory -Force "$packed\fonts" | Out-Null
+Copy-Item "$App\Skippr.exe", "$App\pathrelay.exe" $packed
+Copy-Item "$App\fonts\*" "$packed\fonts"
+Set-Content "$packed\server.txt" '203.0.113.7 Nowhere'
+
+$inside = (Get-Inside $Out) + (Get-SetupFiles $packed)
+Invoke-Compiler exe "$Out\Tests.exe" ($basic + $service + $screen) (((Get-Code $src) + (Get-Code "$desktop\setup") | Where-Object { $_ -notlike '*\Program.cs' }) + (Get-Code $PSScriptRoot)) $inside
 $kinds = 'Fast', 'Window', 'Start', 'Real'
 $running = foreach ($kind in $kinds) {
     $folder = "$Out\$kind"

@@ -7,3 +7,6 @@ server.txt
 app/settings.txt
 # Holds the server's keys.
 /server-setup.txt
+
+# The installer holds the server's address.
+/dist/

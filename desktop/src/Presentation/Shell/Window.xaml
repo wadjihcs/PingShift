@@ -9,7 +9,7 @@
     <!-- Top bar -->
     <Border Grid.ColumnSpan="2" BorderBrush="{StaticResource Edge}" BorderThickness="0,0,0,1"><DockPanel LastChildFill="False">
       <StackPanel Width="176" Orientation="Horizontal">
-        <ContentControl Style="{StaticResource Icon}" Width="22" Height="22" Margin="18,0,10,0" Foreground="{StaticResource Cyan}" Content="M6.5,17 A2.5,2.5 0 1 1 1.5,17 A2.5,2.5 0 1 1 6.5,17 Z M22.5,7 A2.5,2.5 0 1 1 17.5,7 A2.5,2.5 0 1 1 22.5,7 Z M6.4,16 C12,14 8,9 17.5,7.3"/>
+        <ContentControl Style="{StaticResource Icon}" Width="22" Height="22" Margin="18,0,10,0" Foreground="{StaticResource Cyan}" Content="{StaticResource IcoLogo}"/>
         <TextBlock x:Name="Brand" Style="{StaticResource Title}" VerticalAlignment="Center"/>
       </StackPanel>
       <Border Margin="16,0,0,0" Background="{StaticResource Raised}" CornerRadius="6" Padding="11,5" VerticalAlignment="Center"><StackPanel Orientation="Horizontal">
