@@ -10,8 +10,17 @@ $refs = 'System.dll', 'System.Core.dll', 'System.Numerics.dll', 'System.Xaml.dll
 # pathrelay's source travels inside the app, for the text that sets up the server. It has no dependencies, so its lock
 # file stays out: Ubuntu 24.04's cargo is too old for that format.
 $source = Join-Path ([IO.Path]::GetTempPath()) "pathrelay-$PID.tgz"
-& "$env:windir\System32\tar.exe" -czf $source -C "$root\pathrelay" Cargo.toml src
-if ($LASTEXITCODE -ne 0) { throw 'pathrelay could not be packed.' }
+# The tests at the end of each file stay out too: Oracle accepts 32 KB of text at most.
+$pack = Join-Path ([IO.Path]::GetTempPath()) "pathrelay-$PID"
+New-Item -ItemType Directory -Force "$pack\src" | Out-Null
+Copy-Item "$root\pathrelay\Cargo.toml" $pack
+Get-ChildItem "$root\pathrelay\src" -Filter *.rs | ForEach-Object {
+    [IO.File]::WriteAllText("$pack\src\$($_.Name)", ([IO.File]::ReadAllText($_.FullName) -replace '(?s)\r?\n#\[cfg\(test\)\]\r?\nmod tests \{.*$', "`n"))
+}
+& "$env:windir\System32\tar.exe" -czf $source -C $pack Cargo.toml src
+$packed = $LASTEXITCODE
+Remove-Item -Recurse $pack
+if ($packed -ne 0) { throw 'pathrelay could not be packed.' }
 & "$net\csc.exe" /nologo /utf8output /codepage:65001 /warn:4 /optimize /target:winexe /platform:x64 "/win32icon:$PSScriptRoot\icon.ico" "/out:$out\PingShift.exe" $refs "/resource:$PSScriptRoot\Window.xaml,Window.xaml" "/resource:$PSScriptRoot\dots.txt,dots.txt" "/resource:$source,pathrelay.tgz" "/resource:$root\relay-test\server-setup.sh,server-setup.sh" (Get-ChildItem $PSScriptRoot -Filter *.cs | ForEach-Object { $_.FullName })
 $built = $LASTEXITCODE
 Remove-Item $source

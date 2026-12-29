@@ -324,7 +324,12 @@ namespace PingShift
     /// </summary>
     public static class Tunnel
     {
-        const string Client = "10.66.0.2", Server = "10.66.0.1", Service = "WireGuardTunnel$league";
+        const string Service = "WireGuardTunnel$league";
+
+        /// <summary>This PC's number on the server. Every PC has its own addresses there.</summary>
+        public static int Number;
+        static string Client { get { return "10.66." + Number + ".2"; } }
+        static string Server { get { return "10.66." + Number + ".1"; } }
 
         static string Programs { get { return Environment.GetEnvironmentVariable("ProgramW6432") ?? @"C:\Program Files"; } }
         static string Exe { get { return Path.Combine(Programs, @"WireGuard\wireguard.exe"); } }

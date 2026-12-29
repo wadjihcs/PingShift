@@ -24,3 +24,6 @@ function Read-Match($rows) { [IO.File]::WriteAllText($csv, "network.packets_sent
 "half-written line is skipped: $(Read-Match "9,162.249.72.5,7024`n9,104.160.14") (162.249.72.5 is right)"
 "replay, home network, empty, junk: $(Read-Match "9,127.0.0.1,1`n") $(Read-Match "9,192.168.1.4,1`n") $(Read-Match "9,,1`n") $(Read-Match "9,1.2.3,1`n") (all none)"
 [void](Read-Match "9,162.249.72.5,7024`n"); (Get-Item $csv).LastWriteTime = (Get-Date).AddSeconds(-40); "old match: $(if ([PingShift.GamePing]::MatchServer("$t\gamelogs")) { 'found' } else { 'none' }) (none is right)"
+$f = "$t\friend"; New-Item -ItemType Directory -Force $f | Out-Null; [IO.File]::WriteAllText("$f\keys.txt", "number=3`n$first"); $k4 = New-Object PingShift.Keys $f; [void]$k4.Prepare()
+"PC number 3: ready $($k4.Ready), $(((Get-Content "$f\league.conf") -match '^(Address|Allowed)') -join '; ')"
+[IO.File]::WriteAllText("$f\keys.txt", "number=9`n$first"); $k5 = New-Object PingShift.Keys $f; [void]$k5.Prepare(); "a number that doesn't exist is refused: $(-not $k5.Ready)"

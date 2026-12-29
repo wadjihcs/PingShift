@@ -23,7 +23,22 @@ Whoever plays only presses the power button. Steps 1 and 2 are done once, by who
 
 Write its address and city into `app\server.txt`, as one line: `203.0.113.7 Madrid`. Restart the app. The file stays off GitHub.
 
-The server knows only the keys of the PC that made the text in step 1. Another PC needs its own keys on the server.
+### Add another PC (up to 8 in all)
+
+The server has 8 places. Place 0 belongs to the PC that made the text in step 1. The server made the keys for places 1 to 7
+itself, and every place has its own keys, addresses and interface. Never copy the first PC's keys to another PC: the two would
+keep throwing each other out.
+
+1. On the server, run `sudo cat /root/relay/pc1.txt`. The next PC gets `pc2.txt`, and so on. It holds keys, so send it privately.
+2. On the new PC, save that text as `%LOCALAPPDATA%\PingShift\keys.txt` **before** opening PingShift for the first time.
+3. Copy the whole `app` folder to it, with `server.txt`.
+
+To take a PC off, put a `#` before its `client` line in `/root/relay/clients.conf` and run `sudo systemctl reload pathrelay`. The
+first line belongs to place 0, the second to place 1. A reload keeps everybody else connected, but do it between matches anyway.
+Restarting pathrelay instead cuts everybody off for a moment.
+
+Only give a place to people you trust. The server passes on whatever their PC sends, so they could use it as a normal VPN, and
+their traffic would carry your server's address.
 
 ## 3. Use it
 

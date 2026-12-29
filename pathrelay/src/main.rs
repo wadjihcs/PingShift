@@ -6,14 +6,14 @@ use pathrelay::server;
 use std::io::Write;
 use std::net::{SocketAddr, UdpSocket};
 use std::process::ExitCode;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
 const USAGE: &str = "usage:
   pathrelay client <server ip:port> <key file> [paths, default 16] [copies, default 2]
   pathrelay client --lines <server ip:port> <key file>    (one status line a second, for the desktop app)
-  pathrelay server <listen ip:port> <wireguard ip:port> <key file>
+  pathrelay server <config file>    (a hangup signal makes it read the client list again)
 
 The client listens on 127.0.0.1:51821. Point WireGuard's Endpoint there.";
 
@@ -23,7 +23,7 @@ fn main() -> ExitCode {
     let result = match args.as_slice() {
         ["client", "--lines", server, key] => client(server, key, &[], true),
         ["client", server, key, rest @ ..] if rest.len() <= 2 => client(server, key, rest, false),
-        ["server", listen, wireguard, key] => serve(listen, wireguard, key),
+        ["server", config] => serve(config),
         _ => Err(USAGE.to_string()),
     };
     match result {
@@ -92,7 +92,54 @@ fn report_lines(client: &Client) -> ! {
     }
 }
 
-fn serve(listen: &str, wireguard: &str, key: &str) -> Result<(), String> {
-    let public = UdpSocket::bind(address(listen)?).map_err(|e| format!("cannot listen on {listen}: {e}"))?;
-    server::run(public, address(wireguard)?, token(key)?, Arc::new(AtomicBool::new(false))).map_err(|e| e.to_string())
+fn serve(path: &str) -> Result<(), String> {
+    let read = || {
+        let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {path}: {e}"))?;
+        server::parse_config(&text).map_err(|e| format!("{path}, {e}"))
+    };
+    hangup::watch();
+    let config = read()?;
+    let public = UdpSocket::bind(config.listen).map_err(|e| format!("cannot listen on {}: {e}", config.listen))?;
+    let reload = || {
+        if !hangup::RECEIVED.swap(false, Ordering::Relaxed) {
+            return None;
+        }
+        // A mistake in the file must not end the games that are running, so the old list stays.
+        match read() {
+            Ok(new) => {
+                eprintln!("the list has {} clients now", new.clients.len());
+                Some(new.clients)
+            }
+            Err(e) => {
+                eprintln!("the old client list stays: {e}");
+                None
+            }
+        }
+    };
+    server::run(public, &config.clients, Arc::new(AtomicBool::new(false)), reload).map_err(|e| e.to_string())
+}
+
+/// The hangup signal, which systemd sends to ask for a reload. Rust's own library has no signals, but every Linux program
+/// already contains the C library, so declaring its function here needs no extra package.
+mod hangup {
+    use std::sync::atomic::AtomicBool;
+
+    /// Set when the signal came.
+    pub static RECEIVED: AtomicBool = AtomicBool::new(false);
+
+    #[cfg(unix)]
+    pub fn watch() {
+        extern "C" fn note(_: i32) {
+            RECEIVED.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+        extern "C" {
+            fn signal(number: i32, handler: extern "C" fn(i32)) -> usize;
+        }
+        const SIGHUP: i32 = 1;
+        // Safe: storing an atomic is one of the few things a signal handler may do.
+        unsafe { signal(SIGHUP, note) };
+    }
+
+    #[cfg(not(unix))]
+    pub fn watch() {}
 }

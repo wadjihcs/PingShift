@@ -33,7 +33,12 @@ namespace PingShift
                 // For whoever creates the server: writes the text that sets it up. It holds the server's keys.
                 var made = new Keys(Settings.DefaultFolder);
                 Environment.ExitCode = made.Prepare() == null ? 0 : 1;
-                if (made.Ready) File.WriteAllText(args[1], made.ServerSetup());
+                if (made.Ready && made.Number == 0) File.WriteAllText(args[1], made.ServerSetup());
+                else if (made.Ready)
+                {
+                    File.WriteAllText(args[1], "This PC joined someone else's server. The text for a server comes from the PC that made it.");
+                    Environment.ExitCode = 1;
+                }
                 return;
             }
             bool first;
@@ -81,6 +86,7 @@ namespace PingShift
             place = new RelayServer(app);
             keys = new Keys(data);
             keyError = keys.Prepare();
+            Tunnel.Number = keys.Number;
             relay = new RelayProcess(System.IO.Path.Combine(app, "pathrelay.exe"));
             using (Stream s = Resource("Window.xaml")) Window = (Window)XamlReader.Load(s);
             var fonts = new Uri(System.IO.Path.Combine(System.IO.Path.GetFullPath(app), "fonts") + "\\");

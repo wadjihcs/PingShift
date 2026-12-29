@@ -116,7 +116,7 @@ fn play(plan: Plan, paths: usize, copies: usize, seconds: u64) -> Vec<(f64, Opti
     let public_addr = public.local_addr().unwrap();
     {
         let stop = stop.clone();
-        thread::spawn(move || server::run(public, wg_addr, TOKEN, stop).unwrap());
+        thread::spawn(move || server::run(public, &[(TOKEN, wg_addr)], stop, || None).unwrap());
     }
     let net = network(public_addr, plan, stop.clone());
     let local = any();
@@ -220,7 +220,7 @@ fn reports_no_ping_once_the_server_is_gone() {
     let (server, wg_addr) = (public.local_addr().unwrap(), wg.local_addr().unwrap());
     let running = {
         let stop = stop.clone();
-        thread::spawn(move || server::run(public, wg_addr, TOKEN, stop).unwrap())
+        thread::spawn(move || server::run(public, &[(TOKEN, wg_addr)], stop, || None).unwrap())
     };
     let client = Client::start(any(), Config { server, token: TOKEN, paths: 4, copies: 2 }).unwrap();
     thread::sleep(Duration::from_secs(1));
@@ -238,7 +238,7 @@ fn a_captured_token_is_useless_from_another_address() {
     let (server, wg_addr) = (public.local_addr().unwrap(), wg.local_addr().unwrap());
     let running = {
         let stop = stop.clone();
-        thread::spawn(move || server::run(public, wg_addr, TOKEN, stop).unwrap())
+        thread::spawn(move || server::run(public, &[(TOKEN, wg_addr)], stop, || None).unwrap())
     };
     let from = |ip: &str| {
         let s = UdpSocket::bind((ip, 0)).unwrap();

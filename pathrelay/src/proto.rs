@@ -47,6 +47,14 @@ pub fn encode(token: &Token, packet: &Packet, out: &mut Vec<u8>) {
     }
 }
 
+/// The token a packet claims, before it is checked. The server needs it to know which client to decode for.
+pub fn token_of(buf: &[u8]) -> Option<Token> {
+    if buf.len() < HEADER_LEN {
+        return None;
+    }
+    buf[..TOKEN_LEN].try_into().ok()
+}
+
 /// Decodes a packet. Returns `None` for a wrong token or anything malformed.
 pub fn decode<'a>(token: &Token, buf: &'a [u8]) -> Option<Packet<'a>> {
     if buf.len() < HEADER_LEN {

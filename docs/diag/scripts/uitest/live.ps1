@@ -5,9 +5,9 @@ $key="$t\keys\relay.key"; [IO.File]::WriteAllText($key, '00112233445566778899aab
 # 1. relay process: no server, then a server, then leftovers and a crash
 $rp = New-Object PingShift.RelayProcess $relay
 $rp.Start('127.0.0.1:51900', $key); Start-Sleep 3; "no server: running $($rp.Running), answering $($rp.Answering)"
-Copy-Item $relay "$t\server.exe" -Force
-$srv = Start-Process "$t\server.exe" -ArgumentList 'server','127.0.0.1:51900','127.0.0.1:9','"' -PassThru -WindowStyle Hidden; Start-Sleep 1; "bad key file: server exited $($srv.HasExited)"
-$srv = Start-Process "$t\server.exe" -ArgumentList 'server','127.0.0.1:51900','127.0.0.1:9',"`"$key`"" -PassThru -WindowStyle Hidden
+Copy-Item $relay "$t\server.exe" -Force; [IO.File]::WriteAllText("$t\clients.conf", "listen 127.0.0.1:51900`nclient 00112233445566778899aabbccddeeff 127.0.0.1:9`n")
+$srv = Start-Process "$t\server.exe" -ArgumentList 'server','"none.conf"' -PassThru -WindowStyle Hidden; Start-Sleep 1; "missing list: server exited $($srv.HasExited)"
+$srv = Start-Process "$t\server.exe" -ArgumentList 'server',"`"$t\clients.conf`"" -PassThru -WindowStyle Hidden
 Start-Sleep 3; "server up: answering $($rp.Answering), in use $($rp.Status.InUse.Count), all $($rp.Status.All.Count)"
 $rp2 = New-Object PingShift.RelayProcess $relay; $rp2.Start('127.0.0.1:51900', $key); Start-Sleep 3
 "second start replaced the first: old running $($rp.Running), new answering $($rp2.Answering)"

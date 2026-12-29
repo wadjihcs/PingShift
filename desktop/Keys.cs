@@ -78,6 +78,12 @@ namespace PingShift
         List<string> learned = new List<string>();      // match servers seen in the running match, the newest last
         string client, server, shared, relay;           // private keys in base64, the relay key in hex
 
+        /// <summary>
+        /// Which of the server's places this PC has: 0 for the PC that made the server's setup text, 1 to 7 for the others, whose
+        /// key files the server made.
+        /// </summary>
+        public int Number { get; private set; }
+
         public string Conf { get; private set; }
         public string Relay { get; private set; }
 
@@ -109,7 +115,9 @@ namespace PingShift
                 }
                 string[] lines = File.ReadAllLines(file);
                 client = Value(lines, "client"); server = Value(lines, "server"); shared = Value(lines, "shared"); relay = Value(lines, "relay");
-                if (!Is32(client) || !Is32(server) || !Is32(shared) || relay.Length != 32) { client = null; return "The app's key file is damaged: " + file; }
+                string place = Value(lines, "number");          // files from before there were several places have no number
+                Number = place.Length == 1 && place[0] >= '0' && place[0] <= '7' ? place[0] - '0' : 0;
+                if (!Is32(client) || !Is32(server) || !Is32(shared) || relay.Length != 32 || (place != "" && place != Number.ToString())) { client = null; return "The app's key file is damaged: " + file; }
                 File.WriteAllText(Conf, ClientConf());
                 File.WriteAllText(Relay, relay);
                 return null;
@@ -146,9 +154,9 @@ namespace PingShift
 
         string ClientConf()
         {
-            return string.Join("\r\n", "[Interface]", "PrivateKey = " + client, "Address = 10.66.0.2/32", "MTU = 1360", "", "[Peer]",
+            return string.Join("\r\n", "[Interface]", "PrivateKey = " + client, "Address = 10.66." + Number + ".2/32", "MTU = 1360", "", "[Peer]",
                 "PublicKey = " + PublicOf(server), "PresharedKey = " + shared, "Endpoint = 127.0.0.1:51821",
-                "AllowedIPs = 10.66.0.1/32, " + (learned.Count == 0 ? Fallback : string.Join(", ", learned.Select(a => a + "/32"))), "PersistentKeepalive = 25", "");
+                "AllowedIPs = 10.66." + Number + ".1/32, " + (learned.Count == 0 ? Fallback : string.Join(", ", learned.Select(a => a + "/32"))), "PersistentKeepalive = 25", "");
         }
 
         /// <summary>

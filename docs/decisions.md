@@ -134,3 +134,16 @@
 62. **Replaces the 24 hours in 61: the key is free after a minute of silence.** The user chose it, so that a new home address doesn't lock
     them out for a day. The price: someone who copied the key could take it while the owner is offline, and lock them out while they
     keep sending. They still can't read or join the tunnel, because WireGuard has its own keys.
+63. **Up to 8 PCs on one server,** each with its own token, WireGuard interface (`wg0` to `wg7`), addresses (`10.66.N.x`) and keys. The
+    user asked for it with a design; `client.rs` and `select.rs` are unchanged. No policy routing: each address belongs to one interface.
+64. **Not `LoadCredential`, as the design says.** systemd only refreshes credentials on a reload since `RefreshOnReload=`, which 255 (Ubuntu
+    24.04) does not have, so a reload would read the old list. The list is copied to a folder only the service can enter.
+65. **The two rules for all interfaces belong to pathrelay's service,** not to `wg0`: restarting `wg0` would put its DROP above the other
+    interfaces' rules and cut everybody else off.
+66. **The app had to change a little.** `10.66.0.2` was written into it, so a second PC could not have used its own place. The key file
+    now may hold `number=N`.
+67. **Forwarding to private and cloud-settings addresses is blocked.** Since 58 the server forwards to any address, and with several
+    people one of them could have read the setup text, with everybody's keys, from the cloud's settings address.
+68. **The design's two-client test does not notice replies sent to everybody,** because a client drops packets with another token. A
+    test that watches the wire was added, and fails when the path lists are shared.
+69. **The setup text leaves out pathrelay's tests.** With them it passed Oracle's limit of 32 KB.
