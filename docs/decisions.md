@@ -114,3 +114,5 @@
     user start and stop that one service. The tunnel's file is a copy in `C:\Program Files\PingShift` that only administrators can read or
     change, because the service has full rights. Not tested with the real WireGuard: that needs a server first.
 53. **The project now lives in `Desktop\PingShift`.** The work of decisions 50 to 52 is on the branch `one-button-relay`.
+54. **Public as `wadjihcs/PingShift`.** The user asked for a public repo without their email and without co-author lines. The history was
+    cleaned and published as a new repo, because GitHub keeps old versions of a repo reachable. `league-relay` stays private.

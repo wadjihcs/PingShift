@@ -42,9 +42,9 @@ To rebuild the app: `cargo build --release` in `pathrelay`, then `desktop\build.
 
 Use the Practice Tool: switching the relay can disconnect the game for a moment.
 
-1. Claude starts `relay-test/log-relay.ps1 -Relay RELAY_IP`.
+1. Start `relay-test/log-relay.ps1 -Relay RELAY_IP`.
 2. Play 3 minutes with the relay off, 3 minutes on, then repeat both. Do it in the evening, when it lags.
-3. Claude runs `python relay-test/compare.py <the log>`.
+3. Run `python relay-test/compare.py <the log>`.
 
 **Pass:** p95 ping at least 15 ms lower through the relay, or clearly less packet loss.
 
