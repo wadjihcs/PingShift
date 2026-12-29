@@ -218,3 +218,5 @@
     and the page says so.
 93. **Colours:** navy and light blue, orange only for the relay and its button, red only for crowded links. No green.
 94. **No logo for now.** The user asked for the name alone and a logo later.
+95. **The app keeps its current design.** The user didn't take the city either and will send an example when they find one they like. The
+    previews in `docs/design` stay as drafts only, and the rename to Skippr waits with the redesign.
