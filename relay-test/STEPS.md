@@ -12,7 +12,8 @@ Whoever plays only presses the power button. Steps 1 and 2 are done once, by who
 
 1. Run `app\PingShift.exe --server-setup FILE`. It writes the text that sets up a server, with the keys the app made. The text
    holds the server's keys: don't share it, and delete it afterwards.
-2. Create an **Ubuntu Server 24.04** machine with a public IPv4 address, outside the country.
+2. Create an **Ubuntu Server 24.04** machine with a public IPv4 address, outside the country. On Oracle, the shape must be
+   **Ampere A1 (ARM)**, not the AMD micro: that one has 1 GB of memory, too little to build the relay comfortably.
 3. Paste the text into the start-up script box. Azure calls it **Custom data** (on the **Advanced** page); others say "User data" or
    "cloud-init". It only runs when the server is created. On an existing server, run it with `sudo bash FILE`.
 4. In the server's network settings, allow incoming **UDP port 51900** from anywhere.
@@ -33,8 +34,8 @@ The first time, Windows asks for permission once: the app installs WireGuard and
 nothing. I found no official Riot statement about WireGuard and Vanguard. It is your account, so this is your decision.
 
 The app shows League's ping, jitter and packet loss during any match, even without a server. Closing the window leaves it
-in the tray, next to the clock. Right-click the icon to quit. If the server stops answering, the app says so. Turn the
-relay off to go back to your normal connection.
+in the tray, next to the clock. Right-click the icon to quit. If the server stops answering, the app switches the relay off
+by itself, says so, and your normal connection is back.
 
 To rebuild the app: `cargo build --release` in `pathrelay`, then `desktop\build.ps1`.
 

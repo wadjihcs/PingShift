@@ -28,7 +28,22 @@ base64 -d <<'SOURCE' | tar xz -C /root/relay
 @SOURCE@
 SOURCE
 printf %s "$RELAY_KEY" > /root/relay/relay.key
-cargo build --release --manifest-path /root/relay/Cargo.toml --target-dir /root/target
+# Small servers have 1 GB of memory, and the compiler is killed without more. The swap is in fstab so a restart keeps it.
+if [ -e /swap ]; then swapoff /swap || true; fi     # left over from a build that failed
+fallocate -l 2G /swap
+chmod 600 /swap
+mkswap /swap
+swapon /swap
+grep -q '^/swap ' /etc/fstab || echo '/swap none swap sw 0 0' >> /etc/fstab
+if ! cargo build --release --manifest-path /root/relay/Cargo.toml --target-dir /root/target > /root/relay/build.log 2>&1; then
+  echo "pathrelay could not be built. The end of /root/relay/build.log:"
+  tail -n 40 /root/relay/build.log
+  exit 1
+fi
+# Only the build needs it. A running relay should never wait for a disk.
+swapoff /swap
+sed -i '\#^/swap #d' /etc/fstab
+rm /swap
 install -m 755 /root/target/release/pathrelay /usr/local/bin/pathrelay
 
 route=$(ip -4 route get 1.1.1.1)
