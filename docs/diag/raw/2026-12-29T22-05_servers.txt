@@ -1,0 +1,19 @@
+2026-12-29 22:05:54, ms to each place, 16 paths, 6 rounds
+
+| place | best two paths | an ordinary path | no answer |
+|---|---|---|---|
+| Cloudflare's nearest | 19 | 60 | 3 % |
+| AWS Paris | 49 | 85 | 1 % |
+| Google's nearest | 57 | 50 | 14 % |
+| AWS Spain | 60 | 66 | 3 % |
+| Vultr Madrid | 60 | 122 | 8 % |
+| AWS Frankfurt | 66 | 113 | 1 % |
+| AWS Milan | 68 | 92 | 0 % |
+| Oracle Madrid | 73 | 144 | 7 % |
+| Vultr Paris | 89 | 126 | 2 % |
+| Oracle Marseille | 90 | 146 | 12 % |
+| Azure London | 95 | 150 | 13 % |
+| Azure Frankfurt | 104 | 160 | 11 % |
+| Azure Copenhagen | 114 | 144 | 21 % |
+| Azure Brussels | 122 | 169 | 9 % |
+| Azure Vienna | 132 | 156 | 11 % |

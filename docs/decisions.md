@@ -266,3 +266,20 @@
     server made for it, and doesn't install without one, because a key of its own would be useless to the server.
 112. **It closes the app by itself,** but never during a match. Removing keeps the key and the settings unless the user says otherwise.
 113. **It isn't signed.** A signature costs money every year, so Windows warns on other PCs that the app is unknown.
+
+## A crowded evening (2026-12-29, 21:42 to 22:12)
+
+114. **The relay would not have helped tonight.** Match over the normal route: median 102 ms, 48 to 175, 136 of 95,920 packets lost. The relay's
+    best two paths to Brussels were 131 and 160 ms at 21:49 and 70 to 110 ms at 22:08, before the roughly 10 ms from there to Riot. The
+    first evening measurement of decision 82 is therefore: no gain with the server in Brussels.
+115. **No other place our Azure account allows is better.** Three rounds at 22:05, 22:07 and 22:08 (`tools/servers.py`, `raw/2026-12-29T22-*_servers.txt`),
+    best two of 16 paths: London 74 to 95 ms, Frankfurt 97 to 105, Copenhagen 100 to 127, Brussels 121 to 122, Vienna 118 to 132. An ordinary
+    path to all five took 140 to 175 ms with up to 21 % unanswered, so it looks like the way into Microsoft's network that is crowded, not the city.
+    AWS Paris had 49 to 61 ms and AWS Spain 60 to 61 in the same rounds. These were TCP connections; the relay uses UDP.
+116. **AWS without a card doesn't get us Paris.** Since September 2026 most new AWS customers can sign up without a card, but AWS then picks the
+    region by country: Algeria gets Stockholm. At 22:11 that was 88 ms, about the same as Brussels at that moment (95) and farther from Riot.
+117. **Untested idea: Azure's "Internet" routing.** An address with that setting is reached over ordinary carriers instead of Microsoft's own
+    network, which is where the crowd seems to be. Microsoft lists Frankfurt and London for it, not Brussels. It can only be chosen when an address is made.
+118. **ShadowPing was not connected tonight.** Its own log says "connect_failed ... Not found (HTTP 404)" at 21:56:43, and Cloudflare and our relay were
+    off. The good five minutes in that match (48 to 57 ms from about 21:55) were the normal route clearing by itself. On 2026-12-28 it was
+    connected through Paris from 20:18 to 20:41, and the match in that time had a median of 48 ms, against 71 and 72 in the two before.

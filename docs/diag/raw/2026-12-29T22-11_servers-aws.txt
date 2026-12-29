@@ -1,0 +1,10 @@
+2026-12-29 22:11:06, ms to each place, 16 paths, 6 rounds
+
+| place | best two paths | an ordinary path | no answer |
+|---|---|---|---|
+| AWS Ireland | 67 | 106 | 4 % |
+| AWS Paris | 69 | 93 | 3 % |
+| AWS London | 71 | 96 | 2 % |
+| AWS Stockholm | 88 | 133 | 1 % |
+| Azure Brussels | 95 | 126 | 18 % |
+| Azure London | 105 | 152 | 16 % |
