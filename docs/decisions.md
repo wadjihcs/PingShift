@@ -185,7 +185,8 @@
 82. **The first real match through PingShift's own tunnel** (ARAM, 2026-12-29, 15:30, port 7359). Windows accepted the match server's address
     on the loopback card, all 999 free ports opened, League connected, and Windows showed no firewall rule for pathrelay. The user
     switched the relay off and on again during the match: 1 packet of 6445 lost, no reconnect. League's own ping was 57 to 60 ms
-    with the relay and 43 ms without it. So in the afternoon the normal route is faster. Whether the relay wins in the evening,
-    when the normal route was at 71 ms the day before, is still to be measured.
+    with the relay and 43 ms without it. So in the afternoon the normal route is faster. Whether the relay wins in the evening is
+    still to be measured. Bad evening matches, mostly on the normal route: 2026-12-26 20:20, median 121 ms, 62 % of the readings
+    over 80 ms; 2026-12-28 19:35, median 71 ms, 37 % over 80 ms.
     The next 15 minutes with the relay stayed at 56 to 63 ms, with 1 more packet lost. Switching it off at 15:45 brought 43 ms back
     without a lost packet. The way to the server was 47 ms just before the match, so roughly 10 ms are the server's way to Riot and back.
