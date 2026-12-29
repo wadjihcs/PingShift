@@ -2,7 +2,7 @@
 
 usage: python relay-test/compare.py docs/diag/raw/<time>_relay.csv [folder with League's GameLogs]
 
-League writes one ping row every 10 s. A row counts as "relay" only if WireGuard was on during all of it,
+League writes one ping row every 10 s. A row counts as "relay" only if PingShift was on during all of it,
 and as "direct" only if it was off during all of it. Rows near a switch are skipped.
 """
 import csv, glob, os, sys

@@ -3,10 +3,10 @@ param(
     [double]$Minutes = 40,
     [string]$OutDir = (Join-Path $PSScriptRoot '..\docs\diag\raw')
 )
-# One row every 2 s. -1 = no reply within 900 ms. relay_on = 1 while WireGuard's 10.66.0.2 address exists on this PC.
+# One row every 2 s. -1 = no reply within 900 ms. relay_on = 1 while this PC has the match server's address, which only PingShift gives it.
 (Get-Process -Id $PID).PriorityClass = 'BelowNormal'
 $targets = [ordered]@{
-    router = '192.168.1.1'; isp_hop = '10.104.25.101'; relay = "$Relay"; tunnel = '10.66.0.1'
+    router = '192.168.1.1'; isp_hop = '10.104.25.101'; relay = "$Relay"
     sparkle = '195.22.198.20'; madrid = 'mad-es-ping.vultr.com'; frankfurt = 'fra-de-ping.vultr.com'
 }
 $names = @($targets.Keys); $ip = @{}; $ping = @{}
@@ -24,7 +24,7 @@ try {
         $t0 = Get-Date
         $on = 0
         foreach ($nic in [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
-            foreach ($u in $nic.GetIPProperties().UnicastAddresses) { if ("$($u.Address)" -eq '10.66.0.2') { $on = 1 } }
+            foreach ($u in $nic.GetIPProperties().UnicastAddresses) { if ("$($u.Address)" -eq '162.249.72.5') { $on = 1 } }
         }
         $tasks = @{}
         foreach ($n in $names) { try { $tasks[$n] = $ping[$n].SendPingAsync($ip[$n], 900) } catch { $tasks[$n] = $null } }

@@ -152,3 +152,30 @@
     500 of 500 packets back while playing at once, and none of the other's. A reload, a broken list, a restart of another PC's interface
     and a second setup run cost a running game nothing. Restarting pathrelay was a gap of 0.36 s. A copied key got no answer, and a new
     home address was let in after 61 s. After a reboot everything came back. Swap could not be tested there: containers can't use it.
+71. **The first server is on Azure for Students in Belgium Central,** size B2ats_v2. The subscription only allows five regions, and among
+    them this was the only place where a free size was available. Only UDP 51900 is open, and there is no SSH: changes go through Azure's
+    Run command. First measurement (2026-12-29, 14:48): best two routes 41 to 43 ms, no loss, all 16 routes 41 to 64 ms.
+72. **PingShift has its own tunnel, and WireGuard is gone.** The user asked for one from scratch, without downloads. This replaces 25, 29,
+    52, 61, 62, 65 and the WireGuard parts of 63.
+73. **The PC takes the match server's address instead of using a virtual network card.** A card needs a driver, Windows only loads
+    drivers signed through Microsoft, and test mode could stop Vanguard. With 162.249.72.5/32 on the loopback card, Windows itself hands
+    the game's packets to an ordinary socket. Tried with 127.x addresses: 0.1 ms there and back. Also considered: Windows' built-in
+    VPN client against a local server (needs a trusted certificate for the whole PC), and capture drivers (ruled out by the brief).
+74. **Only the match server's address is taken, on UDP ports 7000-7500 and 5000-5500.** All 40 logged matches used 162.249.72.5 with ports
+    7002 to 7497. Riot's help page only names 5000-5500. Other servers are learned from League's log, as in 58, but without a new prompt:
+    the addresses are given to the service at each start. If a match uses a taken address and gets no answer for 20 seconds, the relay
+    is switched off, so a port nobody listens on can't keep a match dead.
+75. **The service holds the address only while pathrelay runs, and pathrelay ends after 10 silent seconds.** So a dead server, a crash and
+    a killed app all end in the normal route, without the app. The address is never stored: a restart of Windows clears it.
+76. **The service only accepts Riot's networks** (AS6507, from RIPEstat). It runs with full rights and any program of this user can start
+    it, so otherwise it could be used to pose as any website. The server has the same list, so a stolen key only reaches Riot.
+77. **The encryption is the published standard, written here:** ChaCha20-Poly1305 (RFC 8439), and HChaCha20 for making keys. It passes the
+    RFC's vectors, and 204 random packets are byte for byte the same as OpenSSL's (`docs/diag/scripts/cryptocheck.py`). Each PC shares
+    one key with the server, both add random numbers to each connection, and every packet number is accepted once. What WireGuard
+    had and this has not: if the shared key is stolen, recorded traffic can be decrypted later. League encrypts its own traffic too.
+78. **The key is the one both sides already had** (WireGuard's preshared key), so the server could be updated without sending it a key.
+79. **Matches survive a restart of either end's connection,** because the server keeps each conversation with Riot for a minute. A new
+    home address works at once: what counts is the key, not the address, unlike in 62.
+80. **Tested on a copy of the real server in Docker** (2026-12-29): updated from the WireGuard version, then two PCs at once with 500 of 500
+    packets each and none of the other's. A reload, a removed PC and a broken list cost the other PC nothing. A restart of the
+    server's relay is a gap of 1.3 s.

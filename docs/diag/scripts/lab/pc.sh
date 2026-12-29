@@ -1,5 +1,5 @@
-# Turns one player's relay on: the real client, then real WireGuard with the app's own file.
-tr -d '\r' < /lab/pc$1.conf > /etc/wireguard/league.conf; cp /lab/pathrelay /usr/local/bin/pathrelay; chmod +x /usr/local/bin/pathrelay
-nohup pathrelay client --lines 162.249.72.10:51900 /lab/pc$1.key > /tmp/relay.log 2>&1 &
-sleep 2; wg-quick up league > /tmp/wg.log 2>&1 || cat /tmp/wg.log
-sleep 1; wg show league | grep -E 'handshake|transfer'; ping -c 3 -i 0.3 -W 1 10.66.$1.1 | grep -E 'received'; tail -1 /tmp/relay.log | cut -c1-90
+# Turns one player's relay on, in a container with --cap-add NET_ADMIN --sysctl net.ipv4.conf.all.arp_ignore=1 (or it tells the
+# others in the test network that it is Riot): pc.sh SERVER. /pathrelay is the server's own build, and
+# /pc.key this PC's key in hex. The address goes on the loopback card, as PingShift's service does on Windows.
+nohup /pathrelay client --lines $1:51900 /pc.key 162.249.72.5 > /relay.log 2>&1 &
+ip addr add 162.249.72.5/32 dev lo; sleep 2; tail -n1 /relay.log
