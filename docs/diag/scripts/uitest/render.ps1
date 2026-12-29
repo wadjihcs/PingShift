@@ -36,8 +36,8 @@ $real = [PingShift.GamePing]::Read([PingShift.GamePing]::FindLogs(), 30)
 "real reading: ping $($real.Latest), jitter $($real.Jitter[-1]), loss $($real.LossPercent) %, stable $($real.StablePercent) %, $($real.Values.Count) points"
 $bad = New-Match { param($i) 146 + $i % 4 * 5 } 22 { param($i) if ($i % 5 -eq 0) { 9 } else { 0 } }
 $good = New-Match { param($i) if ($i -lt 12) { 150 + $i % 4 * 5 } else { 48 + $i % 3 } } 2.4 { param($i) if ($i -eq 9) { 3 } else { 0 } }
-$path = [PingShift.PathStatus]::Parse('status in_use=31:0,61:2 all=61:0,31:0,307:2,61:0,245:9,214:0,92:0,61:0,348:0,92:0,61:0,-:100,205:0,285:0,248:0,37:0')
-$dead = [PingShift.PathStatus]::Parse('status in_use=-:100,-:100 all=-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100')
+$path = [PingShift.PathStatus]::Parse('status in_use=31:0,61:2 all=61:0,31:0,307:2,61:0,245:9,214:0,92:0,61:0,348:0,92:0,61:0,-:100,205:0,285:0,248:0,37:0 open=1002 received=5000')
+$dead = [PingShift.PathStatus]::Parse('status in_use=-:100,-:100 all=-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100,-:100 open=1002 received=5000')
 
 New-Ui 'fresh' @()
 $ui.SetGame($bad, $now); $ui.Draw($S::Off, $null, $n, $false, $n); Shot '1-new-lagging'
@@ -60,7 +60,7 @@ $ui.Window.FindName('ViewWorld').IsChecked = $true; Shot '15-world'; $ui.Window.
 $ui.SetGame($bad, $now); $ui.Draw($S::NoReply, $dead, "If it doesn't come back, turn the relay off to play normally.", $true, $n); Shot '16-no-reply'
 foreach ($city in 'Marseille', 'Paris', 'Amsterdam') { New-Ui "city-$city" @('normal=146.0') "203.0.113.7 $city"; $ui.SetGame($good, $now); $ui.Draw($S::On, $path, $n, $true, $n); Shot "17-$city" }
 
-"bad lines rejected: $($null -eq [PingShift.PathStatus]::Parse('hello') -and $null -eq [PingShift.PathStatus]::Parse($null))"
+"bad lines rejected: $($null -eq [PingShift.PathStatus]::Parse('hello') -and $null -eq [PingShift.PathStatus]::Parse('status in_use=1:0 all=1:0 open=x received=1') -and $null -eq [PingShift.PathStatus]::Parse($null))"
 foreach ($a in '1.2', '203.0.113.7', 'abc', '203.0.113.7 & calc', '::1', '999.1.1.1', '') { [IO.File]::WriteAllText("$app\server.txt", $a); $p = New-Object PingShift.RelayServer $app; "server '$a' accepted: $($p.Exists) $($p.EndPoint)" }
 $set = New-Object PingShift.Settings $t; $set.Installed = 'ABC'; $set.Tray = $false; $set.Normal = 146.2; $set.Save(); $back = New-Object PingShift.Settings $t
 "settings survive: $($back.Installed -eq 'ABC' -and -not $back.Tray -and $back.Notify -and $back.Normal -eq 146.2)"

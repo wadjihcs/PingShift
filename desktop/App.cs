@@ -28,19 +28,40 @@ namespace PingShift
         [STAThread]
         static void Main(string[] args)
         {
-            if (args.Length == 2 && args[0] == "--server-setup")
+            string command = args.Length > 0 ? args[0] : "";
+            if (command == "--service") System.ServiceProcess.ServiceBase.Run(new ClaimService());
+            else if (command == "--install" && args.Length == 2) Environment.ExitCode = Quietly(() => Setup.Install(args[1]));
+            else if (command == "--uninstall") Environment.ExitCode = Quietly(Setup.Remove);
+            else if ((command == "--server-setup" || command == "--server-update") && args.Length == 2) Environment.ExitCode = WriteSetup(args[1], command == "--server-setup");
+            else ShowApp(args);
+        }
+
+        /// <summary>Runs a step that has no window of its own. The app that asked for it says what went wrong.</summary>
+        static int Quietly(Func<int> step)
+        {
+            try { return step(); }
+            catch (Exception e)                         // the last stop before Windows' own crash window
             {
-                // For whoever creates the server: writes the text that sets it up. It holds the server's keys.
-                var made = new Keys(Settings.DefaultFolder);
-                Environment.ExitCode = made.Prepare() == null ? 0 : 1;
-                if (made.Ready && made.Number == 0) File.WriteAllText(args[1], made.ServerSetup());
-                else if (made.Ready)
-                {
-                    File.WriteAllText(args[1], "This PC joined someone else's server. The text for a server comes from the PC that made it.");
-                    Environment.ExitCode = 1;
-                }
-                return;
+                System.Diagnostics.Trace.WriteLine(e);
+                return 1;
             }
+        }
+
+        /// <summary>
+        /// For whoever runs the server: writes the text that sets it up, which holds this PC's key, or the text that updates it,
+        /// which holds none.
+        /// </summary>
+        static int WriteSetup(string file, bool withKey)
+        {
+            var made = new Keys(Settings.DefaultFolder);
+            if (made.Prepare() != null) return 1;
+            bool owner = made.Number == 0;
+            File.WriteAllText(file, owner ? made.ServerSetup(withKey) : "This PC joined someone else's server. The text for a server comes from the PC that made it.");
+            return owner ? 0 : 1;
+        }
+
+        static void ShowApp(string[] args)
+        {
             bool first;
             using (new Mutex(true, "PingShift.SingleInstance", out first))
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, "PingShift.Show"))
@@ -78,6 +99,7 @@ namespace PingShift
         GamePing game;
         bool live;
         bool playing;                       // whether League is in a match, as of the last refresh
+        string match;                       // the server that match uses, or null while League's log doesn't say
 
         /// <summary>app: where pathrelay.exe, server.txt and the fonts are. data: where the keys and settings are kept.</summary>
         public Ui(string app, string data)
@@ -86,7 +108,6 @@ namespace PingShift
             place = new RelayServer(app);
             keys = new Keys(data);
             keyError = keys.Prepare();
-            Tunnel.Number = keys.Number;
             relay = new RelayProcess(System.IO.Path.Combine(app, "pathrelay.exe"));
             using (Stream s = Resource("Window.xaml")) Window = (Window)XamlReader.Load(s);
             var fonts = new Uri(System.IO.Path.Combine(System.IO.Path.GetFullPath(app), "fonts") + "\\");
@@ -145,16 +166,8 @@ namespace PingShift
             var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             timer.Tick += async (o, e) => await Refresh();
             timer.Start();
-            if (Tunnel.IsUp)
-            {
-                if (Ready)
-                {
-                    relay.Start(place.EndPoint, keys.Relay);
-                    heard = Tunnel.Received(); heardAt = DateTime.UtcNow;
-                    Set(RelayState.On, null);
-                }
-                else Set(RelayState.NoReply, "The tunnel was left on, but its setup is missing. Turn it off to play normally.");
-            }
+            // Left on by an app that was killed. A match may run through it, so it is picked up again rather than switched off.
+            Task again = Tunnel.IsUp ? (Ready ? TurnOn(true) : StopTunnel()) : null;
             Task first = Refresh();
         }
 
@@ -178,12 +191,8 @@ namespace PingShift
                 via = await Task.Run(() => OtherTunnel.Find());
                 playing = await Task.Run(() => GamePing.InMatch);
                 string server = playing ? await Task.Run(() => GamePing.MatchServer(logs)) : null;
-                // While the tunnel is being installed its file must not change, or the wrong one would count as installed.
-                if (state != RelayState.Starting && state != RelayState.Stopping)
-                {
-                    if (!playing) keys.Forget();
-                    else if (server != null) keys.Learn(server);
-                }
+                match = server;
+                if (server != null) keys.Learn(server);
                 SetGame(g, DateTime.Now);
                 RememberNormal();
                 Announce();
@@ -225,35 +234,37 @@ namespace PingShift
         }
 
         /// <summary>
-        /// Watches the relay while it is on. A tunnel without its server swallows the match's traffic, so it is switched off rather
-        /// than only reported.
+        /// Watches the relay while it is on. If its server is gone or the match gets no answer through it, it would keep the match
+        /// from working, so it is switched off rather than only reported.
         /// </summary>
         async Task Check()
         {
             if (state != RelayState.On) return;             // a switch-off is already running, or needs the user
-            if (!relay.Running && Ready) relay.Start(place.EndPoint, keys.Relay);
-            // The relay's own answers come from the server over the paths the game uses, and no firewall rule for pings can hide them.
-            misses = relay.Answering ? 0 : misses + 1;
-            Listen(Tunnel.Received(), DateTime.UtcNow);
-            if (misses < 3) return;
+            misses = !relay.Running ? 3 : relay.Answering ? 0 : misses + 1;
+            PathStatus s = relay.Status;
+            Listen(s == null ? heard : s.Received, DateTime.UtcNow);
+            // Silence only blames the relay if the match uses a server whose traffic the relay takes.
+            bool stuck = message == Silent && match != null && taken.Contains(match);
+            if (misses < 3 && !stuck) return;
             misses = 0;
+            string what = stuck ? "Your match got no answer through the relay" : "Your server stopped answering";
             if (await TurnOff(false))
             {
-                Set(RelayState.Off, "Your server stopped answering, so the relay was switched off. Your normal route is back.");
-                Toast("The relay was switched off", "Your server stopped answering. Your normal route is back.");
+                Set(RelayState.Off, what + ", so the relay was switched off. Your normal route is back.");
+                Toast("The relay was switched off", what + ". Your normal route is back.");
             }
             // Windows refused. Trying again every few seconds would put a permission prompt over the game each time.
-            else Set(RelayState.NoReply, "Your server stopped answering, but the tunnel is still on. Turn it off to play normally.");
+            else Set(RelayState.NoReply, what + ", but Windows didn't switch the relay off. Press the button to try again.");
         }
 
         const string Silent = "It's on, but nothing is reaching your match yet.";
         long heard;                         // bytes received when the current 20 seconds began
         DateTime heardAt;
+        string[] taken = new string[0];     // the match servers whose traffic the relay takes right now
 
         /// <summary>
-        /// Says so when a match runs but its traffic doesn't come through the tunnel, for example because Riot uses a new address.
-        /// WireGuard's own handshakes are 92 bytes every two minutes and a match is thousands a second, so 1000 bytes tell them
-        /// apart. Outside a match silence is normal.
+        /// Says so when a match runs but its traffic doesn't come through the relay, for example because Riot uses a new address.
+        /// A match is thousands of bytes a second, so under 1000 in 20 seconds is as good as none. Outside a match silence is normal.
         /// </summary>
         void Listen(long received, DateTime now)
         {
@@ -276,16 +287,18 @@ namespace PingShift
             if (state == RelayState.On || state == RelayState.NoReply) { await TurnOff(true); return; }
             if (state != RelayState.Off) return;
             if (!Ready) { Open(); Go("relay"); return; }
-            await TurnOn();
+            await TurnOn(false);
         }
 
-        async Task TurnOn()
+        /// <summary>Turns the relay on. "again" picks up one that was left on, without questions.</summary>
+        async Task TurnOn(bool again)
         {
             via = await Task.Run(() => OtherTunnel.Find());
             if (via != null || state != RelayState.Off) { Draw(); return; }
-            if (GamePing.InMatch && !Ask("You're in a match. Turning the relay on can disconnect you for a moment. Turn it on now?")) return;
+            if (!again && GamePing.InMatch && !Ask("You're in a match. Turning the relay on can disconnect you for a moment. Turn it on now?")) return;
             Set(RelayState.Starting, "Finding the fastest routes.");
-            if (!relay.Start(place.EndPoint, keys.Relay)) { Set(RelayState.Off, "pathrelay.exe is missing. It belongs in the same folder as PingShift."); return; }
+            string[] servers = keys.Servers;
+            if (!relay.Start(place.EndPoint, keys.Relay, servers)) { Set(RelayState.Off, "pathrelay.exe is missing. It belongs in the same folder as PingShift."); return; }
             if (!await Until(() => relay.Answering || !relay.Running, 8) || !relay.Answering)
             {
                 string why = relay.Error;
@@ -293,51 +306,50 @@ namespace PingShift
                 Set(RelayState.Off, why ?? "The server didn't answer. Your game keeps its normal route.");
                 return;
             }
-            long before = Tunnel.Received();
-            string problem = await StartTunnel();
-            if (problem != null) { relay.Stop(); Set(RelayState.Off, problem); return; }
-            Set(RelayState.Starting, "Almost there.");
-            bool ok = await Until(() => Tunnel.IsUp, 15);
-            // 15 seconds, because WireGuard waits 5 before it repeats a lost handshake, and a crowded link abroad can lose a few.
-            for (int i = 0; ok && i < 30; i++)
+            string problem = await StartTunnel(servers);
+            if (problem == null)
             {
-                if (Tunnel.Received() > before && relay.Answering) { misses = 0; heard = Tunnel.Received(); heardAt = DateTime.UtcNow; Set(RelayState.On, null); return; }
-                await Task.Delay(500);
+                Set(RelayState.Starting, "Almost there.");
+                if (await Until(() => relay.Answering && relay.Status.Open > 0, 8))
+                {
+                    misses = 0; taken = servers; heard = relay.Status.Received; heardAt = DateTime.UtcNow;
+                    Set(RelayState.On, null);
+                    return;
+                }
+                problem = relay.Error ?? "The relay couldn't listen for your game, so it was switched off again.";
             }
-            // Leaving a tunnel up that does not work would cut League off.
-            await StopTunnel();
-            if (Tunnel.IsUp) { Set(RelayState.NoReply, "It's on but doesn't work. Turn it off to play normally."); return; }
-            relay.Stop();
-            Set(RelayState.Off, "WireGuard couldn't connect, so it was switched off again.");
+            // Leaving something on that does not work would cut League off.
+            if (await StopTunnel()) Set(RelayState.Off, problem);
+            else Set(RelayState.NoReply, "It's on but doesn't work. Turn it off to play normally.");
         }
 
-        /// <summary>Starts the tunnel, and installs it the first time. Returns what went wrong, or null.</summary>
-        async Task<string> StartTunnel()
+        /// <summary>Starts the service, and installs it the first time. Returns what went wrong, or null.</summary>
+        async Task<string> StartTunnel(string[] servers)
         {
-            string mark = Tunnel.Mark(keys.Conf);
-            if (settings.Installed == mark && Tunnel.Installed && await Tunnel.Switch(true)) return null;
-            Set(RelayState.Starting, settings.Installed != "" ? "The tunnel changed: say yes to Windows." : Tunnel.Installed ? "First time only: say yes to Windows." : "First time only: say yes to Windows. This installs WireGuard.");
-            int? code = await Tunnel.Elevated(Tunnel.InstallCommand(keys.Conf));
+            if (settings.Installed == Setup.Version && await Tunnel.On(relay.Id, servers)) return null;
+            Set(RelayState.Starting, "First time only: say yes to Windows.");
+            int? code = await Tunnel.Elevated(true);
             if (code == null) return "Windows wasn't allowed to do it, so nothing changed.";
-            if (code != 0)
-            {
-                // A half-made tunnel must not stay on.
-                if (Tunnel.ServiceExists) await StopTunnel();
-                return Tunnel.Installed ? "Windows couldn't set up the tunnel. Try again." : "WireGuard couldn't be installed. Check your internet and try again.";
-            }
-            settings.Installed = mark;
+            if (code != 0) return "Windows couldn't set up the relay. Restart your PC and try again.";
+            settings.Installed = Setup.Version;
             TrySave();
-            return null;
+            return relay.Running && await Tunnel.On(relay.Id, servers) ? null : "Windows couldn't start the relay. Try again.";
         }
 
-        /// <summary>Stops the tunnel. Asks for permission only if Windows doesn't let this user stop it.</summary>
-        async Task StopTunnel()
+        /// <summary>
+        /// Brings the normal route back and ends pathrelay. The service also stops by itself when pathrelay ends. Asks for
+        /// permission only if neither works.
+        /// </summary>
+        async Task<bool> StopTunnel()
         {
-            if (await Tunnel.Switch(false)) return;
+            bool off = await Tunnel.Off();
+            relay.Stop();
+            if (off || await Until(() => !Tunnel.IsUp, 4)) return true;
             Set(state, "Say yes to Windows to turn it off.");
-            await Tunnel.Elevated(Tunnel.RemoveCommand());
+            await Tunnel.Elevated(false);
             settings.Installed = "";                    // it has to be installed again
             TrySave();
+            return !Tunnel.IsUp;
         }
 
         async Task<bool> TurnOff(bool ask)
@@ -345,13 +357,11 @@ namespace PingShift
             if (ask && GamePing.InMatch && !Ask("You're in a match. Turning the relay off can disconnect you for a moment. Turn it off now?")) return false;
             RelayState before = state;
             Set(RelayState.Stopping, null);
-            await StopTunnel();
-            if (!await Until(() => !Tunnel.IsUp, 8))
+            if (!await StopTunnel())
             {
                 Set(before, "It's still on, because Windows didn't switch it off.");
                 return false;
             }
-            relay.Stop();
             Set(RelayState.Off, null);
             return true;
         }

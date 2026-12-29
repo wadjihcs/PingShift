@@ -1,4 +1,4 @@
-// Everything that is not the window: settings, League's ping log, the relay process and the WireGuard tunnel.
+// Everything that is not the window: settings, League's ping log, the relay process and the switch for the Windows service.
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -10,6 +10,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Security.Principal;
+using System.Reflection;
 using System.ServiceProcess;
 using System.Threading.Tasks;
 
@@ -18,7 +19,7 @@ namespace PingShift
     /// <summary>What the user chose, kept with the keys in the app's own data folder.</summary>
     public class Settings
     {
-        /// <summary>Which version of the tunnel is installed in Windows, or empty. See Tunnel.Mark.</summary>
+        /// <summary>Which version of the service is installed in Windows, or empty. See Setup.Version.</summary>
         public string Installed = "";
         /// <summary>Closing the window leaves the app in the tray.</summary>
         public bool Tray = true;
@@ -225,12 +226,19 @@ namespace PingShift
     public class PathStatus
     {
         public List<double?> InUse, All;
+        /// <summary>How many of the game's ports pathrelay listens on. 0 while this PC doesn't have the match server's address.</summary>
+        public int Open;
+        /// <summary>Bytes from Riot that were handed to the game.</summary>
+        public long Received;
 
         public static PathStatus Parse(string line)
         {
             string[] p = (line ?? "").Split(' ');
-            if (p.Length != 3 || p[0] != "status" || !p[1].StartsWith("in_use=") || !p[2].StartsWith("all=")) return null;
-            return new PathStatus { InUse = List(p[1].Substring(7)), All = List(p[2].Substring(4)) };
+            int open;
+            long received;
+            if (p.Length != 5 || p[0] != "status" || !p[1].StartsWith("in_use=") || !p[2].StartsWith("all=") || !p[3].StartsWith("open=")
+                || !int.TryParse(p[3].Substring(5), out open) || !p[4].StartsWith("received=") || !long.TryParse(p[4].Substring(9), out received)) return null;
+            return new PathStatus { InUse = List(p[1].Substring(7)), All = List(p[2].Substring(4)), Open = open, Received = received };
         }
 
         static List<double?> List(string text)
@@ -256,6 +264,9 @@ namespace PingShift
 
         public bool Running { get { return process != null && !process.HasExited; } }
 
+        /// <summary>The process that the service watches: when it ends, the normal route comes back.</summary>
+        public int Id { get { return process.Id; } }
+
         /// <summary>True while fresh status lines arrive and a path in use answers.</summary>
         public bool Answering
         {
@@ -266,15 +277,15 @@ namespace PingShift
             }
         }
 
-        /// <summary>Starts pathrelay. Returns false if its file is missing or Windows blocks it.</summary>
-        public bool Start(string server, string keyFile)
+        /// <summary>Starts pathrelay for these match servers. Returns false if its file is missing or Windows blocks it.</summary>
+        public bool Start(string server, string keyFile, string[] games)
         {
             Stop();
             KillLeftovers();
             Status = null;
             Error = null;
             var p = new Process();
-            p.StartInfo = new ProcessStartInfo(exe, "client --lines " + server + " \"" + keyFile + "\"")
+            p.StartInfo = new ProcessStartInfo(exe, "client --lines " + server + " \"" + keyFile + "\" " + string.Join(" ", games))
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
             };
@@ -319,162 +330,79 @@ namespace PingShift
     }
 
     /// <summary>
-    /// The WireGuard tunnel called "league". Windows asks for permission once, to install it. After that it is a normal
-    /// Windows service that this user may start and stop, so turning it on and off asks nothing.
+    /// Switches PingShift's Windows service, which leads the match's traffic to pathrelay. Windows asks for permission once, to
+    /// install it. After that this user may start and stop it, so turning it on and off asks nothing.
     /// </summary>
     public static class Tunnel
     {
-        const string Service = "WireGuardTunnel$league";
+        /// <summary>True while this PC has a match server's address.</summary>
+        public static bool IsUp { get { return Claims.Now().Count > 0; } }
 
-        /// <summary>This PC's number on the server. Every PC has its own addresses there.</summary>
-        public static int Number;
-        static string Client { get { return "10.66." + Number + ".2"; } }
-        static string Server { get { return "10.66." + Number + ".1"; } }
-
-        static string Programs { get { return Environment.GetEnvironmentVariable("ProgramW6432") ?? @"C:\Program Files"; } }
-        static string Exe { get { return Path.Combine(Programs, @"WireGuard\wireguard.exe"); } }
-
-        public static bool Installed { get { return File.Exists(Exe); } }
-
-        /// <summary>True while the tunnel's address exists on this PC.</summary>
-        public static bool IsUp
-        {
-            get
-            {
-                try
-                {
-                    return NetworkInterface.GetAllNetworkInterfaces()
-                        .Any(n => n.GetIPProperties().UnicastAddresses.Any(a => a.Address.ToString() == Client));
-                }
-                catch (NetworkInformationException) { return false; }
-            }
-        }
-
-        /// <summary>
-        /// Changes when the tunnel's file, its rights or the user change, so that an old installation is replaced.
-        /// </summary>
-        public static string Mark(string conf)
-        {
-            using (var sha = System.Security.Cryptography.SHA256.Create())
-                return BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(conf) + Rights(UserSid)))).Replace("-", "").Substring(0, 16);
-        }
-
-        /// <summary>Whether Windows has the tunnel's service.</summary>
+        /// <summary>Whether Windows has the service.</summary>
         public static bool ServiceExists
         {
             get
             {
                 ServiceController[] all = ServiceController.GetServices();
-                try { return all.Any(s => s.ServiceName == Service); }
+                try { return all.Any(s => s.ServiceName == ClaimService.Name); }
                 finally { foreach (ServiceController s in all) s.Dispose(); }
             }
         }
 
-        static string UserSid { get { using (WindowsIdentity me = WindowsIdentity.GetCurrent()) return me.User.Value; } }
-
-        /// <summary>Windows' usual rights for a service, and for this user the right to see, start and stop it. Nothing more.</summary>
-        public static string Rights(string user)
+        /// <summary>Starts the service for this relay process and these match servers. Returns false if that didn't work.</summary>
+        public static Task<bool> On(int relay, string[] servers)
         {
-            return "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)(A;;LCRPWP;;;" + user + ")";
+            return Task.Run(() => Run(new[] { relay.ToString(CultureInfo.InvariantCulture) }.Concat(servers).ToArray()) == ServiceControllerStatus.Running);
         }
 
-        /// <summary>The one command that needs permission. It installs WireGuard if it is missing, then the tunnel, and leaves it running.</summary>
-        public static string InstallCommand(string conf)
-        {
-            return InstallCommand(conf, Exe, Path.Combine(Programs, "PingShift"), "sc.exe", UserSid, !Installed);
-        }
-
-        /// <summary>
-        /// The tunnel's file is copied to a folder that only administrators can change or read, because the service runs with
-        /// full rights. The service is set to manual start: otherwise the tunnel would come back after a restart without the
-        /// relay behind it, and League would have no connection.
-        /// </summary>
-        public static string InstallCommand(string conf, string exe, string folder, string sc, string user, bool wireGuard)
-        {
-            string file = Path.Combine(folder, "league.conf"), service = "\"" + Service + "\"";
-            var steps = new List<string>();
-            if (wireGuard)
-                steps.Add("winget.exe install --exact --id WireGuard.WireGuard --source winget --silent --custom DO_NOT_LAUNCH=1 --accept-source-agreements --accept-package-agreements");
-            steps.Add("(if not exist \"" + folder + "\" mkdir \"" + folder + "\")");
-            steps.Add("copy /y \"" + conf + "\" \"" + file + "\"");
-            steps.Add("icacls.exe \"" + file + "\" /inheritance:r /grant:r *S-1-5-18:F *S-1-5-32-544:F");
-            // An older tunnel has to go first. It is fine if there is none.
-            steps.Add("(start \"\" /wait \"" + exe + "\" /uninstalltunnelservice league & ver > nul)");
-            steps.Add("start \"\" /wait \"" + exe + "\" /installtunnelservice \"" + file + "\"");
-            steps.Add("(if errorlevel 1 exit 1)");             // "start" itself succeeds even if the program it waited for failed
-            steps.Add(sc + " config " + service + " start= demand");
-            steps.Add(sc + " sdset " + service + " \"" + Rights(user) + "\"");
-            return "/d /s /c \"" + string.Join(" && ", steps) + "\"";
-        }
-
-        /// <summary>Removes the tunnel. Only needed if Windows no longer lets this user stop it.</summary>
-        public static string RemoveCommand() { return "/d /s /c \"start \"\" /wait \"" + Exe + "\" /uninstalltunnelservice league\""; }
-
-        /// <summary>Starts or stops the installed tunnel without a permission prompt. Returns false if Windows refuses.</summary>
-        public static Task<bool> Switch(bool on)
+        /// <summary>Gives the addresses back. Returns false if Windows still has them.</summary>
+        public static Task<bool> Off()
         {
             return Task.Run(() =>
             {
-                try
-                {
-                    using (var s = new ServiceController(Service))
-                    {
-                        ServiceControllerStatus goal = on ? ServiceControllerStatus.Running : ServiceControllerStatus.Stopped;
-                        if (s.Status == goal) return true;
-                        if (on) s.Start(); else s.Stop();
-                        s.WaitForStatus(goal, TimeSpan.FromSeconds(10));
-                        return true;
-                    }
-                }
-                catch (InvalidOperationException) { return false; }      // not installed, or no right to
-                catch (System.ServiceProcess.TimeoutException) { return false; }
+                Run(null);
+                // If the service was killed, its addresses are still here. A start without arguments clears them.
+                if (IsUp) Run(new string[0]);
+                return !IsUp;
             });
         }
 
-        /// <summary>Runs a command as administrator. Returns its exit code, or null if the user says no to the prompt.</summary>
-        public static Task<int?> Elevated(string arguments)
+        /// <summary>Stops the service, and starts it again if there are arguments for it. Returns the state it ends in.</summary>
+        static ServiceControllerStatus? Run(string[] arguments)
         {
+            try
+            {
+                using (var s = new ServiceController(ClaimService.Name))
+                {
+                    if (s.Status != ServiceControllerStatus.Stopped && s.Status != ServiceControllerStatus.StopPending) s.Stop();
+                    s.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(10));
+                    if (arguments == null) return s.Status;
+                    s.Start(arguments);
+                    // A start that fails goes back to stopped, so waiting for "running" alone would take the whole time.
+                    for (int i = 0; i < 100 && (i == 0 || s.Status == ServiceControllerStatus.StartPending); i++) { System.Threading.Thread.Sleep(100); s.Refresh(); }
+                    return s.Status;
+                }
+            }
+            catch (InvalidOperationException) { return null; }      // not installed, no right to, or it stopped in between
+            catch (System.ServiceProcess.TimeoutException) { return null; }
+        }
+
+        /// <summary>
+        /// Installs or removes the service with permission. Returns the exit code, or null if the user says no to the prompt.
+        /// </summary>
+        public static Task<int?> Elevated(bool install)
+        {
+            string user;
+            using (WindowsIdentity me = WindowsIdentity.GetCurrent()) user = me.User.Value;
             return Task.Run(() =>
             {
                 try
                 {
-                    string cmd = Path.Combine(Environment.SystemDirectory, "cmd.exe");
-                    using (Process p = Process.Start(new ProcessStartInfo(cmd, arguments)
-                        { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden }))
-                        return p.WaitForExit(180000) ? (int?)p.ExitCode : -1;      // WireGuard's download can be slow
+                    var start = new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, install ? "--install " + user : "--uninstall") { UseShellExecute = true, Verb = "runas" };
+                    using (Process p = Process.Start(start)) return p.WaitForExit(60000) ? (int?)p.ExitCode : -1;
                 }
                 catch (Win32Exception) { return (int?)null; }
             });
-        }
-
-        /// <summary>
-        /// Bytes received through the tunnel since it started, or 0 if it isn't there. WireGuard only counts packets that pass
-        /// its key check, so any increase proves a completed handshake, even where a firewall drops pings.
-        /// </summary>
-        public static long Received()
-        {
-            try
-            {
-                // WireGuard names the network interface after the tunnel.
-                NetworkInterface n = NetworkInterface.GetAllNetworkInterfaces()
-                    .FirstOrDefault(x => string.Equals(x.Name, "league", StringComparison.OrdinalIgnoreCase));
-                return n == null ? 0 : n.GetIPStatistics().BytesReceived;
-            }
-            catch (NetworkInformationException) { return 0; }
-        }
-
-        /// <summary>
-        /// Whether the server answers a ping through the tunnel. Only a secondary check: a firewall on the server can drop pings
-        /// while the tunnel works.
-        /// </summary>
-        public static async Task<bool> Answers()
-        {
-            try
-            {
-                using (var ping = new Ping())
-                    return (await ping.SendPingAsync(Server, 1000)).Status == IPStatus.Success;
-            }
-            catch (PingException) { return false; }
         }
     }
 

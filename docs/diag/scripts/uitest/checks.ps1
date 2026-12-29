@@ -7,7 +7,7 @@ foreach ($step in 'Router', 'Provider', 'Abroad') { $f = [PingShift.Diagnose]::$
 "diagnostics took $([math]::Round($watch.Elapsed.TotalSeconds, 1)) s"
 $watch.Restart(); $list = [PingShift.GameList]::Find(); "games found in $($watch.ElapsedMilliseconds) ms:"
 $list | ForEach-Object { "  {0,-20} installed {1,-5} relay {2,-5} picture {3}" -f $_.Name, $_.Installed, $_.Supported, [bool]$_.Art }
-"missing relay file handled: $(-not (New-Object PingShift.RelayProcess "$t\nothing.exe").Start('203.0.113.7:51900', "$t\none.key"))"
+"missing relay file handled: $(-not (New-Object PingShift.RelayProcess "$t\nothing.exe").Start('203.0.113.7:51900', "$t\none.key", @('127.9.9.9')))"
 New-Item -ItemType Directory -Force "$t\checks" | Out-Null
 $ui = New-Object PingShift.Ui (Split-Path $exe), "$t\checks"; $w = $ui.Window
 $w.FindName('Search').Text = 'dota'; "searching opens the Games page: $($w.FindName('PageGames').Visibility -eq 'Visible')"

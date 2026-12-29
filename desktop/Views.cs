@@ -352,7 +352,8 @@ namespace PingShift
         {
             parts.Children.Clear();
             Part("Your keys", keys.Ready ? "Made by the app" : "Something is wrong with them", keys.Ready);
-            Part("WireGuard", Tunnel.Installed ? "Installed" : "Installs itself the first time you turn the relay on", Tunnel.Installed);
+            bool installed = settings.Installed == Setup.Version;
+            Part("Your tunnel", installed ? "Installed" : "Installs itself the first time you turn the relay on", installed);
             Part("Server", !place.Exists ? "Not added yet" : place.City == "" ? "Built in" : "Built in, " + place.City, place.Exists);
             partsNote.Text = Ready ? "Nothing to set up. Use the power button on the Dashboard." : keys.Ready ? "You don't have to do anything here. The power button starts working when a server is added to the app." : keyError;
 
