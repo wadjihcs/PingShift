@@ -44,6 +44,10 @@ Address = 10.66.0.1/24
 ListenPort = $PORT
 MTU = 1360
 PrivateKey = $SERVER_KEY
+# Lets the PC ping this server through the tunnel. Some images, like Oracle's, reject everything but SSH, and a working
+# tunnel would look dead.
+PostUp = iptables -I INPUT -i wg0 -p icmp -j ACCEPT
+PostDown = iptables -D INPUT -i wg0 -p icmp -j ACCEPT
 # Inserted at the top, so the last line here is checked first.
 PostUp = iptables -I FORWARD -i wg0 -j DROP
 PostUp = iptables -I FORWARD -i $IFACE -o wg0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT

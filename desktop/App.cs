@@ -171,7 +171,7 @@ namespace PingShift
                 SetGame(g, DateTime.Now);
                 RememberNormal();
                 Announce();
-                if (state == RelayState.On || state == RelayState.NoReply) await Check();
+                if (state == RelayState.On || state == RelayState.NoReply) Check();
                 Draw();
             }
             finally { busy = false; }
@@ -208,12 +208,13 @@ namespace PingShift
             clientOpen = open;
         }
 
-        async Task Check()
+        void Check()
         {
             if (!relay.Running && Ready) relay.Start(place.EndPoint, keys.Relay);
-            misses = await Tunnel.Answers() ? 0 : misses + 1;
-            if (state != RelayState.On && state != RelayState.NoReply) return;      // turned off meanwhile
-            if (misses == 0 && state == RelayState.NoReply) Set(RelayState.On, null);
+            // The relay's own answers come from the server over the paths the game uses, and no firewall rule for pings can hide them.
+            misses = relay.Answering ? 0 : misses + 1;
+            // The relay can answer while WireGuard never connected, so coming back also needs something received through the tunnel.
+            if (misses == 0 && state == RelayState.NoReply && Tunnel.Received() > 0) Set(RelayState.On, null);
             if (misses >= 3 && state == RelayState.On)
             {
                 Set(RelayState.NoReply, "If it doesn't come back, turn the relay off to play normally.");
@@ -244,13 +245,15 @@ namespace PingShift
                 Set(RelayState.Off, why ?? "The server didn't answer. Your game keeps its normal route.");
                 return;
             }
+            long before = Tunnel.Received();
             string problem = await StartTunnel();
             if (problem != null) { relay.Stop(); Set(RelayState.Off, problem); return; }
             Set(RelayState.Starting, "Almost there.");
             bool ok = await Until(() => Tunnel.IsUp, 15);
-            for (int i = 0; ok && i < 8; i++)
+            // 15 seconds, because WireGuard waits 5 before it repeats a lost handshake, and a crowded link abroad can lose a few.
+            for (int i = 0; ok && i < 30; i++)
             {
-                if (await Tunnel.Answers()) { misses = 0; Set(RelayState.On, null); return; }
+                if (Tunnel.Received() > before && relay.Answering) { misses = 0; Set(RelayState.On, null); return; }
                 await Task.Delay(500);
             }
             // Leaving a tunnel up that does not work would cut League off.

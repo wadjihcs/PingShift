@@ -18,3 +18,6 @@ $sd = New-Object Security.AccessControl.RawSecurityDescriptor $T_::Rights($sid);
 "service rights are valid; this user gets 0x$($mine.AccessMask.ToString('x')) (0x34 = see, start, stop)"
 "real tunnel installed: $($T_::ServiceExists); switching a missing tunnel is refused calmly: $(-not $T_::Switch($true).Result)"
 $one = $T_::Mark("$d\league.conf"); [IO.File]::WriteAllText("$d\league.conf", 'new keys'); "new keys are noticed: $($one -ne $T_::Mark("$d\league.conf"))"
+"bytes received without a tunnel: $($T_::Received()) (0 is right)"
+$up = [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.OperationalStatus -eq 'Up' -and $_.GetIPProperties().GatewayAddresses.Count } | Select-Object -First 1
+$was = $up.GetIPStatistics().BytesReceived; [void](Test-Connection 9.9.9.9 -Count 2 -Quiet); "the same counter grows on a real connection: $($up.GetIPStatistics().BytesReceived -gt $was)"

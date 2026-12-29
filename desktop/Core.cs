@@ -397,7 +397,26 @@ namespace PingShift
             });
         }
 
-        /// <summary>Whether the server answers through the tunnel.</summary>
+        /// <summary>
+        /// Bytes received through the tunnel since it started, or 0 if it isn't there. WireGuard only counts packets that pass
+        /// its key check, so any increase proves a completed handshake, even where a firewall drops pings.
+        /// </summary>
+        public static long Received()
+        {
+            try
+            {
+                // WireGuard names the network interface after the tunnel.
+                NetworkInterface n = NetworkInterface.GetAllNetworkInterfaces()
+                    .FirstOrDefault(x => string.Equals(x.Name, "league", StringComparison.OrdinalIgnoreCase));
+                return n == null ? 0 : n.GetIPStatistics().BytesReceived;
+            }
+            catch (NetworkInformationException) { return 0; }
+        }
+
+        /// <summary>
+        /// Whether the server answers a ping through the tunnel. Only a secondary check: a firewall on the server can drop pings
+        /// while the tunnel works.
+        /// </summary>
         public static async Task<bool> Answers()
         {
             try

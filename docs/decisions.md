@@ -116,3 +116,7 @@
 53. **The project now lives in `Desktop\PingShift`.** The work of decisions 50 to 52 is on the branch `one-button-relay`.
 54. **Public as `wadjihcs/PingShift`.** The user asked for a public repo without their email and without co-author lines. The history was
     cleaned and published as a new repo, because GitHub keeps old versions of a repo reachable. `league-relay` stays private.
+55. **The tunnel's health no longer depends on pings.** Turning on succeeds when the "league" interface has received bytes and the
+    relay answers, within 15 seconds. WireGuard's Windows driver adds to that counter only after its key check (`UpdateRxStats` in
+    `receive.c`). While on, the relay's own answers decide. They don't test WireGuard itself: if only WireGuard stops on the server, the
+    app keeps showing "Connected". `Tunnel.Answers()` stays, but nothing calls it now.
