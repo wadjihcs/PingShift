@@ -61,8 +61,9 @@ only runs while the relay is on, and only accepts Riot's addresses. I found no o
 your account, so this is your decision.
 
 The app shows League's ping, jitter and packet loss during any match, even without a server. Closing the window leaves it
-in the tray, next to the clock. Right-click the icon to quit. If the server stops answering, the app switches the relay off
-by itself, says so, and your normal connection is back.
+in the tray, next to the clock. Right-click the icon to quit. If the server stops answering, or the relay is far slower
+than your normal connection for half a minute, the app switches the relay off by itself, says so, and your normal connection is back. It
+doesn't turn on at all while the relay would be slower.
 
 The same happens if pathrelay or the app crashes, because the service gives the address back as soon as pathrelay ends.
 

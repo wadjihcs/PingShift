@@ -9,10 +9,14 @@ namespace Skippr.UseCases
     {
         readonly IPreferences preferences;
         DateTime? since;                    // since when League has used the normal route, as far as the app saw
+        double? lately;
 
         public NormalRoute(IPreferences preferences) { this.preferences = preferences; }
 
         public double Average { get { return preferences.Normal; } }
+
+        /// <summary>The average of its last minute, which is what the relay has to beat. 0 if nothing is known.</summary>
+        public double Lately { get { return lately ?? preferences.Normal; } }
 
         /// <summary>"unaided" is whether nothing carries the game but the provider.</summary>
         public void Look(MatchReadings match, bool unaided, DateTime now)
@@ -21,6 +25,7 @@ namespace Skippr.UseCases
             if (since == null) since = now;
             int seen = Math.Min(match.Samples.Count, (int)((now - since.Value).TotalSeconds / 10));
             if (seen < 6) return;                           // older readings may come from another route
+            lately = match.Average(6);
             double average = match.Average(seen);
             if (Math.Abs(average - preferences.Normal) >= 0.5) preferences.Normal = average;
         }

@@ -290,3 +290,20 @@
     nothing yet about the worst hour. The accounts stay (resource group `skippr-test`, empty) until they were measured around 21:45.
 120. **A server in Brussels can't have that setting.** Azure answered RegionNotEnabledForRoutingPreferenceFeature. It would take a new server in
     London or Frankfurt.
+
+## A detour into Microsoft's network (2026-12-31, 21:48 to 22:10)
+
+121. **The relay made a match unplayable.** It was on from the start: 337 to 395 ms, flat and with nothing lost. When the user switched it off, the ping
+    fell to 64 ms within 20 seconds, with 2 packets lost and no reconnect. All five Azure regions took about 350 ms from this line at that moment, and so did
+    Quad9, while Google took 40 and AWS Paris 58 to 125. A flat time like that is a detour, not a crowd (`raw/2026-12-31T21-52_detour-during-match.txt`).
+122. **The app now compares speeds.** So far it only switched off when nothing came back. It doesn't turn on if the fastest path is more than 30 ms slower than
+    the normal route in its last minute of a match. Once on, it switches off if the path or League's own ping is more than 100 ms slower for 30 seconds.
+    The second limit is wide on purpose: the normal route can't be measured while the relay is on, because Riot's servers don't answer pings, and it
+    may have become slow as well. If no normal ping is known, both limits are 200 ms.
+123. **Azure's "Internet" routing avoids the detour.** This answers 119. Best two of 16 paths at 22:09 and 22:10: London 54 and 54 ms, Frankfurt 55 and 62, against
+    376 to 385 over Microsoft's network to the same cities and to Brussels. AWS Paris had 58 (`raw/2026-12-31T22-*_servers-detour.txt`).
+124. **The normal route was not good either.** After the restart, the same match had a median of 113 ms, 97 to 192, 6 of 40,886 packets lost. League had
+    crashed at 21:54:39 because the graphics card was gone for a moment (`DXGI_ERROR_DEVICE_REMOVED`), with 0.8 GB of memory free. That has nothing to do with the relay.
+125. **London is the place for the next server.** Of the five regions our account allows, only London and Frankfurt can have the routing setting. At 22:15, Azure
+    offered a free size in London and none in Frankfurt: B2pts_v2, an Arm machine, in two of three zones. pathrelay is built on the server and uses nothing that is tied to one
+    kind of processor, but it hasn't run on Arm yet. It would replace Brussels rather than join it. Making it waits for the user's yes, because it uses the account's credit.

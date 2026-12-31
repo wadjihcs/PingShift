@@ -35,14 +35,20 @@ namespace Skippr.UseCases
         /// <summary>The match servers whose traffic the relay takes, as of the last time it was opened.</summary>
         public string[] Taken { get; private set; }
 
-        /// <summary>Returns what went wrong, or null. After a problem it has to be closed.</summary>
-        public async Task<string> Open()
+        /// <summary>
+        /// Returns what went wrong, or null. After a problem it has to be closed. "normal" is the ping of the normal route: a relay
+        /// that is slower than that never gets the game's traffic.
+        /// </summary>
+        public async Task<string> Open(double normal)
         {
             Progress("Finding the fastest routes.");
             Taken = servers.All;
             if (!relay.Start(Access.Server.EndPoint, Taken)) return "pathrelay.exe is missing. It belongs in the same folder as " + Product.Name + ".";
             if (!await Until(() => relay.Answering || !relay.Running, 8) || !relay.Answering)
                 return relay.Error ?? "The server didn't answer. Your game keeps its normal route.";
+            // The first answers can be late ones, so it gets a moment.
+            string slow = null;
+            if (!await Until(() => (slow = SpeedCheck.Before(relay.Status.Fastest, normal)) == null, 3)) return slow;
             string problem = await OpenTunnel();
             if (problem != null) return problem;
             Progress("Almost there.");

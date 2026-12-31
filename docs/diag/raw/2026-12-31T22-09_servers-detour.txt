@@ -1,0 +1,10 @@
+2026-12-31 22:09:05, ms to each place, 16 paths, 6 rounds
+
+| place | best two paths | an ordinary path | no answer |
+|---|---|---|---|
+| Azure London, carriers | 54 | 84 | 9 % |
+| Azure Frankfurt, carriers | 55 | 116 | 14 % |
+| AWS Paris | 58 | 89 | 3 % |
+| Azure Brussels, Microsoft | 379 | 385 | 16 % |
+| Azure Frankfurt, Microsoft | 384 | 384 | 38 % |
+| Azure London, Microsoft | 385 | 392 | 31 % |

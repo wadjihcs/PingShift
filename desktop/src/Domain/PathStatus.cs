@@ -14,5 +14,8 @@ namespace Skippr.Domain
 
         /// <summary>The paths in use that answer.</summary>
         public double[] Answers { get { return InUse.Where(x => x != null).Select(x => x.Value).ToArray(); } }
+
+        /// <summary>The fastest path in use, or null. The game takes whichever copy arrives first.</summary>
+        public double? Fastest { get { return InUse.Min(); } }
     }
 }

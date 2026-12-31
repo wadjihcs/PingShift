@@ -1,0 +1,24 @@
+2026-12-31, during a match (game 8093735100). TCP connections one after the other, ms, "-" = no answer within 1 s.
+
+21:51:50, relay on until about 21:51:50
+Azure Brussels: 349 358 349 353 - 372
+Azure Frankfurt: 354 376 - - 365 366
+AWS Paris: 125 79 102 104 97 58
+League's ping, every 10 s: 372 375 375 375 (relay on), 138 64 65 72 71 70 70 70 (relay off)
+
+21:52:46, relay off
+Azure Brussels: 364 355 340 249 363 371
+Azure Frankfurt: 358 353 - 352 357 354
+Azure London: 372 338 363 369 - 364
+Azure Vienna: 367 359 370 363 358 375
+Azure Copenhagen: 274 365 356 390 - 361
+Brussels storage, Microsoft route: 364 372 304 362 354 360
+Brussels storage, carrier route: 167 361 - 379 389 67
+Frankfurt storage, Microsoft route: 332 352 351 352 351 295
+Frankfurt storage, carrier route: 92 113 86 55 83 62
+London storage, Microsoft route: 364 361 370 369 260 345
+London storage, carrier route: 149 130 65 185 117 134
+AWS Paris: - 79 76 87 66 -
+AWS Frankfurt: 85 101 67 79 72 79
+
+21:53:51 and 21:56:49, ping: Quad9 (9.9.9.9) 356 to 379, Google (8.8.8.8) 38 to 41, router 1

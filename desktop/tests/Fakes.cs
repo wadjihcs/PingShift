@@ -12,6 +12,7 @@ namespace Skippr.Tests
     {
         public bool CanStart = true, Dies, Answers = true;
         public string[] For;
+        public double?[] Times = { 40, 45 };
         public int Stops;
         public bool Running { get; set; }
         public bool Answering { get { return Running && Answers; } }
@@ -23,7 +24,7 @@ namespace Skippr.Tests
         {
             For = matchServers;
             Running = CanStart && !Dies;
-            if (Running) Status = Some.Paths(40, 45);
+            if (Running) Status = Some.Paths(Times);
             return CanStart;
         }
 
@@ -181,9 +182,10 @@ namespace Skippr.Tests
         public FakePc(Access access = null)
         {
             Connection = new RelayConnection(Relay, Tunnel, Clock, Servers, access ?? Some.Access());
-            Switch = new RelaySwitch(Connection, League, Others, User, User, Clock);
+            var normal = new NormalRoute(Preferences);
+            Switch = new RelaySwitch(Connection, normal, League, Others, User, User, Clock);
             Switch.Changed += () => Seen.Add(Now);
-            Overview = new Overview(Connection, Switch, League, League, Servers, new NormalRoute(Preferences), new Announcer(League, Preferences, User), Clock);
+            Overview = new Overview(Connection, Switch, League, League, Servers, normal, new Announcer(League, Preferences, User), Clock);
         }
 
         public string Now { get { return Switch.State + ": " + Switch.Message; } }

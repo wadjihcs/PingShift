@@ -28,6 +28,7 @@ desktop/src/
 | Where | File | Its one job |
 |---|---|---|
 | Domain | `RelayHealth` | Is the relay still doing its job, or does it have to be switched off? |
+| | `SpeedCheck` | Is the relay slower than the normal route? |
 | | `MatchServers`, `Networks` | Which servers the relay takes, and which addresses are Riot's |
 | | `MatchReadings`, `Grade`, `Statistics` | League's readings, what they add up to, and what counts as good |
 | | `RelayServer`, `PathStatus`, `RelayState`, `Finding`, `Game` | What the rest talks about |
@@ -87,11 +88,12 @@ pathrelay/src/
 
 1. `RelaySwitch` checks that nothing else carries the game and, during a match, asks first.
 2. `RelayConnection` starts pathrelay, which opens 16 connections to the server and measures each four times a second.
-3. As soon as one answers, the Windows service gives this PC the address of Riot's match server. From then on, Windows hands the
+3. As soon as one answers, and it isn't slower than the normal route just was, the Windows service gives this PC the address of Riot's match server. From then on, Windows hands the
    game's packets to pathrelay instead of sending them out. The first time, the service has to be installed, and Windows asks.
 4. pathrelay encrypts each packet and sends it over the two fastest paths. The server drops the copy that comes second, decrypts the
    other one and passes it to Riot. Answers come back the same way.
-5. Every two seconds the app looks whether it all still works. If not, it switches the relay off and says why.
+5. Every two seconds the app looks whether it all still works, and whether the ping became far worse than without the relay. If
+   something is wrong for long enough, it switches the relay off and says why.
 
 pathrelay ends by itself after 10 silent seconds, and the service gives the address back as soon as pathrelay ends. So a dead server,
 a crash or a killed app all end in the normal route.

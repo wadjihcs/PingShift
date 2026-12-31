@@ -6,17 +6,19 @@ using Skippr.UseCases.Ports;
 
 namespace Skippr.UseCases
 {
-    /// <summary>The power button: turns the relay on and off, and off by itself when it stops working.</summary>
+    /// <summary>The power button: turns the relay on and off, and off by itself when it stops working or makes the game slower.</summary>
     public class RelaySwitch
     {
         const string NormalAgain = ". Your normal route is back.";
         readonly RelayConnection connection;
+        readonly NormalRoute normal;
         readonly ILeague league;
         readonly IOtherTunnels others;
         readonly IPrompt prompt;
         readonly INotifier notifier;
         readonly IClock clock;
         readonly RelayHealth health = new RelayHealth();
+        readonly SpeedCheck speed = new SpeedCheck();
 
         public RelayState State { get; private set; }
         /// <summary>What there is to say about the state, or null if there is nothing special.</summary>
@@ -25,9 +27,10 @@ namespace Skippr.UseCases
         public string Other { get; private set; }
         public event Action Changed = delegate { };
 
-        public RelaySwitch(RelayConnection connection, ILeague league, IOtherTunnels others, IPrompt prompt, INotifier notifier, IClock clock)
+        public RelaySwitch(RelayConnection connection, NormalRoute normal, ILeague league, IOtherTunnels others, IPrompt prompt, INotifier notifier, IClock clock)
         {
             this.connection = connection;
+            this.normal = normal;
             this.league = league;
             this.others = others;
             this.prompt = prompt;
@@ -62,10 +65,11 @@ namespace Skippr.UseCases
             if (Other != null || State != RelayState.Off) { Changed(); return; }
             if (ask && !Allowed("on")) return;
             State = RelayState.Starting;
-            string problem = await connection.Open();
+            string problem = await connection.Open(normal.Lately);
             if (problem == null)
             {
                 health.Start(connection.Relay.Status.Received, clock.Now);
+                speed.Start(normal.Lately, clock.Now);
                 Set(RelayState.On, null);
             }
             // Leaving something on that does not work would cut League off.
@@ -94,14 +98,17 @@ namespace Skippr.UseCases
 
         /// <summary>
         /// Watches the relay while it is on. If its server is gone or the match gets no answer through it, it would keep the match
-        /// from working, so it is switched off rather than only reported. "match" is the server of the running match, or null.
+        /// from working, and if it is far slower than the normal route it does harm. So it is switched off rather than only reported.
+        /// "match" is the server of the running match and "ping" its latest ping, or null.
         /// </summary>
-        public async Task Watch(bool playing, string match)
+        public async Task Watch(bool playing, string match, double? ping)
         {
             if (State != RelayState.On) return;             // a switch-off is already running, or needs the user
             IRelay relay = connection.Relay;
             PathStatus status = relay.Status;
-            string problem = health.Look(relay.Running, relay.Answering, status == null ? (long?)null : status.Received, playing, connection.Taken.Contains(match), clock.Now);
+            bool taken = connection.Taken.Contains(match);
+            string slow = speed.Look(status == null ? null : status.Fastest, taken ? ping : null, clock.Now);
+            string problem = health.Look(relay.Running, relay.Answering, status == null ? (long?)null : status.Received, playing, taken, clock.Now) ?? slow;
             Set(RelayState.On, health.Silent ? "It's on, but nothing is reaching your match yet." : null);
             if (problem == null) return;
             if (await TurnOff(false))
