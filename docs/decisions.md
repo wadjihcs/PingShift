@@ -315,3 +315,8 @@
     aren't under that limit, which is why 119 and 123 could measure a route that a server can't get. This should have been checked before 125.
 128. **So Azure is no way around a detour into Microsoft's network.** At 22:41 and 22:42, best two of 16 paths over that network were 287 and 305 ms to London and 229 and 248 to Brussels, against
     71 and 56 to AWS Paris (`raw/2026-12-31T22-41_servers-azure-all.txt`). No second Azure server. Only the empty resource group `skippr-london` was made.
+129. **AWS Paris is the next try, chosen by the user.** At 22:59, best two of 16 paths: BuyVM Luxembourg 51 ms, AWS Paris 57, Vultr Madrid 57, AWS Milan 63, OVH
+    Strasbourg 75, AWS Stockholm 86, Scaleway Paris 139, and 292 to 355 for Linode Milan, DigitalOcean Frankfurt and Linode Paris, which take a detour too
+    (`raw/2026-12-31T22-59_servers-hosts.txt`). An ordinary path to AWS Paris took 64, to Luxembourg 131 and to Madrid 296, so Paris is the steady one.
+    The account starts without a card and with $100 of credit. AWS only opens other regions on its paid plan, which needs a payment method, with "advanced
+    features" switched on, which can't be undone. Whether the user's prepaid card is accepted is unknown.

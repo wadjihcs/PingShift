@@ -1,0 +1,14 @@
+2026-12-31 22:59:25, ms to each place, 16 paths, 6 rounds
+
+| place | best two paths | an ordinary path | no answer |
+|---|---|---|---|
+| BuyVM Luxembourg | 51 | 131 | 13 % |
+| AWS Paris | 57 | 64 | 5 % |
+| Vultr Madrid | 57 | 296 | 8 % |
+| AWS Milan | 63 | 93 | 1 % |
+| OVH Strasbourg | 75 | 313 | 8 % |
+| AWS Stockholm | 86 | 90 | 4 % |
+| Scaleway Paris | 139 | 148 | 5 % |
+| Linode Milan | 292 | 337 | 9 % |
+| DigitalOcean Frankfurt | 339 | 340 | 7 % |
+| Linode Paris | 355 | 345 | 17 % |
