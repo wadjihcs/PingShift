@@ -352,3 +352,8 @@
     (`t7 178, t8 117, t9 82, t10 61, t11 49`). Now three faster answers in a row count at once, as three slower ones already did. Found by the detour's test.
 143. **The simulated network lost packets by itself.** Its sockets stopped waiting after 20 ms, just when the next packet came. Plain sockets without pathrelay: 6 of 16000 lost with a
     wait of 20 ms, 0 of 16000 with 200 ms. The untouched tests of fc04fc8 failed too, in one of two runs tonight; whether from this alone or also from a busy PC isn't known. They wait 200 ms now.
+144. **The road through Google works in Skippr itself.** With the user's yes, the database's rules were published and checked from outside: a room with a 64-character name opens, and listing, other
+    places, shorter names, long texts and anything that is no text are refused. For 39 s at 23:51 the best path in use had a median of 84 ms to the server (worst 155), and the best direct path 156
+    (worst 191). A match's load over two lanes lost 0 of 1600 packets (`raw/2026-12-31T23-51_google-lanes-in-skippr.txt`). With the 10 ms to Riot that is about 94 ms in the game. No match has been played over it yet.
+145. **The server only got `detour.py` and its service.** pathrelay's server half didn't change, so it kept running and no match could notice. The whole text from `--server-update`
+    has not run on a server since the detour was added to it.
