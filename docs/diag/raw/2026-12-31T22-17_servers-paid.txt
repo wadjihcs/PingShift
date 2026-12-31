@@ -1,0 +1,16 @@
+2026-12-31 22:17:38, ms to each place, 16 paths, 6 rounds
+
+| place | best two paths | an ordinary path | no answer |
+|---|---|---|---|
+| AWS Milan | 44 | 90 | 3 % |
+| AWS Paris | 54 | 75 | 3 % |
+| Oracle Marseille | 59 | 107 | 14 % |
+| AWS Spain | 61 | 75 | 13 % |
+| Hetzner Falkenstein | 61 | 132 | 12 % |
+| Vultr Madrid | 63 | 142 | 14 % |
+| AWS Frankfurt | 64 | 78 | 9 % |
+| AWS London | 78 | 106 | 0 % |
+| Vultr Paris | 82 | 148 | 9 % |
+| Azure London, carriers | 96 | 121 | 3 % |
+| Vultr Amsterdam | 104 | 166 | 11 % |
+| Azure Frankfurt, carriers | 109 | 136 | 13 % |

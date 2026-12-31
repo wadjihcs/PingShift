@@ -1,0 +1,22 @@
+2026-12-31 22:18:22, ms to each place, 16 paths, 6 rounds
+
+| place | best two paths | an ordinary path | no answer |
+|---|---|---|---|
+| AWS Milan | 54 | 88 | 0 % |
+| AWS Paris | 56 | 75 | 8 % |
+| AWS Spain | 58 | 76 | 5 % |
+| Oracle Marseille | 67 | 103 | 11 % |
+| Azure Frankfurt, carriers | 97 | 128 | 10 % |
+| Azure London, carriers | 102 | 122 | 8 % |
+
+2026-12-31 22:18:48, ms to each place, 16 paths, 6 rounds
+
+| place | best two paths | an ordinary path | no answer |
+|---|---|---|---|
+| AWS Spain | 55 | 74 | 6 % |
+| AWS Paris | 57 | 76 | 6 % |
+| AWS Milan | 60 | 86 | 2 % |
+| Oracle Marseille | 61 | 103 | 4 % |
+| Azure London, carriers | 104 | 120 | 20 % |
+| Azure Frankfurt, carriers | 107 | 131 | 9 % |
+

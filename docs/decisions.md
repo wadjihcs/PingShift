@@ -307,3 +307,6 @@
 125. **London is the place for the next server.** Of the five regions our account allows, only London and Frankfurt can have the routing setting. At 22:15, Azure
     offered a free size in London and none in Frankfurt: B2pts_v2, an Arm machine, in two of three zones. pathrelay is built on the server and uses nothing that is tied to one
     kind of processor, but it hasn't run on Arm yet. It would replace Brussels rather than join it. Making it waits for the user's yes, because it uses the account's credit.
+126. **London is not good enough, so 125 is on hold.** Three more rounds from 22:17 to 22:18, best two of 16 paths: Azure London 96, 102 and 104 ms and Frankfurt 109, 97
+    and 107, after 54 to 62 at 22:09. In the same rounds AWS Paris had 54, 56 and 57, AWS Spain 61, 58 and 55, AWS Milan 44, 54 and 60, and Oracle Marseille
+    59, 67 and 61 (`raw/2026-12-31T22-1*_servers-paid.txt`). AWS Paris is the steadiest: 48 to 69 ms in every round of both evenings. Nothing was built in London.
