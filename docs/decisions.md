@@ -328,3 +328,10 @@
     Added up with the 10 ms to Riot that is about 80 to 90 ms, an estimate: how long the database takes to pass a message on is not measured. So a test with
     a real database comes before any code. Weak points: TCP, so a lost packet holds up the ones behind it, and 10 GB a month, roughly 30 hours of play with two copies.
 132. **Cloudflare Workers or Tunnel and Railway are out as a middle stop.** Their terms forbid running a proxy or VPN on them. Google's acceptable use policy has no such line.
+133. **The road through Firebase works.** `tools/firebase_road.py` sent 64 messages a second for 30 s from the PC over the database to our Brussels server and back, the size of a match's
+    packets, over two connections with the first copy counting. Median 83 ms, 95 of 100 under 99, 99 of 100 under 113, worst 135, 0 of 1920 lost. One
+    connection alone reached 226 to 236. New connections straight to Azure Brussels had a median of 275 at that time (`raw/2026-12-31T23-20_firebase-there-and-back.txt`).
+    With the 10 ms to Riot that is about 93 ms in the game. It is one half minute on one evening, and no match has run over it.
+134. **What it is worth.** Better than tonight's bad stretches (113 median, up to 192, or 135 to 150 at the start of the last match), worse than a good normal route (64 to 74) and than
+    Cloudflare's app (71 to 82 on 28 December). So it would be a second road that Skippr only takes when both the normal route and the direct road are slow.
+    The free project `skippr` was made with the user's yes, without a card, Analytics or Gemini. Its database is in Belgium and locked again after the test.

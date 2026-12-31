@@ -1,0 +1,10 @@
+waiting for the server
+2026-12-31 23:20:45, 64 messages a second for 30 s, ms
+
+| road | median | 95 of 100 under | 99 of 100 under | worst | lost |
+|---|---|---|---|---|---|
+| PC, Firebase, server and back, first of two | 83 | 99 | 113 | 135 | 0 of 1920 |
+| the same, connection 1 alone | 87 | 110 | 194 | 226 | 0 of 1920 |
+| the same, connection 2 alone | 84 | 124 | 173 | 236 | 0 of 1920 |
+| PC to Firebase and its answer | 67 | 93 | 124 | 200 | 0 of 3840 |
+| PC straight to Azure Brussels, new connections | 275 | 606 | 1255 | 1255 | 0 of 47 |
