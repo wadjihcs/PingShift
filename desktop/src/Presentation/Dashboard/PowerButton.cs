@@ -42,7 +42,7 @@ namespace Skippr.Presentation.Dashboard
 
         public void Draw(Status s)
         {
-            bool on = s.State == RelayState.On, dead = s.State == RelayState.NoReply, waiting = s.State.IsWaiting();
+            bool on = s.State == RelayState.On || s.State == RelayState.Standby, dead = s.State == RelayState.NoReply, waiting = s.State.IsWaiting();
             match.Text = Wording.Match(s);
             state.Text = Wording.State(s);
             state.Foreground = theme.Paint(on || s.Blocked ? Tone.Cyan : dead ? Tone.Bad : Tone.Ink);

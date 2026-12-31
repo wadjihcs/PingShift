@@ -21,9 +21,16 @@ type Plan = fn(usize, Duration) -> (u64, u64);
 type Links = Arc<Mutex<Vec<(SocketAddr, Arc<UdpSocket>)>>>;
 type Queue = Arc<Mutex<BinaryHeap<Reverse<(Instant, u64, usize, bool, Vec<u8>)>>>>;
 
+/// A port that waits much longer than the time between two packets. Windows can lose a packet that arrives just when a wait ends.
+fn patient() -> UdpSocket {
+    let s = socket();
+    s.set_read_timeout(Some(Duration::from_millis(200))).unwrap();
+    s
+}
+
 /// Stands between client and server. Each client port gets its own socket towards the server, like a NAT.
 fn network(server: SocketAddr, plan: Plan, stop: Arc<AtomicBool>) -> SocketAddr {
-    let front = Arc::new(socket());
+    let front = Arc::new(patient());
     let addr = front.local_addr().unwrap();
     let start = Instant::now();
     let queue: Queue = Arc::default();
@@ -51,7 +58,7 @@ fn network(server: SocketAddr, plan: Plan, stop: Arc<AtomicBool>) -> SocketAddr 
             while !stop.load(Ordering::Relaxed) {
                 let Ok((n, from)) = front.recv_from(&mut buf) else { continue };
                 let i = *index.entry(from).or_insert_with(|| {
-                    let s = socket();
+                    let s = patient();
                     s.connect(server).unwrap();
                     let s = Arc::new(s);
                     let mut l = links.lock().unwrap();
@@ -95,9 +102,14 @@ fn network(server: SocketAddr, plan: Plan, stop: Arc<AtomicBool>) -> SocketAddr 
 
 /// Plays a game at 50 packets a second and returns (time sent, round trip in ms or None if lost).
 fn play(plan: Plan, paths: usize, copies: usize, seconds: u64) -> Vec<(f64, Option<f64>)> {
+    play_with(plan, &[], paths, copies, seconds)
+}
+
+/// The same with detours, each through a network of its own.
+fn play_with(plan: Plan, detours: &[Plan], paths: usize, copies: usize, seconds: u64) -> Vec<(f64, Option<f64>)> {
     let stop = Arc::new(AtomicBool::new(false));
     // Riot's match server: sends everything back, and never sees a packet twice.
-    let riot = socket();
+    let riot = patient();
     let port = riot.local_addr().unwrap().port();
     {
         let stop = stop.clone();
@@ -113,13 +125,14 @@ fn play(plan: Plan, paths: usize, copies: usize, seconds: u64) -> Vec<(f64, Opti
     }
     let server = serve(&[KEY]);
     let net = network(server.at, plan, stop.clone());
+    let detours = detours.iter().map(|plan| network(server.at, *plan, stop.clone())).collect();
     static NEXT: AtomicU8 = AtomicU8::new(1);
     let at = Ipv4Addr::new(127, 0, 78, NEXT.fetch_add(1, Ordering::Relaxed));
     let doors = vec![Door { at, server: HOME, ports: one(port) }];
-    let client = Client::start(Config { server: net, key: KEY, paths, copies, doors }).unwrap();
+    let client = Client::start(Config { server: net, detours, key: KEY, paths, copies, doors }).unwrap();
     thread::sleep(Duration::from_millis(500));
 
-    let game = Arc::new(socket());
+    let game = Arc::new(patient());
     game.connect((at, port)).unwrap();
     let start = Instant::now();
     let got: Arc<Mutex<HashMap<u32, Instant>>> = Arc::default();
@@ -186,6 +199,26 @@ fn dying(i: usize, t: Duration) -> (u64, u64) {
     }
 }
 
+/// The evening this was made for: every direct path takes the long way round, and recovers after 6 s.
+fn long_way_round(i: usize, t: Duration) -> (u64, u64) {
+    (if t < Duration::from_secs(6) { 140 } else { 15 + i as u64 % 3 }, 0)
+}
+
+/// What a detour takes all the time.
+fn steady(_: usize, _: Duration) -> (u64, u64) {
+    (42, 0)
+}
+
+#[test]
+fn takes_a_detour_only_while_it_is_faster() {
+    let run = play_with(long_way_round, &[steady, steady], 16, 2, 12);
+    let (during, after) = (summary(&run, 1.0, 5.5), summary(&run, 8.5, 12.0));
+    println!("while the direct way is slow {during:?}, after it recovered {after:?}");
+    assert!(during.1 < 110.0);
+    assert!(after.1 < 60.0);
+    assert_eq!(during.2 + after.2, 0.0);
+}
+
 #[test]
 fn finds_the_fast_paths_and_hides_loss() {
     let one = thread::spawn(|| play(mixed, 1, 1, 14));
@@ -218,7 +251,7 @@ fn survives_dead_paths() {
 #[test]
 fn reports_no_ping_once_the_server_is_gone() {
     let server = serve(&[KEY]);
-    let client = Client::start(Config { server: server.at, key: KEY, paths: 4, copies: 2, doors: vec![] }).unwrap();
+    let client = Client::start(Config { server: server.at, detours: vec![], key: KEY, paths: 4, copies: 2, doors: vec![] }).unwrap();
     thread::sleep(Duration::from_secs(1));
     assert!(client.all().iter().all(|s| s.rtt.is_some()));
     drop(server);

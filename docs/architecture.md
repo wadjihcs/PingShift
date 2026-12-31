@@ -28,16 +28,16 @@ desktop/src/
 | Where | File | Its one job |
 |---|---|---|
 | Domain | `RelayHealth` | Is the relay still doing its job, or does it have to be switched off? |
-| | `SpeedCheck` | Is the relay slower than the normal route? |
+| | `SpeedCheck` | Which way is faster, the relay or the normal route? |
 | | `MatchServers`, `Networks` | Which servers the relay takes, and which addresses are Riot's |
 | | `MatchReadings`, `Grade`, `Statistics` | League's readings, what they add up to, and what counts as good |
 | | `RelayServer`, `PathStatus`, `RelayState`, `Finding`, `Game` | What the rest talks about |
-| UseCases | `RelaySwitch` | The power button, and switching off when something is wrong |
+| UseCases | `RelaySwitch` | The power button, the change to the faster way, and switching off when something is wrong |
 | | `RelayConnection` | Relay first, then the tunnel to it; closing it again |
 | | `Overview` | One look every two seconds, and everything there is to show (`Status`) |
 | | `NormalRoute`, `Announcer`, `Diagnosis` | The ping to compare with, the message when League opens, the lag test |
 | Infrastructure | `Service/` | The Windows service: install it, switch it, take and give back the address |
-| | `Relay/` | Runs pathrelay and reads its status line |
+| | `Relay/` | Runs pathrelay and reads its status line; the PC's end of the detour through Google |
 | | `League/`, `Games/` | Reads League's log and programs; finds installed games |
 | | `Files/` | Where the app's folder is; settings, key, server address, and what is built into the program |
 | | `Network/`, `AutoStart`, `SystemClock` | Pings, other programs' tunnels, start with Windows, time |
@@ -86,17 +86,30 @@ pathrelay/src/
 
 ## What happens when the button is pressed
 
-1. `RelaySwitch` checks that nothing else carries the game and, during a match, asks first.
-2. `RelayConnection` starts pathrelay, which opens 16 connections to the server and measures each four times a second.
-3. As soon as one answers, and it isn't slower than the normal route just was, the Windows service gives this PC the address of Riot's match server. From then on, Windows hands the
-   game's packets to pathrelay instead of sending them out. The first time, the service has to be installed, and Windows asks.
+1. `RelaySwitch` checks that nothing else carries the game. `RelayConnection` checks that the server answers. The first time, the
+   Windows service has to be installed, and Windows asks. Then nothing runs until a match starts.
+2. Each match begins on the normal route. pathrelay starts next to it, opens 16 connections to the server and 4 lanes of the detour, and
+   measures each four times a second. After a minute League's own ping over the normal route is known too.
+3. If the relay has been at least 5 ms faster for 10 seconds, the service gives this PC the address of Riot's match server. From then on,
+   Windows hands the game's packets to pathrelay instead of sending them out.
 4. pathrelay encrypts each packet and sends it over the two fastest paths. The server drops the copy that comes second, decrypts the
    other one and passes it to Riot. Answers come back the same way.
-5. Every two seconds the app looks whether it all still works, and whether the ping became far worse than without the relay. If
-   something is wrong for long enough, it switches the relay off and says why.
+5. Every two seconds the app looks whether it all still works. If the relay has been 15 ms slower than the normal route was for half a
+   minute, the normal route takes over and step 2 starts again. If the relay stops working, the app switches it off and says why.
 
 pathrelay ends by itself after 10 silent seconds, and the service gives the address back as soon as pathrelay ends. So a dead server,
 a crash or a killed app all end in the normal route.
+
+### The detour through Google
+
+Some evenings every direct connection to the server takes 280 ms or more, while Google answers fast. So four of pathrelay's paths don't go
+straight to the server. `Detour` opens a port on this PC for each of them, and writes what comes in as a short text into a Firebase
+Realtime Database in Belgium. `server/detour.py` listens there, and hands the packets to the pathrelay on its own machine. Answers come back
+the same way. For pathrelay these are ordinary paths: it measures them like the others, and uses them while they are among the best two.
+
+The packets are encrypted before they get there. PC and server meet under a name of 64 characters that is a one-way hash of the PC's key.
+The database's rules (`server/detour-rules.json`) only open a place to somebody who knows its name, and list no names. The free plan allows
+10 GB a month, so the lanes are only open during a match.
 
 ## What has to change together
 
@@ -106,6 +119,7 @@ a crash or a killed app all end in the normal route.
 | pathrelay's status line (`client/report.rs`) | `Relay/StatusLine.cs` |
 | The names of the app's files (`desktop/build.ps1`) | `Get-SetupFiles` in `desktop/compiler.ps1`, `setup/Places.cs` |
 | pathrelay's command line (`main.rs`) | `Relay/RelayProcess.cs`, `server/setup.sh` |
+| The detour's names, texts or number of lanes (`Relay/Detour.cs`, `Relay/DetourLane.cs`) | `server/detour.py`, `server/detour-rules.json`, and the server |
 | Riot's networks (`riot.txt`) | Nothing: app, service and server read this one file. Rebuild, raise `ServiceInstaller.Version`, update the server. |
 | What the service does or is started with | Raise `ServiceInstaller.Version`, so that the app replaces the installed one |
 | `settings.txt`, `keys.txt`, `server.txt` | Old files must still be read |

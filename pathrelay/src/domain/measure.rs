@@ -60,10 +60,11 @@ impl PathStats {
         self.answered.iter().filter(|ok| !**ok).count() as f64 / self.answered.len() as f64
     }
 
-    /// Current round trip in ms. It rises at once when the last three answers were all slower than the average.
+    /// Current round trip in ms. It follows at once when the last three answers were all slower or all faster than the average.
     pub fn rtt(&self) -> Option<f64> {
         let floor = self.recent.iter().copied().fold(f64::INFINITY, f64::min);
-        self.srtt.map(|s| if self.recent.len() == 3 { s.max(floor) } else { s })
+        let ceiling = self.recent.iter().copied().fold(0.0, f64::max);
+        self.srtt.map(|s| if self.recent.len() == 3 { s.max(floor).min(ceiling) } else { s })
     }
 
     /// Cost in ms, lower is better. `None` means the path is dead or not measured yet.
@@ -103,6 +104,16 @@ mod tests {
         assert!((p.rtt().unwrap() - 40.0).abs() < 1.0);
         feed(&mut p, &mut t, &mut seq, 150, 3);
         assert!(p.rtt().unwrap() >= 149.0);
+    }
+
+    #[test]
+    fn a_recovery_is_seen_as_fast() {
+        let (mut p, mut t, mut seq) = (PathStats::default(), Instant::now(), 0);
+        feed(&mut p, &mut t, &mut seq, 280, 20);
+        feed(&mut p, &mut t, &mut seq, 31, 2);
+        assert!(p.rtt().unwrap() > 200.0, "two good answers may be luck");
+        feed(&mut p, &mut t, &mut seq, 31, 1);
+        assert!(p.rtt().unwrap() < 32.0);
     }
 
     #[test]

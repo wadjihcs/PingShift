@@ -42,6 +42,10 @@ namespace Skippr.Tests.Fast
             RelayServer s = ServerFile.Read(New("server", "server.txt", "203.0.113.7 New York \r\nsecond line"));
             Expect.Same("203.0.113.7:51900 New York", s.EndPoint + " " + s.City);
             Expect.True(!ServerFile.Read(New("server-empty", "server.txt")).Exists && !ServerFile.Read(New("server-none")).Exists, "an empty file and no file are no server");
+            Expect.Same(null, s.Detour, "a second line that means nothing");
+            Func<string, string> detour = line => ServerFile.Read(New("server-detour", "server.txt", "203.0.113.7 New York\n" + line)).Detour;
+            Expect.Same("some-db.europe-west1.firebasedatabase.app", detour("detour some-db.europe-west1.firebasedatabase.app\r\n"));
+            foreach (string bad in new[] { "detour ", "detour example.com", "detour x'; reboot; '.firebaseio.com", "detour a.firebaseio.com.example.com" }) Expect.Same(null, detour(bad), bad);
         }
 
         public static void TheKeyIsMadeOnceAndKept()
@@ -93,11 +97,12 @@ namespace Skippr.Tests.Fast
         public static void TheServerTextIsComplete()
         {
             var script = new ServerScript(new EmbeddedAssets());
-            string key = new string('7', 64), setup = script.For(key), update = script.For("");
+            string key = new string('7', 64), setup = script.For(key, "some-db.europe-west1.firebasedatabase.app"), update = script.For("", null);
             Expect.True(setup.Contains(key) && !update.Contains(key), "only the text for a new server holds the key");
+            Expect.True(setup.Contains("DETOUR='some-db.europe-west1.firebasedatabase.app'") && update.Contains("DETOUR=''"), "it names the detour if there is one");
             foreach (string text in new[] { setup, update })
             {
-                Expect.True(text.StartsWith("#!") && !text.Contains("\r") && !text.Contains("@KEY@") && !text.Contains("@SOURCE@"), "it is a complete Linux script");
+                Expect.True(text.StartsWith("#!") && !text.Contains("\r") && new[] { "@KEY@", "@SOURCE@", "@DETOUR@" }.All(gap => !text.Contains(gap)), "it is a complete Linux script");
                 int size = Convert.ToBase64String(Encoding.UTF8.GetBytes(text)).Length;
                 Expect.True(size < 60000, "Azure takes 64 KB, and this is " + size);
             }
@@ -202,11 +207,30 @@ namespace Skippr.Tests.Fast
             PathStatus s = StatusLine.Parse("status in_use=31:0,-:100 all=61:0,31.5:0,-:100 open=1002 received=5000");
             Expect.Same("31||61|31.5||1002|5000", string.Join("|", s.InUse.Concat(s.All).Select(x => x == null ? "" : x.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))) + "|" + s.Open + "|" + s.Received);
             Expect.SameList(new[] { 31.0 }, s.Answers);
+            Expect.True(!s.Detoured && StatusLine.Parse("status in_use=31:0,83:0d all=31:0,83:0d open=1 received=1").Detoured, "it says when the detour is in use");
             foreach (string bad in new[] { null, "", "hello", "status in_use=1:0 all=1:0 open=x received=1", "status in_use=1:0 all=1:0 open=1", "status all=1:0 in_use=1:0 open=1 received=1" })
                 Expect.Same(null, StatusLine.Parse(bad), "'" + bad + "'");
         }
 
-        public static void AMissingRelayFileIsNoCrash() { Expect.True(!new RelayProcess(Path.Combine(Run.Folder, "nothing.exe"), "none").Start("203.0.113.7:51900", new[] { "127.9.9.9" }), "it says that it didn't start"); }
+        /// <summary>server/detour.py says the same about the same key.</summary>
+        public static void TheServerFindsThisPcsRoom() { Expect.Same("fa921cd4717f72d9fe18a20b26f228a4e4f292ba3e17d9ed997d386fae8bc64c", Detour.Room(string.Concat(Enumerable.Repeat("07", 32)))); }
+
+        public static void PacketsSurviveTheDatabase()
+        {
+            var chance = new Random(1);
+            for (int size = 1; size <= 1400; size += size < 8 ? 1 : 97)
+            {
+                var packet = new byte[size];
+                chance.NextBytes(packet);
+                string text = DetourLane.TextOf(packet, size);
+                Expect.True(System.Text.RegularExpressions.Regex.IsMatch(text, "^[0-9][A-Za-z0-9_-]+$") && text.Length < 3000, "the database's rules let it pass");
+                Expect.Same(Convert.ToBase64String(packet), Convert.ToBase64String(DetourLane.PacketOf("{\"t\":\"d\",\"d\":{\"b\":{\"p\":\"r/0/d0\",\"d\":\"" + text + "\"},\"a\":\"d\"}}")), size + " bytes");
+            }
+            foreach (string other in new[] { "", "{\"t\":\"d\",\"d\":{\"r\":3,\"b\":{\"s\":\"ok\",\"d\":\"\"}}}", "{\"t\":\"d\",\"d\":{\"b\":{\"p\":\"r/0/d0\",\"d\":null},\"a\":\"d\"}}", "{\"d\":\"1A\"}" })
+                Expect.Same(null, DetourLane.PacketOf(other), "'" + other + "'");
+        }
+
+        public static void AMissingRelayFileIsNoCrash() { Expect.True(!new RelayProcess(Path.Combine(Run.Folder, "nothing.exe"), "none", new Detour(null, null)).Start("203.0.113.7:51900", new[] { "127.9.9.9" }), "it says that it didn't start"); }
 
         public static void TheServiceChecksItsOrder()
         {

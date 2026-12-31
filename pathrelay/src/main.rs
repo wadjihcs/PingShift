@@ -13,12 +13,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 const USAGE: &str = "usage:
-  pathrelay client [--lines] <server ip:port> <key file> <match server> [more match servers]
+  pathrelay client [--lines] <server ip:port>[,<detour ip:port>...] <key file> <match server> [more match servers]
   pathrelay server <config file>    (a hangup signal makes it read the client list again)
 
 The client listens on the match servers' own addresses, as soon as this PC has them. Skippr's Windows service adds them.
 With --lines it prints one status line a second, for the app. For tests without that service, 127.9.9.9=162.249.72.5 listens
-on the first address for the second. The client ends when the server is silent for 10 seconds.";
+on the first address for the second. The client ends when the server is silent for 10 seconds. A detour is a program on this PC
+that passes every packet on to the same server and back; each one is measured and used like any other path.";
 
 const PATHS: usize = 16;
 const COPIES: usize = 2;
@@ -64,7 +65,10 @@ fn client(server: &str, key: &str, games: &[&str], lines: bool) -> Result<(), St
     for game in games {
         list.extend(doors(game)?);
     }
-    let config = Config { server: address(server)?, key: key::parse(&read(key)?)?, paths: PATHS, copies: COPIES, doors: list };
+    let mut ways = server.split(',').map(address);
+    let server = ways.next().unwrap_or_else(|| address(server))?;
+    let detours = ways.collect::<Result<_, _>>()?;
+    let config = Config { server, detours, key: key::parse(&read(key)?)?, paths: PATHS, copies: COPIES, doors: list };
     let client = Client::start(config).map_err(|e| e.to_string())?;
     if !lines {
         println!("Running. Leave this window open while you play, and press Ctrl+C to stop.");

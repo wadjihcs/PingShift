@@ -76,12 +76,13 @@ namespace Skippr.UseCases
                 answers.Min().ToString("0") + " to " + Ms(answers.Max()), Percent(Lost(answers.Count, Connections)));
         }
 
-        /// <summary>The relay's paths, which are measured all the time while it is on.</summary>
+        /// <summary>The relay's paths, which are measured during a match while it is turned on.</summary>
         Task<Finding> Relay()
         {
             PathStatus status = connection.Relay.Status;
             double[] answers = status == null ? new double[0] : status.Answers;
-            Finding found = relaySwitch.State != RelayState.On ? new Finding(Grade.None, connection.Access.Ready ? "The relay is off" : "No server yet")
+            Finding found = !relaySwitch.State.IsTurnedOn() ? new Finding(Grade.None, connection.Access.Ready ? "The relay is off" : "No server yet")
+                : status == null ? new Finding(Grade.None, "It starts with your next match")
                 : answers.Length == 0 ? new Finding(Grade.Bad, "It doesn't answer", loss: AllLost)
                 : Grades.Ping(answers.Min()) == Grade.Good ? new Finding(Grade.Good, Good, Ms(answers.Min())) : new Finding(Grade.Fair, "Slow", Ms(answers.Min()));
             return Task.FromResult(found);

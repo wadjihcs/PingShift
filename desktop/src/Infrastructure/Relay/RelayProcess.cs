@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using Skippr.Domain;
 using Skippr.UseCases.Ports;
 
@@ -12,15 +13,17 @@ namespace Skippr.Infrastructure.Relay
     {
         static readonly TimeSpan Fresh = TimeSpan.FromSeconds(4);
         readonly string exe, keyFile;
+        readonly Detour detour;
         Process process;
         volatile PathStatus status;
         volatile string error;
         DateTime at;
 
-        public RelayProcess(string exe, string keyFile)
+        public RelayProcess(string exe, string keyFile, Detour detour)
         {
             this.exe = exe;
             this.keyFile = keyFile;
+            this.detour = detour;
         }
 
         public PathStatus Status { get { return status; } }
@@ -42,8 +45,9 @@ namespace Skippr.Infrastructure.Relay
             Stop();
             EndLeftovers();
             error = null;
+            string ways = string.Join(",", new[] { server }.Concat(detour.Open()));
             var p = new Process();
-            p.StartInfo = new ProcessStartInfo(exe, "client --lines " + server + " \"" + keyFile + "\" " + string.Join(" ", matchServers))
+            p.StartInfo = new ProcessStartInfo(exe, "client --lines " + ways + " \"" + keyFile + "\" " + string.Join(" ", matchServers))
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
             };
@@ -54,7 +58,7 @@ namespace Skippr.Infrastructure.Relay
             };
             p.ErrorDataReceived += (o, e) => { if (!string.IsNullOrWhiteSpace(e.Data)) error = e.Data; };
             try { p.Start(); }
-            catch (Win32Exception) { p.Dispose(); return false; }       // its file is missing, or Windows blocks it
+            catch (Win32Exception) { p.Dispose(); detour.Close(); return false; }       // its file is missing, or Windows blocks it
             p.BeginOutputReadLine();
             p.BeginErrorReadLine();
             process = p;
@@ -69,6 +73,7 @@ namespace Skippr.Infrastructure.Relay
                 process.Dispose();
                 process = null;
             }
+            detour.Close();
             status = null;
         }
 

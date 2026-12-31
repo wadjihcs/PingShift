@@ -189,5 +189,29 @@ namespace Skippr.Tests
         }
 
         public string Now { get { return Switch.State + ": " + Switch.Message; } }
+
+        /// <summary>Lets a match run for a while, with one look every two seconds, as the app does it. "ping" is what League shows.</summary>
+        public async Task Play(double seconds, double ping)
+        {
+            League.InMatch = true;
+            League.Server = League.Server ?? "162.249.72.5";
+            for (double s = 0; s < seconds; s += 2)
+            {
+                Clock.Pass(2);
+                League.Match = Some.Match(Clock.Now, 30, n => ping);
+                if (Relay.Status != null) Relay.Status.Received += 5000;
+                await Overview.Refresh(true);
+            }
+        }
+
+        /// <summary>A match that went over to the relay, because the normal route takes 113 ms.</summary>
+        public static async Task<FakePc> OnRelay()
+        {
+            var pc = new FakePc();
+            await pc.Switch.Press();
+            await pc.Play(72, 113);
+            Expect.Same("On: ", pc.Now, "the relay is faster");
+            return pc;
+        }
     }
 }

@@ -24,9 +24,11 @@ use std::time::{Duration, Instant};
 pub struct Config {
     /// Public address of the server.
     pub server: SocketAddr,
+    /// Other ways to the same server: programs on this PC that pass every packet on and back. Each one is one more path.
+    pub detours: Vec<SocketAddr>,
     /// This PC's secret key.
     pub key: Key,
-    /// How many ports to keep open and measured.
+    /// How many ports to keep open and measured on the direct way.
     pub paths: usize,
     /// How many of them carry each packet.
     pub copies: usize,
@@ -43,6 +45,8 @@ pub struct Status {
     pub rtt: Option<f64>,
     /// Share of probes lost, from 0 to 1.
     pub loss: f64,
+    /// Whether it goes over a detour.
+    pub detour: bool,
 }
 
 /// What all threads of a client use.
@@ -69,8 +73,9 @@ impl Client {
             shared: Arc::new(Shared { config, state, stop: Arc::default(), open: Arc::default(), received: AtomicU64::new(0) }),
         };
         let shared = &client.shared;
-        for _ in 0..shared.config.paths.max(1) {
-            let path = Path::open(shared)?;
+        let direct = std::iter::repeat(&shared.config.server).take(shared.config.paths.max(1));
+        for to in direct.chain(&shared.config.detours) {
+            let path = Path::open(shared, *to)?;
             lock(&shared.state).paths.push(path);
         }
         for door in &shared.config.doors {

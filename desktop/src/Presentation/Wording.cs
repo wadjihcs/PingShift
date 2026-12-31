@@ -19,6 +19,7 @@ namespace Skippr.Presentation
             {
                 case RelayState.Starting: return "Connecting";
                 case RelayState.Stopping: return "Disconnecting";
+                case RelayState.Standby: return s.Live ? "Normal route" : "Ready";
                 case RelayState.On: return "Connected";
                 case RelayState.NoReply: return "Server not answering";
                 default: return s.Blocked ? s.Other + " is on" : s.Ready ? "Connect" : NoServer;
@@ -28,12 +29,13 @@ namespace Skippr.Presentation
         public static string Why(Status s)
         {
             return s.Message ?? (s.State == RelayState.On ? "Your game uses the fastest routes."
+                : s.State == RelayState.Standby ? "Your next match gets the faster way, relay or normal."
                 : s.Blocked ? (s.Ready ? "Turn it off to use your own relay." : "It carries your game right now.")
-                : s.Ready ? "Do it before champion select." : "The button works once a server is added.");
+                : s.Ready ? "Every match then gets the faster way, relay or normal." : "The button works once a server is added.");
         }
 
         /// <summary>What the power button does. "missing" is what it says without a server.</summary>
-        public static string Switch(Status s, string missing = NoServer) { return s.State.Carries() ? "Turn off relay" : s.Ready ? "Turn on relay" : missing; }
+        public static string Switch(Status s, string missing = NoServer) { return s.State.IsTurnedOn() ? "Turn off relay" : s.Ready ? "Turn on relay" : missing; }
 
         public static string Route(Status s) { return s.State.Carries() ? "Your relay" : s.Blocked ? s.Other : "Normal"; }
 
@@ -42,7 +44,7 @@ namespace Skippr.Presentation
             if (s.State == RelayState.NoReply) return "No route answers";
             if (s.State != RelayState.On) return s.Blocked ? "Its server's place on the map is a guess" : "Your provider picks the route";
             string[] times = s.Paths == null ? new string[0] : s.Paths.Answers.Select(x => x.ToString("0")).ToArray();
-            return times.Length == 0 ? "Measuring the routes" : "Routes at " + string.Join(" and ", times) + " ms";
+            return times.Length == 0 ? "Measuring the routes" : "Routes at " + string.Join(" and ", times) + " ms" + (s.Paths.Detoured ? ", through Google" : "");
         }
 
         /// <summary>The way the game takes, in one sentence.</summary>

@@ -12,10 +12,11 @@ namespace Skippr.Infrastructure.Files
 
         public ServerScript(EmbeddedAssets assets) { this.assets = assets; }
 
-        public string For(string key)
+        /// <summary>key: this PC's key, or nothing for an update. detour: the database's address, or null.</summary>
+        public string For(string key, string detour)
         {
             string source = Convert.ToBase64String(assets.Bytes("pathrelay.tgz"), Base64FormattingOptions.InsertLineBreaks);
-            return assets.Text("setup.sh").Replace("@KEY@", key).Replace("@SOURCE@", source).Replace("\r\n", "\n");
+            return assets.Text("setup.sh").Replace("@KEY@", key).Replace("@SOURCE@", source).Replace("@DETOUR@", detour ?? "").Replace("\r\n", "\n");
         }
     }
 }

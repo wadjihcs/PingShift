@@ -335,3 +335,20 @@
 134. **What it is worth.** Better than tonight's bad stretches (113 median, up to 192, or 135 to 150 at the start of the last match), worse than a good normal route (64 to 74) and than
     Cloudflare's app (71 to 82 on 28 December). So it would be a second road that Skippr only takes when both the normal route and the direct road are slow.
     The free project `skippr` was made with the user's yes, without a card, Analytics or Gemini. Its database is in Belgium and locked again after the test.
+135. **The road through Google is always on, as four more paths.** The user asked for the best route in every situation, not only when it is slow. The choice between
+    16 direct paths and 4 lanes is pathrelay's usual one, so the wire protocol and pathrelay's server stay as they are. This replaces "only when both are slow" in 134.
+136. **A lane is one connection to the database and one port on this PC.** The app holds the lanes, not pathrelay: TLS is part of Windows, and pathrelay has no libraries.
+    On the server it is a Python program without rights that never sees a key.
+137. **PC and server meet under a hash of the PC's key.** 64 characters that nobody can guess, so the database needs no accounts. The packets are encrypted anyway.
+    What remains: whoever has the database's address can use up its free 10 GB.
+138. **The power button means "take the faster way".** Before, the relay could be 30 ms slower and was still taken, and it was only given up at 100 ms slower. Now a match starts on the
+    normal route, because that can only be measured while the game uses it. After a minute the relay takes over if it is 5 ms faster for 10 s, and gives the
+    game back when it is 15 ms slower for 30 s. The gaps keep it from going back and forth, since each change costs about two packets.
+139. **What that can't do.** While the relay carries the match, the normal route isn't measured. If it recovers in the middle of a match, Skippr only notices when the
+    relay gets slower or the next match starts. The 10 ms from the server to Riot are a fixed number, measured from Brussels.
+140. **Nothing is measured outside a match.** Four idle lanes take about 23 MB an hour by estimate, which is about 16 GB a month if left on all day, more than the free 10 GB.
+141. **Windows never asks during a match.** The service is installed when the button is pressed. If it fails later, the relay goes off, and the next press repairs it.
+142. **pathrelay now sees a recovery as fast as a setback.** A path that fell from 281 to 31 ms took about 6 s to win the game back, because the average fell slowly
+    (`t7 178, t8 117, t9 82, t10 61, t11 49`). Now three faster answers in a row count at once, as three slower ones already did. Found by the detour's test.
+143. **The simulated network lost packets by itself.** Its sockets stopped waiting after 20 ms, just when the next packet came. Plain sockets without pathrelay: 6 of 16000 lost with a
+    wait of 20 ms, 0 of 16000 with 200 ms. The untouched tests of fc04fc8 failed too, in one of two runs tonight; whether from this alone or also from a busy PC isn't known. They wait 200 ms now.

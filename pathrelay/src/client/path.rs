@@ -5,13 +5,16 @@ use crate::domain::measure::PathStats;
 use crate::lock;
 use crate::net::{self, PACKET};
 use std::io;
-use std::net::UdpSocket;
+use std::net::{SocketAddr, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::thread;
 use std::time::Instant;
 
 pub struct Path {
+    /// The server, or the detour to it.
+    pub to: SocketAddr,
+    detour: bool,
     socket: Arc<UdpSocket>,
     retired: Arc<AtomicBool>,
     pub stats: PathStats,
@@ -20,9 +23,16 @@ pub struct Path {
 
 impl Path {
     /// Opens a new port and starts reading from it.
-    pub fn open(shared: &Arc<Shared>) -> io::Result<Self> {
-        let (socket, retired) = (Arc::new(net::connect(shared.config.server)?), Arc::new(AtomicBool::new(false)));
-        let path = Self { socket: socket.clone(), retired: retired.clone(), stats: PathStats::default(), born: Instant::now() };
+    pub fn open(shared: &Arc<Shared>, to: SocketAddr) -> io::Result<Self> {
+        let (socket, retired) = (Arc::new(net::connect(to)?), Arc::new(AtomicBool::new(false)));
+        let path = Self {
+            to,
+            detour: to != shared.config.server,
+            socket: socket.clone(),
+            retired: retired.clone(),
+            stats: PathStats::default(),
+            born: Instant::now(),
+        };
         let shared = shared.clone();
         thread::spawn(move || {
             let mut buf = [0; PACKET];
@@ -56,6 +66,7 @@ impl Path {
             // A dead path keeps its last measurement, which must not be shown as if it still worked.
             rtt: self.stats.score(Instant::now()).and_then(|_| self.stats.rtt()),
             loss: self.stats.loss(),
+            detour: self.detour,
         }
     }
 }

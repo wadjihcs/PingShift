@@ -11,19 +11,19 @@ function Invoke-Compiler([string]$kind, [string]$to, [string[]]$references, [str
     if ($LASTEXITCODE -ne 0) { throw "$(Split-Path $to -Leaf) did not compile." }
 }
 
-# pathrelay's source travels inside the app, for the text that sets up the server. The tests at the end of each file stay out,
+# pathrelay's source and detour.py travel inside the app, for the text that sets up the server. The tests at the end of each file stay out,
 # because a cloud's box for start-up texts takes 64 KB at most. The lock file stays out too: pathrelay has no dependencies, and
 # Ubuntu 24.04's cargo is too old for that format.
 function New-RelayPackage([string]$folder) {
     $relay = "$(Split-Path $PSScriptRoot)\pathrelay"
     $pack = Join-Path $folder "pathrelay-$PID"
     New-Item -ItemType Directory -Force "$pack\src" | Out-Null
-    Copy-Item "$relay\Cargo.toml" $pack
+    Copy-Item "$relay\Cargo.toml", "$(Split-Path $relay)\server\detour.py" $pack
     Copy-Item "$relay\src\*" "$pack\src" -Recurse
     Get-ChildItem "$pack\src" -Filter *.rs -Recurse | ForEach-Object {
         [IO.File]::WriteAllText($_.FullName, ([IO.File]::ReadAllText($_.FullName) -replace '(?s)\r?\n#\[cfg\(test\)\]\r?\nmod tests \{.*$', "`n"))
     }
-    & "$env:windir\System32\tar.exe" --options gzip:compression-level=9 -czf "$pack.tgz" -C $pack Cargo.toml src
+    & "$env:windir\System32\tar.exe" --options gzip:compression-level=9 -czf "$pack.tgz" -C $pack Cargo.toml detour.py src
     $packed = $LASTEXITCODE
     Remove-Item -Recurse $pack
     if ($packed -ne 0) { throw 'pathrelay could not be packed.' }

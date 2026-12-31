@@ -7,6 +7,8 @@ namespace Skippr.Domain
     public class PathStatus
     {
         public List<double?> InUse, All;
+        /// <summary>Whether a path in use goes over the detour through Google.</summary>
+        public bool Detoured;
         /// <summary>How many of the game's ports pathrelay listens on. 0 while this PC doesn't have the match server's address.</summary>
         public int Open;
         /// <summary>Bytes from Riot that were handed to the game.</summary>

@@ -2,7 +2,8 @@
 
 use super::{Client, Status};
 
-/// `status in_use=<ms>:<loss %>,... all=<ms>:<loss %>,... open=<ports> received=<bytes>`, with `-` for no answer yet.
+/// `status in_use=<ms>:<loss %>,... all=<ms>:<loss %>,... open=<ports> received=<bytes>`, with `-` for no answer yet, and a `d` at
+/// the end of every path that is a detour.
 /// The app reads this, so both have to change together.
 pub fn line(client: &Client) -> String {
     let (used, all) = (short(&client.active()), short(&client.all()));
@@ -10,7 +11,10 @@ pub fn line(client: &Client) -> String {
 }
 
 fn short(list: &[Status]) -> String {
-    let one = |s: &Status| format!("{}:{:.0}", s.rtt.map_or("-".into(), |r| format!("{r:.0}")), 100.0 * s.loss);
+    let one = |s: &Status| {
+        let end = if s.detour { "d" } else { "" };
+        format!("{}:{:.0}{end}", s.rtt.map_or("-".into(), |r| format!("{r:.0}")), 100.0 * s.loss)
+    };
     list.iter().map(one).collect::<Vec<_>>().join(",")
 }
 
@@ -37,8 +41,8 @@ mod tests {
 
     #[test]
     fn short_list() {
-        let path = |rtt, loss| Status { port: 1, rtt, loss };
-        assert_eq!(short(&[path(Some(41.4), 0.0), path(None, 1.0)]), "41:0,-:100");
+        let path = |rtt, loss, detour| Status { port: 1, rtt, loss, detour };
+        assert_eq!(short(&[path(Some(41.4), 0.0, false), path(None, 1.0, true)]), "41:0,-:100d");
         assert_eq!(short(&[]), "");
     }
 }

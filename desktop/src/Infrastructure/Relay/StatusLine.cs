@@ -20,7 +20,7 @@ namespace Skippr.Infrastructure.Relay
             int open;
             long received;
             if (!int.TryParse(values[2], out open) || !long.TryParse(values[3], out received)) return null;
-            return new PathStatus { InUse = Times(values[0]), All = Times(values[1]), Open = open, Received = received };
+            return new PathStatus { InUse = Times(values[0]), All = Times(values[1]), Detoured = values[0].Split(',').Any(x => x.EndsWith("d", StringComparison.Ordinal)), Open = open, Received = received };
         }
 
         static List<double?> Times(string text)

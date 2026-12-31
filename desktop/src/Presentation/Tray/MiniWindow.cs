@@ -52,7 +52,7 @@ namespace Skippr.Presentation.Tray
             ping.Foreground = theme.Paint(s.PingGrade);
             note.Text = Wording.Way(s);
             power.Content = Wording.Switch(s);
-            power.IsEnabled = s.State.Carries() || (s.State == RelayState.Off && s.Ready && s.Other == null);
+            power.IsEnabled = s.State.IsTurnedOn() || (s.State == RelayState.Off && s.Ready && s.Other == null);
         }
     }
 }

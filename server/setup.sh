@@ -13,6 +13,7 @@ exec > >(tee -a /root/setup.log) 2>&1
 KEY='@KEY@'
 CLIENTS=8                     # how many PCs can use the server; an unused place costs nothing
 RELAY_PORT=51900              # open to the internet
+DETOUR='@DETOUR@'             # the database that leads around a slow direct way; empty for none
 
 DIR=/root/relay
 umask 077
@@ -120,4 +121,39 @@ systemctl enable pathrelay
 systemctl restart pathrelay
 sleep 2
 systemctl is-active --quiet pathrelay || { journalctl -u pathrelay -n 20 --no-pager; exit 1; }
+
+# The detour. It only learns names that are made from the keys, never a key.
+if [ -n "$DETOUR" ]; then
+  install -d -m 755 /usr/local/lib/skippr
+  install -m 644 $DIR/source/detour.py /usr/local/lib/skippr/detour.py
+  cat > /etc/systemd/system/skippr-detour.service <<EOF
+[Unit]
+After=network-online.target pathrelay.service
+Wants=network-online.target
+
+[Service]
+RuntimeDirectory=skippr-detour
+ExecStartPre=+/bin/sh -c 'umask 022; /usr/bin/python3 /usr/local/lib/skippr/detour.py rooms $DIR/clients.conf > /run/skippr-detour/rooms'
+ExecStart=/usr/bin/python3 /usr/local/lib/skippr/detour.py run $DETOUR /run/skippr-detour/rooms
+DynamicUser=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+Nice=-10
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  systemctl daemon-reload
+  systemctl enable skippr-detour
+  systemctl restart skippr-detour
+  sleep 4
+  # The relay works without it, so a detour that fails is only reported.
+  journalctl -u skippr-detour -n 6 --no-pager -o cat
+fi
 echo "READY"

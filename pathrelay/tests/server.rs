@@ -44,7 +44,7 @@ impl Player {
 
     fn connect(&mut self, server: SocketAddr, key: Key, copies: usize) {
         let door = Door { at: *self.door.ip(), server: HOME, ports: one(self.door.port()) };
-        self.client = Some(Client::start(Config { server, key, paths: 8, copies, doors: vec![door] }).unwrap());
+        self.client = Some(Client::start(Config { server, detours: vec![], key, paths: 8, copies, doors: vec![door] }).unwrap());
     }
 
     /// Sends one numbered packet each way for each round, and returns how many different ones arrived up and down. Fails on

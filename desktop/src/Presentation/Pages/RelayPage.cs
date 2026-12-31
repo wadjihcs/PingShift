@@ -50,7 +50,7 @@ namespace Skippr.Presentation.Pages
 
             bool show = s.Paths != null && s.Paths.All.Count > 0;
             measured.ShowIf(show);
-            title.Text = show ? "16 routes to your server" : problem != null ? BadKeys + " keys" : "How it works";
+            title.Text = show ? s.Paths.All.Count + " routes to your server" : problem != null ? BadKeys + " keys" : "How it works";
             intro.Text = problem ?? (show ? "The two brightest carry your game. " + Product.Name + " changes them by itself when another one gets faster."
                 : "Your provider sends each connection over a different link, and some are crowded. " + Product.Name + " opens 16 connections to your server, "
                 + "measures them four times a second and sends your game over the two fastest.");

@@ -14,8 +14,8 @@ namespace Skippr.Tests.Fast
         {
             var pc = new FakePc();
             await pc.Switch.Press();
-            Expect.SameList(new[] { "Starting: Finding the fastest routes.", "Starting: Almost there.", "On: " }, pc.Seen);
-            Expect.Same(77, pc.Tunnel.Relay, "the relay that the tunnel watches");
+            Expect.SameList(new[] { "Starting: Checking your server.", "Standby: " }, pc.Seen);
+            Expect.Same(0, pc.Tunnel.Relay, "the relay that got the game's traffic without a match");
             await pc.Switch.Press();
             Expect.Same("Off: ", pc.Now);
             Expect.True(!pc.Tunnel.IsUp && !pc.Relay.Running, "nothing is left on");
@@ -38,7 +38,7 @@ namespace Skippr.Tests.Fast
             pc.Tunnel.Installed = false;
             await pc.Switch.Press();
             Expect.True(pc.Seen.Contains("Starting: First time only: say yes to Windows."), "it says why Windows asks");
-            Expect.Same("On: ", pc.Now);
+            Expect.Same("Standby: ", pc.Now);
             Expect.Same(1, pc.Tunnel.Installs, "installations");
         }
 
@@ -58,20 +58,22 @@ namespace Skippr.Tests.Fast
             await Fails("bad key", pc => { pc.Relay.Dies = true; pc.Relay.Error = "bad key"; });
             await Fails("Windows wasn't allowed to do it, so nothing changed.", pc => { pc.Tunnel.Installed = false; pc.Tunnel.Answer = Installation.Refused; });
             await Fails("Windows couldn't set up the relay. Restart your PC and try again.", pc => { pc.Tunnel.Installed = false; pc.Tunnel.Answer = Installation.Failed; });
-            await Fails("Windows couldn't start the relay. Try again.", pc => pc.Tunnel.Works = false);
         }
 
-        public static async Task ItAsksDuringAMatch()
+        public static async Task OnlyTurningItOffDuringAMatchAsks()
         {
-            var pc = new FakePc();
-            pc.League.InMatch = true;
+            FakePc pc = await FakePc.OnRelay();
+            Expect.Same(0, pc.User.Questions.Count, "questions so far");
             pc.User.Answer = false;
             await pc.Switch.Press();
-            Expect.Same("Off: ", pc.Now, "after no");
+            Expect.Same("On: ", pc.Now, "after no");
             pc.User.Answer = true;
             await pc.Switch.Press();
-            Expect.Same("On: ", pc.Now, "after yes");
-            Expect.Same("You're in a match. Turning the relay on can disconnect you for a moment. Turn it on now?", pc.User.Questions.Last());
+            Expect.Same("Off: ", pc.Now, "after yes");
+            Expect.Same("You're in a match. Turning the relay off can disconnect you for a moment. Turn it off now?", pc.User.Questions.Last());
+            await pc.Switch.Press();
+            await pc.Switch.Press();
+            Expect.Same(2, pc.User.Questions.Count, "questions while the game is on its normal route");
         }
 
         public static async Task AnotherTunnelComesFirst()
@@ -81,6 +83,13 @@ namespace Skippr.Tests.Fast
             await pc.Switch.Press();
             Expect.Same("Off: ", pc.Now);
             Expect.Same("ShadowPing", pc.Switch.Other);
+            pc.Others.Name = null;
+            await pc.Switch.LookForOthers();
+            await pc.Switch.Press();
+            pc.Others.Name = "ShadowPing";
+            await pc.Play(80, 113);
+            Expect.Same("Standby: ShadowPing carries your game right now.", pc.Now, "turned on later");
+            Expect.Same(0, pc.Tunnel.Relay, "the relay that got the game's traffic");
         }
 
         public static async Task ARelayThatWasLeftOnIsPickedUpWithoutQuestions()
@@ -100,114 +109,139 @@ namespace Skippr.Tests.Fast
 
         public static async Task IfWindowsDoesNotSwitchItOffItSaysSo()
         {
-            var pc = new FakePc();
-            await pc.Switch.Press();
+            FakePc pc = await FakePc.OnRelay();
             pc.Tunnel.Stuck = true;
             Expect.True(await pc.Switch.TurnOff(false), "removing it helps");
             Expect.Same(1, pc.Tunnel.Removals, "removals");
             Expect.True(pc.Seen.Contains("Stopping: Say yes to Windows to turn it off."), "it says why Windows asks");
-            pc.Tunnel.Stuck = false;
-            await pc.Switch.Press();
+            pc = await FakePc.OnRelay();
             pc.Tunnel.Stuck = pc.Tunnel.StuckForGood = true;
             Expect.True(!await pc.Switch.TurnOff(false), "it is still on");
             Expect.Same("On: It's still on, because Windows didn't switch it off.", pc.Now);
         }
 
-        static async Task<FakePc> On()
-        {
-            var pc = new FakePc();
-            await pc.Switch.Press();
-            return pc;
-        }
+        const string Riot = "162.249.72.5";
 
         public static async Task ADeadServerSwitchesItOff()
         {
-            FakePc pc = await On();
+            FakePc pc = await FakePc.OnRelay();
             pc.Relay.Running = false;
-            await pc.Switch.Watch(false, null, null);
+            await pc.Switch.Watch(true, Riot, null);
             Expect.Same("Off: Your server stopped answering, so the relay was switched off. Your normal route is back.", pc.Now);
             Expect.SameList(new[] { "The relay was switched off: Your server stopped answering. Your normal route is back." }, pc.User.Told);
         }
 
         public static async Task IfThatFailsItIsNotTriedAgainAndAgain()
         {
-            FakePc pc = await On();
+            FakePc pc = await FakePc.OnRelay();
             pc.Relay.Running = false;
             pc.Tunnel.Stuck = pc.Tunnel.StuckForGood = true;
-            for (int i = 0; i < 3; i++) await pc.Switch.Watch(false, null, null);
+            for (int i = 0; i < 3; i++) await pc.Switch.Watch(true, Riot, null);
             Expect.Same("NoReply: Your server stopped answering, but Windows didn't switch the relay off. Press the button to try again.", pc.Now);
             Expect.Same(1, pc.Tunnel.Removals, "permission prompts");
         }
 
         public static async Task ASilentMatchOnlyBlamesTheRelayIfItCarriesIt()
         {
-            FakePc pc = await On();
+            FakePc pc = await FakePc.OnRelay();
             pc.Clock.Pass(21);
             await pc.Switch.Watch(true, "104.160.141.3", null);
             Expect.Same("On: It's on, but nothing is reaching your match yet.", pc.Now, "another server's match");
-            await pc.Switch.Watch(true, "162.249.72.5", null);
+            await pc.Switch.Watch(true, Riot, null);
             Expect.Same("Off: Your match got no answer through the relay, so the relay was switched off. Your normal route is back.", pc.Now, "a match on a server the relay takes");
         }
+    }
 
-        public static async Task ASlowerRelayIsNotTurnedOn()
+    /// <summary>While it is turned on, every match gets the faster way. The relay's fastest path takes 40 ms here, so 50 to Riot.</summary>
+    public static class FasterWayTests
+    {
+        public static async Task AMatchStartsOnTheNormalRouteAndChangesIfTheRelayIsFaster()
         {
             var pc = new FakePc();
-            pc.Preferences.Normal = 64;
-            pc.Relay.Times = new double?[] { null, 350 };
             await pc.Switch.Press();
-            Expect.Same("Off: The relay would be slower now (350 ms, normally 64), so your game keeps its normal route.", pc.Now);
-            Expect.Same(0, pc.Tunnel.Relay, "the relay that got the game's traffic");
-            Expect.True(!pc.Relay.Running, "nothing is left on");
-            pc.Relay.Times = new double?[] { 94, 350 };
-            await pc.Switch.Press();
-            Expect.Same("On: ", pc.Now, "the faster path counts");
-        }
-
-        public static async Task ALagRightNowCountsMoreThanTheAverage()
-        {
-            var pc = new FakePc();
-            pc.Relay.Times = new double?[] { 110, 120 };
-            for (int i = 0; i <= 30; i++)
-            {
-                pc.League.Match = Some.Match(pc.Clock.Now, 30, n => n > 24 ? 160 : 50);
-                await pc.Overview.Refresh(true);
-                pc.Clock.Pass(10);
-            }
-            Expect.Same(72.0, pc.Preferences.Normal, "the match's average");
-            await pc.Switch.Press();
-            Expect.Same("On: ", pc.Now, "faster than the last minute, slower than the average");
-        }
-
-        // One look every two seconds, as the app does it.
-        static async Task Look(FakePc pc, double seconds, string match, double? ping)
-        {
-            for (double s = 0; s < seconds; s += 2) { pc.Clock.Pass(2); await pc.Switch.Watch(false, match, ping); }
-        }
-
-        public static async Task ItIsSwitchedOffWhenItBecomesFarSlower()
-        {
-            var pc = new FakePc();
-            pc.Preferences.Normal = 64;
-            await pc.Switch.Press();
-            await Look(pc, 60, "162.249.72.5", 160);
-            Expect.Same("On: ", pc.Now, "the normal route may be slow by now too");
-            await Look(pc, 20, "162.249.72.5", 372);
-            await Look(pc, 2, "162.249.72.5", 60);
-            await Look(pc, 28, "162.249.72.5", 372);
-            Expect.Same("On: ", pc.Now, "a short bad moment");
-            await Look(pc, 2, "162.249.72.5", 372);
-            Expect.Same("Off: Your ping through the relay was 372 ms, normally 64, so the relay was switched off. Your normal route is back.", pc.Now);
-            Expect.SameList(new[] { "The relay was switched off: Your ping through the relay was 372 ms, normally 64. Your normal route is back." }, pc.User.Told);
-        }
-
-        public static async Task AMatchOnAnotherRouteSaysNothingAboutTheRelay()
-        {
-            FakePc pc = await On();
-            await Look(pc, 60, "104.160.141.3", 372);
+            await pc.Play(60, 113);
+            Expect.Same("Standby: Measuring your normal route for a minute.", pc.Now);
+            Expect.Same(0, pc.Tunnel.Relay, "the relay that got the game's traffic so far");
+            await pc.Play(12, 113);
             Expect.Same("On: ", pc.Now);
-            pc.Relay.Status = Some.Paths(350, 360);
-            await Look(pc, 30, null, null);
-            Expect.Same("Off: Your ping through the relay was 350 ms, so the relay was switched off. Your normal route is back.", pc.Now, "slow paths, without a match and without a normal ping");
+            Expect.Same(77, pc.Tunnel.Relay, "the relay that the tunnel watches");
+            Expect.Same(0, pc.User.Questions.Count + pc.User.Told.Count, "nothing pops up over the game");
+        }
+
+        public static async Task AFasterNormalRouteStays()
+        {
+            var pc = new FakePc();
+            await pc.Switch.Press();
+            await pc.Play(300, 52);
+            Expect.Same("Standby: Both ways are about as fast: normal takes 52 ms, and the relay would take 50.", pc.Now, "2 ms aren't worth a change");
+            await pc.Play(300, 40);
+            Expect.Same("Standby: Your normal route takes 40 ms, and the relay would take 50.", pc.Now);
+            Expect.Same(0, pc.Tunnel.Relay, "the relay that got the game's traffic");
+            await pc.Play(12, 160);
+            Expect.Same("On: ", pc.Now, "once the normal route gets slow");
+        }
+
+        public static async Task TheNormalRouteTakesOverWhenTheRelayGetsSlower()
+        {
+            FakePc pc = await FakePc.OnRelay();
+            await pc.Play(60, 128);
+            Expect.Same("On: ", pc.Now, "a little slower");
+            await pc.Play(20, 200);
+            await pc.Play(2, 60);
+            await pc.Play(28, 200);
+            Expect.Same("On: ", pc.Now, "a short bad moment");
+            await pc.Play(2, 200);
+            Expect.Same("Standby: Your ping through the relay was 200 ms, normally 113. Your normal route took over.", pc.Now);
+            Expect.True(!pc.Tunnel.IsUp, "the game is on its normal route");
+            await pc.Play(60, 150);
+            Expect.Same("Standby: Measuring your normal route for a minute.", pc.Now, "it is measured anew");
+            await pc.Play(12, 150);
+            Expect.Same("On: ", pc.Now, "the relay is faster again");
+        }
+
+        public static async Task NothingRunsOutsideAMatch()
+        {
+            FakePc pc = await FakePc.OnRelay();
+            pc.League.InMatch = false;
+            for (int i = 0; i < 3; i++) await pc.Overview.Refresh(true);
+            Expect.Same("Standby: ", pc.Now, "it waits for the next match");
+            Expect.True(!pc.Relay.Running && !pc.Tunnel.IsUp, "nothing measures or carries anything");
+        }
+
+        public static async Task AServerThatIsBackIsUsedAgain()
+        {
+            var pc = new FakePc();
+            await pc.Switch.Press();
+            pc.Relay.Answers = false;
+            await pc.Play(90, 113);
+            Expect.Same("Standby: Your server doesn't answer, so your game keeps its normal route.", pc.Now);
+            pc.Relay.Answers = true;
+            await pc.Play(12, 113);
+            Expect.Same("On: ", pc.Now);
+        }
+
+        public static async Task ANewMatchServerIsTakenToo()
+        {
+            var pc = new FakePc();
+            await pc.Switch.Press();
+            pc.League.Server = "104.160.141.3";
+            await pc.Play(72, 113);
+            Expect.Same("On: ", pc.Now);
+            Expect.SameList(new[] { "162.249.72.5", "104.160.141.3" }, pc.Relay.For, "what the relay takes");
+        }
+
+        public static async Task WindowsIsNeverAskedDuringAMatch()
+        {
+            var pc = new FakePc();
+            await pc.Switch.Press();
+            pc.Tunnel.Works = false;
+            await pc.Play(72, 113);
+            Expect.Same("Off: Windows couldn't start the relay. Try again.", pc.Now);
+            Expect.SameList(new[] { "The relay didn't start: Windows couldn't start the relay. Try again." }, pc.User.Told);
+            Expect.Same(0, pc.Tunnel.Installs, "permission prompts during the match");
+            pc.Tunnel.Works = true;
+            await pc.Switch.Press();
+            Expect.Same(1, pc.Tunnel.Installs, "it is repaired when the user turns it on again");
         }
     }
 
@@ -230,8 +264,7 @@ namespace Skippr.Tests.Fast
             Expect.Same(1, pc.Servers.All.Length, "servers before the match");
             pc.League.InMatch = true;
             await pc.Overview.Refresh(true);
-            await pc.Switch.Press();
-            Expect.SameList(new[] { "162.249.72.5", "104.160.141.3" }, pc.Relay.For, "what the relay takes");
+            Expect.SameList(new[] { "162.249.72.5", "104.160.141.3" }, pc.Servers.All, "servers during it");
         }
 
         public static async Task ItRemembersTheNormalPing()
@@ -245,8 +278,9 @@ namespace Skippr.Tests.Fast
                 pc.Clock.Pass(10);
             }
             await pc.Switch.Press();
-            pc.League.Match = Some.Match(pc.Clock.Now, 30, n => 50);
-            for (int i = 0; i < 10; i++) { await pc.Overview.Refresh(true); pc.Clock.Pass(2); }
+            await pc.Play(72, 120);
+            await pc.Play(120, 50);
+            Expect.Same("On: ", pc.Now);
             Expect.Same(120.0, pc.Overview.Now.Normal, "the relay's ping doesn't count");
         }
 
@@ -310,6 +344,8 @@ namespace Skippr.Tests.Fast
             Expect.Same("Fair | 61 ms | – | Slow", Test(new FakeProbe(), 3, pc));
             pc.Relay.Status = Some.Paths(null, null);
             Expect.Same("Bad | – | 100% | It doesn't answer", Test(new FakeProbe(), 3, pc));
+            pc.Relay.Stop();
+            Expect.Same("None | – | – | It starts with your next match", Test(new FakeProbe(), 3, pc));
         }
     }
 }

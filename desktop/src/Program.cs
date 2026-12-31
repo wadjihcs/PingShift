@@ -47,7 +47,7 @@ namespace Skippr
             var key = new KeyFile(DataFolder.Find());
             if (key.Error != null) return 1;
             bool owner = key.Number == 0;
-            File.WriteAllText(file, owner ? new ServerScript(new EmbeddedAssets()).For(withKey ? key.Key : "")
+            File.WriteAllText(file, owner ? new ServerScript(new EmbeddedAssets()).For(withKey ? key.Key : "", ServerFile.Read(AppDomain.CurrentDomain.BaseDirectory).Detour)
                 : "This PC joined someone else's server. The text for a server comes from the PC that made it.");
             return owner ? 0 : 1;
         }

@@ -47,7 +47,7 @@ namespace Skippr.UseCases
                 bool playing = await Task.Run(() => league.InMatch);
                 string server = playing ? await Task.Run(() => log.MatchServer()) : null;
                 if (server != null) servers.Learn(server);
-                normal.Look(match, relaySwitch.State == RelayState.Off && relaySwitch.Other == null, clock.Now);
+                normal.Look(match, !relaySwitch.State.Carries() && !relaySwitch.State.IsWaiting() && relaySwitch.Other == null, clock.Now);
                 announcer.Look(relaySwitch.State, relaySwitch.Other, connection.Access.Ready);
                 await relaySwitch.Watch(playing, server, match != null && match.IsLive(clock.Now) ? match.Last.Ping : (double?)null);
                 return true;

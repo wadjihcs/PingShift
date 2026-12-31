@@ -33,11 +33,15 @@ namespace Skippr.Tests.Fast
         {
             Access ready = Some.Access(), bare = Some.Access("");
             Expect.Same("No server yet | The button works once a server is added. | No server yet | Normal | Your provider picks the route | On your normal route", Say(new Status { Access = bare }));
-            Expect.Same("Connect | Do it before champion select. | Turn on relay | Normal | Your provider picks the route | On your normal route", Say(new Status { Access = ready }));
+            Expect.Same("Connect | Every match then gets the faster way, relay or normal. | Turn on relay | Normal | Your provider picks the route | On your normal route", Say(new Status { Access = ready }));
             Expect.Same("ShadowPing is on | It carries your game right now. | No server yet | ShadowPing | Its server's place on the map is a guess | Through ShadowPing", Say(new Status { Access = bare, Other = "ShadowPing" }));
             Expect.Same("ShadowPing is on | Turn it off to use your own relay. | Turn on relay | ShadowPing | Its server's place on the map is a guess | Through ShadowPing", Say(new Status { Access = ready, Other = "ShadowPing" }));
             Expect.Same("Connected | Your game uses the fastest routes. | Turn off relay | Your relay | Routes at 31 and 61 ms | The relay is on", Say(new Status { Access = ready, State = RelayState.On, Paths = Some.Paths(31, 61) }));
             Expect.Same("Connected | Your game uses the fastest routes. | Turn off relay | Your relay | Measuring the routes | The relay is on", Say(new Status { Access = ready, State = RelayState.On }));
+            var detoured = new PathStatus { InUse = new List<double?> { 83, 31 }, All = new List<double?> { 83, 31 }, Detoured = true };
+            Expect.Same("Routes at 83 and 31 ms, through Google", Wording.RouteNote(new Status { Access = ready, State = RelayState.On, Paths = detoured }));
+            Expect.Same("Ready | Your next match gets the faster way, relay or normal. | Turn off relay | Normal | Your provider picks the route | On your normal route", Say(new Status { Access = ready, State = RelayState.Standby }));
+            Expect.Same("Normal route | why | Turn off relay | Normal | Your provider picks the route | On your normal route", Say(new Status { Access = ready, State = RelayState.Standby, Live = true, Message = "why" }));
             Expect.Same("Server not answering | why | Turn off relay | Your relay | No route answers | Your server isn't answering", Say(new Status { Access = ready, State = RelayState.NoReply, Message = "why" }));
             Expect.Same("Connecting", Wording.State(new Status { Access = ready, State = RelayState.Starting }));
             Expect.Same("Disconnecting", Wording.State(new Status { Access = ready, State = RelayState.Stopping }));
@@ -226,6 +230,7 @@ namespace Skippr.Tests.Window
             s.Shoot("15-world");
             s.Dashboard.World = false;
             Draw(s, new Status { Access = ready, Normal = 146, Match = Bad, Live = true, State = RelayState.NoReply, Paths = Dead, Message = "If it doesn't come back, turn the relay off to play normally." }, "16-no-reply");
+            Draw(s, new Status { Access = ready, Normal = 64, Match = Good, Live = true, State = RelayState.Standby, Paths = Paths, Message = "Your normal route takes 48 ms, and the relay would take 71." }, "18-standby");
             foreach (string city in new[] { "Marseille", "Paris", "Amsterdam" })
                 Draw(s, new Status { Access = Some.Access(city: city), Normal = 146, Match = Good, Live = true, State = RelayState.On, Paths = Paths }, "17-" + city);
         }

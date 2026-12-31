@@ -13,6 +13,7 @@ namespace Skippr.UseCases
         readonly ITunnel tunnel;
         readonly IClock clock;
         readonly MatchServers servers;
+        bool broken;            // the tunnel is installed, but didn't start
         public readonly Access Access;
 
         /// <summary>Says what is going on while something takes a moment.</summary>
@@ -32,38 +33,42 @@ namespace Skippr.UseCases
         public bool IsUp { get { return tunnel.IsUp; } }
         public bool Installed { get { return tunnel.Installed; } }
 
-        /// <summary>The match servers whose traffic the relay takes, as of the last time it was opened.</summary>
+        /// <summary>The match servers whose traffic the relay takes, as of the last time it was started.</summary>
         public string[] Taken { get; private set; }
 
-        /// <summary>
-        /// Returns what went wrong, or null. After a problem it has to be closed. "normal" is the ping of the normal route: a relay
-        /// that is slower than that never gets the game's traffic.
-        /// </summary>
-        public async Task<string> Open(double normal)
+        /// <summary>Starts the relay, which then measures its paths. The game keeps its normal route. Returns whether it started.</summary>
+        public bool Measure()
         {
-            Progress("Finding the fastest routes.");
             Taken = servers.All;
-            if (!relay.Start(Access.Server.EndPoint, Taken)) return "pathrelay.exe is missing. It belongs in the same folder as " + Product.Name + ".";
-            if (!await Until(() => relay.Answering || !relay.Running, 8) || !relay.Answering)
-                return relay.Error ?? "The server didn't answer. Your game keeps its normal route.";
-            // The first answers can be late ones, so it gets a moment.
-            string slow = null;
-            if (!await Until(() => (slow = SpeedCheck.Before(relay.Status.Fastest, normal)) == null, 3)) return slow;
-            string problem = await OpenTunnel();
-            if (problem != null) return problem;
-            Progress("Almost there.");
-            return await Until(() => relay.Answering && relay.Status.Open > 0, 8) ? null : relay.Error ?? "The relay couldn't listen for your game, so it was switched off again.";
+            return relay.Start(Access.Server.EndPoint, Taken);
         }
 
-        // Installs it the first time.
-        async Task<string> OpenTunnel()
+        /// <summary>
+        /// Finds out whether everything is there, and sets up what isn't, so that nothing has to be asked during a match. Returns what
+        /// went wrong, or null. After a problem it has to be closed.
+        /// </summary>
+        public async Task<string> Prepare()
         {
-            if (tunnel.Installed && await tunnel.On(relay.Id, Taken)) return null;
+            Progress("Checking your server.");
+            if (!Measure()) return "pathrelay.exe is missing. It belongs in the same folder as " + Product.Name + ".";
+            if (!await Until(() => relay.Answering || !relay.Running, 8) || !relay.Answering)
+                return relay.Error ?? "The server didn't answer. Your game keeps its normal route.";
+            if (tunnel.Installed && !broken) return null;
             Progress("First time only: say yes to Windows.");
             Installation result = await tunnel.Install();
             if (result == Installation.Refused) return "Windows wasn't allowed to do it, so nothing changed.";
             if (result == Installation.Failed) return "Windows couldn't set up the relay. Restart your PC and try again.";
-            return relay.Running && await tunnel.On(relay.Id, Taken) ? null : "Windows couldn't start the relay. Try again.";
+            broken = false;
+            return null;
+        }
+
+        /// <summary>Gives the game to a relay that is running. Returns what went wrong, or null. After a problem it has to be closed.</summary>
+        public async Task<string> Carry()
+        {
+            Progress("Changing to the relay.");
+            broken = !await tunnel.On(relay.Id, Taken);
+            if (broken) return "Windows couldn't start the relay. Try again.";
+            return await Until(() => relay.Answering && relay.Status.Open > 0, 8) ? null : relay.Error ?? "The relay couldn't listen for your game, so it was switched off again.";
         }
 
         /// <summary>

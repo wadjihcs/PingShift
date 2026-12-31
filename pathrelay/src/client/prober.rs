@@ -34,7 +34,8 @@ pub fn spawn(shared: Arc<Shared>) {
     });
 }
 
-/// Trades the worst unused port for a new one if it is far slower than the best, in the hope of a better path.
+/// Trades the worst unused port for a new one if it is far slower than the best, in the hope of a better path. A detour takes the
+/// new port as the sign to connect anew.
 fn replace_worst(shared: &Arc<Shared>, now: Instant) {
     let worst = {
         let s = lock(&shared.state);
@@ -50,10 +51,10 @@ fn replace_worst(shared: &Arc<Shared>, now: Instant) {
                     && score(p) > best * 1.5
             })
             .max_by(|a, b| score(a.1).total_cmp(&score(b.1)))
-            .map(|(i, _)| i)
+            .map(|(i, p)| (i, p.to))
     };
-    let Some(i) = worst else { return };
-    let Ok(new) = Path::open(shared) else { return };
+    let Some((i, to)) = worst else { return };
+    let Ok(new) = Path::open(shared, to) else { return };
     let mut s = lock(&shared.state);
     s.selector.forget(i);
     if let Some(old) = s.paths.get_mut(i) {

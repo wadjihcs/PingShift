@@ -5,11 +5,14 @@ namespace Skippr.Domain
     {
         const int Port = 51900;
         public readonly string Address, City;
+        /// <summary>The address of the database that carries the detour, or null if there is none.</summary>
+        public readonly string Detour;
 
-        public RelayServer(string address, string city)
+        public RelayServer(string address, string city, string detour = null)
         {
             Address = Ipv4.IsAddress(address) ? address : null;
             City = Exists ? city : "";
+            Detour = Exists ? detour : null;
         }
 
         public bool Exists { get { return Address != null; } }

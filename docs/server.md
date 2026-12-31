@@ -30,6 +30,18 @@ Whoever plays only presses the power button. Steps 1 and 2 are done once, by who
 `app\Skippr.exe --server-update FILE` writes a text without any key. In the Azure portal: the server, **Operations**, **Run command**,
 **RunShellScript**, empty the box, paste, **Run**. Line 1 must be `#!/bin/bash` and nothing else, or the server stops at line 9. It takes a minute or two, keeps all keys, and is a gap of about 1.3 seconds for a running match.
 
+### The detour through Google (free, no card)
+
+It is for evenings when the direct way to the server is slow. Without it everything else works the same.
+
+1. In the [Firebase console](https://console.firebase.google.com), make a project on the free Spark plan, and in it a **Realtime Database** near the server.
+2. On its **Rules** page, replace everything with `server/detour-rules.json`, and press **Publish**.
+3. Add a second line to `app\server.txt`: `detour` and the database's address without `https://`. Then set up or update the server.
+
+`systemctl status skippr-detour` on the server says whether it is connected. After a change in `clients.conf`, run `sudo systemctl restart skippr-detour` too.
+Anyone who gets the database's address could waste its free 10 GB, but not read or change a match. The address is in the installer, so only give that to
+people you trust.
+
 ## 2. Build the server into the app (once)
 
 Write its address and city into `app\server.txt`, as one line: `203.0.113.7 Madrid`. Restart the app. The file stays off GitHub.
@@ -54,16 +66,16 @@ Whoever has a key can only reach Riot's networks through your server, nothing el
 ## 3. Use it
 
 1. Turn off ShadowPing and Cloudflare. Only one can carry the game.
-2. Press the power button before champion select, and again when you finish.
+2. Press the power button once, whenever you like. Every match then gets the faster way. It starts on your normal route, and changes to the relay after about a minute if that is faster.
 
 The first time, Windows asks for permission once, to install Skippr's own service. After that, on and off ask nothing. The service
 only runs while the relay is on, and only accepts Riot's addresses. I found no official Riot statement about relays and Vanguard. It is
 your account, so this is your decision.
 
 The app shows League's ping, jitter and packet loss during any match, even without a server. Closing the window leaves it
-in the tray, next to the clock. Right-click the icon to quit. If the server stops answering, or the relay is far slower
-than your normal connection for half a minute, the app switches the relay off by itself, says so, and your normal connection is back. It
-doesn't turn on at all while the relay would be slower.
+in the tray, next to the clock. Right-click the icon to quit. If the relay gets slower than your normal connection was for half a
+minute, your normal connection takes over, and the two are compared again. If the server stops answering during a match, the app switches
+the relay off and says so.
 
 The same happens if pathrelay or the app crashes, because the service gives the address back as soon as pathrelay ends.
 
