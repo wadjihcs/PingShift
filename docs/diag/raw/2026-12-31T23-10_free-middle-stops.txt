@@ -1,0 +1,12 @@
+2026-12-31 23:10:30 - one small question every 300 ms for 30 s over 1 kept-open HTTPS connection; 'pair' = first answer of 2 connections
+
+Firebase Belgium: median 58, 95 of 100 under 184, worst 355, no answer 0/100
+Firebase Belgium pair: median 58, 95 of 100 under 63, worst 211, no answer 0/100
+Cloudflare front door: median 132, 95 of 100 under 489, worst 548, no answer 0/100
+Cloudflare front door pair: median 129, 95 of 100 under 148, worst 154, no answer 0/100
+Railway front door: median 136, 95 of 100 under 165, worst 174, no answer 0/100
+Railway front door pair: median 40, 95 of 100 under 85, worst 122, no answer 0/100
+Supabase Paris (HTTPS): median 72, 95 of 100 under 91, worst 1084, no answer 1/100
+Supabase Paris (HTTPS) pair: median 64, 95 of 100 under 82, worst 86, no answer 0/100
+Azure Brussels: median 268, 95 of 100 under 320, worst 1320, no answer 0/100
+Azure Brussels pair: median 195, 95 of 100 under 307, worst 319, no answer 0/100

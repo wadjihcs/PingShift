@@ -320,3 +320,11 @@
     (`raw/2026-12-31T22-59_servers-hosts.txt`). An ordinary path to AWS Paris took 64, to Luxembourg 131 and to Madrid 296, so Paris is the steady one.
     The account starts without a card and with $100 of credit. AWS only opens other regions on its paid plan, which needs a payment method, with "advanced
     features" switched on, which can't be undone. Whether the user's prepaid card is accepted is unknown.
+130. **AWS is out (replaces 129).** It asked for a card and a $1 hold at sign-up, and the user has no money for it. From now on only things that cost nothing and
+    ask for no card.
+131. **Next try: reach the Brussels server through Firebase.** Its Realtime Database passes messages between programs, runs in Belgium, and its Spark plan is free without a payment
+    method. Over kept-open HTTPS connections, the first answer of two had a median of 58 and 56 ms from the PC, 95 of 100 under 63 and 61, worst 211 and 205. New
+    connections straight to Azure Brussels had 195 at that time. From the server it is 17 ms (`raw/2026-12-31T23-10_free-middle-stops.txt`, `raw/2026-12-31T23-12_firebase-road.txt`).
+    Added up with the 10 ms to Riot that is about 80 to 90 ms, an estimate: how long the database takes to pass a message on is not measured. So a test with
+    a real database comes before any code. Weak points: TCP, so a lost packet holds up the ones behind it, and 10 GB a month, roughly 30 hours of play with two copies.
+132. **Cloudflare Workers or Tunnel and Railway are out as a middle stop.** Their terms forbid running a proxy or VPN on them. Google's acceptable use policy has no such line.

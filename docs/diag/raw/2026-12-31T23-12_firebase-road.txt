@@ -1,0 +1,13 @@
+2026-12-31 23:12:16 - Firebase Belgium, one small question every 250 ms for 30 s on each of 4 kept-open HTTPS connections
+
+connection 1: median 56, 95 of 100 under 83, worst 205, no answer 0/120
+connection 2: median 60, 95 of 100 under 71, worst 210, no answer 0/120
+connection 3: median 64, 95 of 100 under 170, worst 362, no answer 0/120
+connection 4: median 64, 95 of 100 under 121, worst 359, no answer 0/120
+first of 2 (1+2): median 56, 95 of 100 under 61, worst 205, no answer 0/120
+first of 2 (3+4): median 63, 95 of 100 under 67, worst 188, no answer 0/120
+first of 4: median 56, 95 of 100 under 61, worst 188, no answer 0/120
+
+2026-12-31 22:11 UTC - the same service asked 12 times from our Brussels server over one HTTPS connection
+
+first answer 289 ms (new connection), the next 11: 16.4 to 17.2 ms
