@@ -419,3 +419,5 @@
     layer, switched by the class `rich` and a button under the window. Each detail either shows something real or is a part a machine has. Real: twenty squares in the dial (one per route, the two in use are white), the
     engraved line from the dial to the ping display that turns blue while Skippr carries the match, crosses on every fifth degree with their true positions, squares where a route bends, 79 and 10 ms on the two parts of the
     route, a scale on the routes, a line from the slow step to the answer of the test, and SKIPPR as a Code 39 barcode. Parts: screws, slots, rulers, corner marks. No invented codes or small print, and blue stays Skippr's colour.
+166. **`PROJECT.md` tells the whole project in one file.** The user asked for it on 2027-01-02. It repeats what the other documents say in short and links to them, so a change of a rule or a number has to reach it
+    too. It names no key, no address of the server or the database, and no mail address. While writing it, `tests/server.rs` failed in 2 of 4 runs, each time in another test, and never with one test at a time (2 runs).

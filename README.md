@@ -35,6 +35,7 @@ The app can't be replaced while it runs: quit it from the tray first, or build i
 
 ## Read more
 
+- [The whole project in one file](PROJECT.md): the problem, how it works, the numbers, the results and what is open.
 - [How it is built](docs/architecture.md): the layers, what each file does, and what has to change together.
 - [Server](docs/server.md): add one, update it, give Skippr to somebody else, undo everything.
 - [Other games](docs/other-games.md): what it would take.

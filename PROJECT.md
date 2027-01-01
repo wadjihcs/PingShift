@@ -1,0 +1,559 @@
+# Skippr: the whole project in one file
+
+As of 2 January 2027, version 0.4. This file explains the project from start to finish. Keys, passwords, the server's address and the
+database's address are left out on purpose.
+
+**Contents**
+
+1. [In short](#1-in-short)
+2. [The problem](#2-the-problem)
+3. [The idea](#3-the-idea)
+4. [What happens during a match](#4-what-happens-during-a-match)
+5. [The parts](#5-the-parts)
+6. [The rules and numbers](#6-the-rules-and-numbers)
+7. [The messages between PC and server](#7-the-messages-between-pc-and-server)
+8. [Security](#8-security)
+9. [The app](#9-the-app)
+10. [The installer](#10-the-installer)
+11. [The server](#11-the-server)
+12. [The way through Google](#12-the-way-through-google)
+13. [The code](#13-the-code)
+14. [Build and test](#14-build-and-test)
+15. [Results so far](#15-results-so-far)
+16. [The new design](#16-the-new-design)
+17. [What was tried and dropped](#17-what-was-tried-and-dropped)
+18. [History](#18-history)
+19. [Limits, risks and open points](#19-limits-risks-and-open-points)
+20. [What comes next](#20-what-comes-next)
+21. [Words used here](#21-words-used-here)
+
+---
+
+## 1. In short
+
+| | |
+|---|---|
+| **What it is** | A Windows app with one button that gives League of Legends a faster way out of the country when the provider's links are crowded |
+| **Who it is for** | One player in Algeria on EUW, and up to 7 more PCs on the same server |
+| **How** | A relay of its own: the PC sends the match over the 2 fastest of 20 paths to a server in Brussels, which passes it to Riot |
+| **What it touches** | Only League's match traffic. Browsing, downloads and the router stay as they are |
+| **What it costs** | Nothing, and no card: a student account at Azure and Google's free Firebase plan |
+| **Made with** | C# and WPF (app), Rust (relay), Python and Bash (server). No libraries, drivers or downloads |
+| **State** | Installed and in use. A new design exists as a preview and isn't in the app yet |
+| **Code** | <https://github.com/wadjihcs/Skippr> (private) |
+
+Former names: League Relay, then PingShift, and Skippr since 29 December 2026.
+
+## 2. The problem
+
+The ping was fine during the day and bad on some evenings. Three things could cause that: a farther match server, something at home, or
+crowded links outside. So the first step was measuring, before anything was built.
+
+**What the 38 logged matches from December said**
+
+| Time of day | Matches | Typical ping | Matches with many readings over 100 ms |
+|---|---|---|---|
+| Day, 06-18 | 26 | 45 ms | 0 |
+| Evening, 18-21 | 7 | 41 (cable) and 65 ms (Wi-Fi) | 1 |
+| Night, 21-01 | 4 | 63 ms | 2 |
+| After 01 | 1 | 49 ms | 0 |
+
+**Two lags caught live on 26 December**
+
+| Place | During the lag |
+|---|---|
+| The game | 120 to 150 ms |
+| The router | 1 to 2 ms |
+| The provider's first device | 3 to 6 ms |
+| The links abroad | 115 to 355 ms, many pings unanswered |
+
+**Verdict: `NETWORK-EDGE`.** The server was always the same one, and the home and the first part of the provider's network were fine. The delay begins
+where the provider's network meets the links abroad.
+
+**The discovery that made the relay possible:** the provider spreads connections over several links. A connection keeps its link, and some links are fast
+while others are crowded. Over a whole evening, at least 2 of 16 connections were under 70 ms in 99.6 % of 678 rounds. League only has one
+connection, so each match is a matter of luck.
+
+More: [verdict](docs/diag/verdict.md), [evidence](docs/diag/evidence.md).
+
+## 3. The idea
+
+Open many connections instead of one, measure them all the time, and send the match over the best two.
+
+```text
+                                   16 direct paths
+                          ┌──────────────────────────────┐
+  League ──► Skippr ──────┤                              ├──► Server in ──► Riot's
+  (your PC)  (your PC)    └── 4 paths through Google ────┘    Brussels      match server
+                              (Firebase, in Belgium)
+
+  Every packet goes out twice, over the two fastest paths. The first copy counts, the second is dropped.
+```
+
+A server abroad is needed because the PC can't leave the crowded links without something on the other side.
+
+There is also a picture: [docs/parts.svg](docs/parts.svg).
+
+## 4. What happens during a match
+
+1. **You press the button once.** Skippr checks that the server answers. The very first time, Windows asks for permission to install Skippr's service.
+   Then the app says "Ready", and nothing runs until a match starts.
+2. **The match starts on your normal route.** Skippr opens its 20 paths next to it and measures each one four times a second. After a minute it also knows
+   how fast your normal route is, from League's own log.
+3. **If Skippr is faster, it takes over.** It has to be at least 5 ms faster for 10 seconds. The change costs about two packets and no reconnect.
+4. **Your packets** are encrypted, sent over the two fastest paths, decrypted on the server and passed to Riot. The answers come back the same way.
+5. **It keeps checking.** If a path gets worse, another one replaces it. If Skippr is more than 15 ms slower than your normal route was for 30 seconds, the
+   normal route takes over and the comparison starts again.
+6. **The match ends.** The paths close and the app is "Ready" again.
+
+**If something breaks, you are back on your normal route.** pathrelay ends after 10 silent seconds, and the Windows service gives the address back as soon as
+pathrelay ends. That covers a dead server, a crash and a killed app.
+
+### How Windows hands the game's packets to Skippr
+
+Riot's match server has the address 162.249.72.5. While Skippr carries the match, its Windows service gives **your own PC** that address, on the network
+card that only exists inside Windows (loopback). Windows then delivers the game's packets to the program that listens there: pathrelay.
+
+So there is no driver, no capturing of packets and nothing inside the game. The address is never saved, so a restart of Windows clears it.
+
+## 5. The parts
+
+| Part | Runs on | Made with | What it does |
+|---|---|---|---|
+| **Skippr.exe** | PC | C#, WPF | The window, the tray icon, the decisions, and the PC's end of the way through Google |
+| **Skippr's Windows service** | PC | The same program | Takes and gives back the match server's address |
+| **pathrelay.exe** | PC | Rust | Listens for the game, encrypts, measures, and sends over the best two paths |
+| **pathrelay** | Server | The same Rust code | Decrypts, drops the second copy, talks to Riot |
+| **detour.py** | Server | Python | The server's end of the way through Google |
+| **Realtime Database** | Google, Belgium | Firebase, free plan | Passes encrypted messages between the two |
+| **Skippr-Setup.exe** | PC | C# | Installs, updates and removes the app |
+
+## 6. The rules and numbers
+
+**When the way changes** (`Domain/SpeedCheck.cs`)
+
+| Rule | Value |
+|---|---|
+| Time on the normal route before it can be compared | 1 minute |
+| Skippr takes over if it is faster by at least | 5 ms, for 10 seconds |
+| Skippr gives the match back if it is slower by more than | 15 ms, for 30 seconds |
+| Too slow if the normal ping isn't known | over 200 ms |
+| Added for the last part, from the server to Riot | 10 ms (measured from Brussels) |
+
+**When something is wrong** (`Domain/RelayHealth.cs`)
+
+| Rule | Value |
+|---|---|
+| The app looks at everything | every 2 s, or every 10 s when it is hidden and off |
+| The server counts as gone after | 3 misses in a row, about 6 s |
+| The match gets no answer | under 1,000 bytes in 20 s during a match |
+| pathrelay ends by itself after | 10 silent seconds |
+
+**How the paths are chosen** (`pathrelay/src/domain`, `client/prober.rs`)
+
+| Rule | Value |
+|---|---|
+| Paths | 16 direct and 4 through Google |
+| Copies of each packet | 2 |
+| Measured | every 250 ms |
+| A path is dead after | 2 s without an answer |
+| Cost of a path | its time + 4 × its jitter + 200 × its loss (0 to 1) |
+| A spare path replaces one in use if it is | 10 % and 5 ms better, for 0.75 s |
+| The worst unused path gets a new port if | it costs over 1.5 times the best and is 30 s old, checked every 5 s |
+
+**What counts as good in the app** (`Domain/Grade.cs`)
+
+| | Good | Fair | Bad |
+|---|---|---|---|
+| Ping | under 60 ms | up to 90 | over 90 |
+| Jitter | under 5 ms | under 15 | 15 and more |
+| Packet loss | under 0.5 % | under 2 % | 2 % and more |
+
+**Ports:** the game uses UDP 7000-7500 and 5000-5500, the server listens on UDP 51900, and the way through Google uses TCP 443.
+
+## 7. The messages between PC and server
+
+Everything is UDP. The PC and the server share one secret key of 32 bytes, which is never sent.
+
+| Packet | Contents | Size |
+|---|---|---|
+| Hello, from the PC | kind, 16 random bytes, tag | 33 bytes |
+| Welcome, from the server | kind, first 8 of those bytes, 16 random bytes of its own, tag | 41 bytes |
+| Data | kind, connection (8), number (8), encrypted message, tag (16) | 33 bytes + message |
+
+There are three kinds of message inside a data packet:
+
+| Message | Contents |
+|---|---|
+| Game | the game's port, Riot's address and port, and the game's own packet |
+| Probe | a number, and whether this path should carry the game |
+| Answer | the same number |
+
+So a game packet grows by 42 bytes. Each packet number is accepted only once. That drops the second copy, and also stops anyone who recorded packets and
+sends them again.
+
+The code is in `protocol.rs` and `session.rs`. PC and server have to be updated together if it changes. The labels inside still say "pingshift", because the
+server knows them by that name.
+
+## 8. Security
+
+- **Encryption:** ChaCha20-Poly1305 (RFC 8439), written for this project. It passes the standard's own test values, and 204 random packets matched OpenSSL's byte
+  for byte.
+- **New keys for every connection,** and a different one for each direction.
+- **A key for each PC.** One PC can't see or disturb another one's match.
+- **Only Riot can be reached.** The server and the Windows service both accept only Riot's 12 networks (`riot.txt`). A stolen key could play through the server
+  and do nothing else.
+- **The server program has no rights.** It can't read other files or change anything outside its own folder. There is no remote login (SSH); only UDP 51900 is open.
+- **The Windows service checks every order,** because any program of this user could start it. Its copy lies in a folder only administrators can change.
+- **Google can't read anything.** Packets are encrypted before they get there. PC and server meet under a name of 64 characters that is a one-way hash of the key.
+
+**Weak points, honestly:**
+
+- If a PC's key is stolen, traffic recorded earlier can be decrypted. League encrypts its own traffic as well.
+- Whoever knows the database's address could use up its free 10 GB a month. They couldn't read or change a match.
+- The programs aren't signed, because a signature costs money. Windows warns about that on other PCs.
+
+**What never goes to GitHub:** keys, `server.txt` (the server's and the database's address), `server-setup.txt` (holds keys) and the installer in `dist/`
+(holds the addresses).
+
+## 9. The app
+
+### Pages
+
+| Page | What is on it |
+|---|---|
+| **Dashboard** | The power button, the map with your route, and four cards: ping, jitter, packet loss, active route |
+| **Games** | League of Legends and your other games. Only League works with Skippr so far |
+| **Relay** | The parts the button uses, and how fast each route is |
+| **Diagnostics** | The lag test |
+| **Settings** | Three switches, see below |
+
+Next to the clock there is an icon with a small window: ping, on and off, open and quit. Messages in the corner stay for five seconds and never show during a
+match.
+
+### What the button can say
+
+| State | Text | Meaning |
+|---|---|---|
+| Off | Connect | Your game uses its normal route |
+| Starting | Connecting | It checks the server, or changes over |
+| Standby, no match | Ready | Your next match gets the faster way |
+| Standby, in a match | Normal route | It measures, or your normal route is faster |
+| On | Connected | The match goes through Skippr |
+| No reply | Server not answering | It couldn't be switched off cleanly. Press the button |
+| Stopping | Disconnecting | Your normal route comes back |
+
+If ShadowPing or Cloudflare is on, the button says so and stays off. Only one of them can carry the game.
+
+### The lag test
+
+It looks at four places, from your home outwards, and is light enough to run during a match.
+
+| Step | What it does | Good is |
+|---|---|---|
+| Your router | 10 pings | under 10 ms |
+| Your provider | 10 pings to its first device | under 30 ms |
+| Links abroad | 16 connections at once to a public DNS server | 12 or more under 70 ms |
+| Your relay | The fastest path in use | under 60 ms |
+
+### Settings
+
+| Switch | At first |
+|---|---|
+| Open when Windows starts (waits in the tray) | off |
+| Tell me when League opens | on |
+| Keep running when I close the window | on |
+
+### Where the numbers come from
+
+Ping, jitter and loss come from League's own log, `GameLogs\...\*_netstats.csv`, which League writes every 10 seconds. Skippr only reads it. Nothing in the app is
+estimated, except the places on the map: that is a picture, not a measurement.
+
+### Files on the PC
+
+| Place | What |
+|---|---|
+| `%LOCALAPPDATA%\Programs\Skippr` | The app, pathrelay, the fonts, `server.txt`, and a copy of the installer |
+| `%LOCALAPPDATA%\Skippr\keys.txt`, `relay.key` | This PC's key. **Don't delete it:** the server only knows this one |
+| `%LOCALAPPDATA%\Skippr\settings.txt` | The settings, and the average of your normal route |
+| `C:\Program Files\Skippr\Skippr.exe` | The service's own copy |
+| Windows service `Skippr` | Only runs while a match goes through Skippr. "Stopped" is normal otherwise |
+
+### Words it can be started with
+
+| Word | What it does |
+|---|---|
+| `--tray` | Opens in the tray |
+| `--server-setup FILE` | Writes the text that sets up a new server. It holds this PC's key |
+| `--server-update FILE` | Writes the text that updates a server. It holds no key |
+| `--install`, `--uninstall` | Puts the Windows service in, or takes it out |
+| `--service` | Used by Windows only |
+
+## 10. The installer
+
+`Skippr-Setup.exe` is one file of about 1 MB and a program of its own.
+
+- It installs for one user and needs no permission. Only the Windows service asks, the first time you turn Skippr on.
+- It is the same file for everybody. It holds the server's address but never a key.
+- On a new PC it asks for the key the server made for it, and doesn't install without one.
+- It closes the running app by itself, but never during a match.
+- Removing works from Windows' **Installed apps**. It keeps your key and settings unless you say otherwise.
+
+**Giving Skippr to someone else:** get their key from the server (`pc1.txt` to `pc7.txt`), and send them the two lines privately together with the installer.
+Never send them your own key. The steps are in [docs/server.md](docs/server.md).
+
+## 11. The server
+
+| | |
+|---|---|
+| Where | Microsoft Azure, Belgium Central (Brussels) |
+| Account | Azure for Students, without a card |
+| Machine | B2ats_v2, 1 GB of memory, Ubuntu Server 24.04 |
+| Open to the internet | UDP 51900 only |
+| Access | Azure's **Run command**. There is no SSH |
+| Places | 8 PCs. Place 0 is the first PC, places 1 to 7 have keys the server made |
+
+**On the server**
+
+| Place | What |
+|---|---|
+| `/root/relay/clients.conf` | The list of keys. A `#` in front of a line takes that PC off |
+| `/root/relay/pc1.txt` to `pc7.txt` | Keys for the other PCs |
+| `/root/setup.log` | The setup's log. It ends with READY |
+| Service `pathrelay` | The relay |
+| Service `skippr-detour` | The way through Google |
+
+**Useful commands there**
+
+```text
+systemctl status pathrelay
+systemctl status skippr-detour
+systemctl reload pathrelay        after a change in clients.conf; running matches go on
+systemctl restart skippr-detour   also needed after that change
+```
+
+The whole setup is one script, `server/setup.sh`. It compiles pathrelay on the server itself, so nothing ready-made is downloaded except Rust from
+Ubuntu. An update is a gap of about 1.3 seconds for a running match.
+
+## 12. The way through Google
+
+Some evenings **every** direct connection to Azure takes 280 to 390 ms, while Google answers in about 40 to 60. Then 16 direct paths don't help, because all of them are
+bad. So 4 more paths go through Google.
+
+1. pathrelay sends an encrypted packet to a port on the PC.
+2. The app writes it as a short text into a Firebase Realtime Database in Belgium.
+3. `detour.py` on the server reads it there, and hands it to pathrelay. Answers come back the same way.
+
+For pathrelay these are ordinary paths, so they are only used while they are among the best two. They are open only during a match, because the free
+plan allows 10 GB a month. That is roughly 30 hours of play by estimate.
+
+Measured on 31 December: 84 ms to the server through Google while the best direct path took 156, and 0 of 1,600 packets lost.
+
+## 13. The code
+
+### Folders
+
+| Folder | What is in it |
+|---|---|
+| `app/` | The finished program |
+| `desktop/` | The app's code, its installer (`setup/`) and its tests (`tests/`) |
+| `pathrelay/` | The relay, for the PC and the server |
+| `server/` | Server setup, the way through Google, and a test lab in Docker |
+| `tools/` | Measuring scripts |
+| `docs/` | Guides, decisions, measurements and design previews |
+| `dist/` | The finished installer. Not on GitHub |
+
+### Size
+
+| Part | Lines |
+|---|---|
+| App (C#, XAML) | 4,434 |
+| Installer | 485 |
+| App tests | 1,655 |
+| pathrelay (Rust), with the tests inside its files | 2,317 |
+| pathrelay's tests with real connections | 612 |
+| Server scripts | 381 |
+| Measuring scripts | 427 |
+
+### How it is arranged
+
+Both programs are built in layers, and **code only knows the layers further inside**. So a rule can be tested without Windows, files or the network.
+
+```text
+desktop/src/
+  Domain/           What things are, and rules that need nothing else
+  UseCases/         What the app does. Ports/ lists what it needs from outside
+  Infrastructure/   Windows, files, League's log, pathrelay, the network
+  Presentation/     Window, pages and tray
+  Composition.cs    Puts the pieces together
+  Program.cs        Start-up
+
+pathrelay/src/
+  domain/           Encryption, messages, measuring, choosing paths, Riot's networks
+  client/           The PC's side
+  server/           The server's side
+  os/, net.rs       The few things Rust's own library doesn't have
+  main.rs           The command line
+```
+
+What every file does, and what has to change together: [docs/architecture.md](docs/architecture.md).
+
+### Rules for the code
+
+- No driver, no packet capture, nothing inside the game. League's files are only read.
+- No libraries: no NuGet in the app, no crates in pathrelay.
+- C# 5, because that compiler is part of every Windows. Rust 1.75, because Ubuntu 24.04 has it.
+- IPv4 only, and never all of the PC's traffic.
+- Every public function is documented, and errors are returned instead of crashing.
+
+### Tools
+
+| Script | What for |
+|---|---|
+| `tools/log-relay.ps1`, `compare.py` | Compares a match with Skippr on and off |
+| `tools/paths.py` | Does each connection get its own fast or slow path? |
+| `tools/servers.py` | Which place would be fastest for a server right now? |
+| `tools/firebase_road.py` | How fast is the way through Google, there and back? |
+
+## 14. Build and test
+
+Needs Rust. The C# compiler is part of Windows. Quit Skippr from the tray first.
+
+```powershell
+cargo build --release --manifest-path pathrelay\Cargo.toml
+cargo test --manifest-path pathrelay\Cargo.toml
+powershell -ExecutionPolicy Bypass -File desktop\build.ps1
+powershell -ExecutionPolicy Bypass -File desktop\tests\test.ps1
+powershell -ExecutionPolicy Bypass -File desktop\setup\build.ps1
+```
+
+**Test results, run for this file on 2 January 2027**
+
+| Tests | Result |
+|---|---|
+| App: rules, windows, start, real relay | 66 of 66 passed, and all layers stand on their own |
+| pathrelay: inside its files | 31 of 31 passed |
+| pathrelay: simulated networks | 5 of 5 passed |
+| pathrelay: real server with players | 8 of 8 when run one at a time. All at once, 2 of 4 runs had one failure, in different tests |
+
+The failures come from the test, as far as I can tell: it waits only 20 ms for the server's first answer, which is too short when eight tests share a busy PC. It is not
+fixed yet.
+
+The whole server was also tested on Ubuntu 24.04 in Docker with two PCs at once: 500 of 500 packets back for each, and none of the other's.
+
+## 15. Results so far
+
+Ping as League measured it. "Median" is the middle value.
+
+| Match | Normal route | With Skippr | What happened |
+|---|---|---|---|
+| 29 Dec, 15:30 | 43 ms | 57 to 60 ms | In the afternoon the normal route was faster. This version didn't compare yet |
+| 29 Dec, 21:41 | 102 ms median | not used | Skippr's paths were as slow that evening |
+| 31 Dec, 21:48 | 64 ms after switching off | 337 to 395 ms | Every way to Azure was bad. This led to the comparison and the way through Google |
+| 1 Jan, 21:19 | 129 ms (first 1.7 min) | **89 ms** (20 min) | Took over by itself |
+| 1 Jan, 23:29 | 159 ms at the start, 66 ms at the end | **65 ms** | Took over by itself. The normal route recovered later |
+
+**What this shows:** on 1 January Skippr helped twice, by about 40 and 90 ms. In the second match the normal route recovered at an unknown moment, so Skippr's share of
+the gain isn't certain for the whole match.
+
+**What is still missing:** a fair comparison in the same evening, switching between both ways several times. The goal set for it is a ping at least 15 ms lower in the
+bad moments (95th percentile), or clearly less loss.
+
+**The best that can be expected:** the match server takes about 42 ms on a perfect day. Skippr's way over Brussels adds about 10 ms, so it can't beat a good normal route.
+It is for the bad evenings.
+
+## 16. The new design
+
+The installed app still has its first look: dark blue, with cyan and green. Two new designs exist as clickable previews. They change nothing in the app.
+
+| Preview | Idea |
+|---|---|
+| `docs/design/app/app.html` | Made from the logo: flat colours (black, ink, green, cream), a map that leans like the letters |
+| `docs/design/steel/steel.html` | **The latest one.** One silver machine with a dial as the button, a black screen, and one electric blue |
+
+**About the silver design**
+
+- The dial turns Skippr on and off, and stays visible on every page. 20 small squares show the 20 routes.
+- The ping display turns blue only while Skippr really carries the match.
+- The map has real coasts, borders and positions. The routes are drawn, because their real course isn't known.
+- The start animation tells Skippr's story: it lags, Skippr kicks in, then it runs fast. 4.4 seconds after installing, 2.3 seconds on other days. A click skips the
+  lag.
+- A button under the window switches between the plain version and the one with small details.
+- The lettering of SKIPPR is drawn for this project. Normal text is Bahnschrift, which is part of Windows.
+
+**Wishes that apply:** simple and easy to use, no orange, no glow, no animals, no torn red copies of the name, nothing that looks made by an AI.
+
+**Not drawn yet:** "Server not answering", "Couldn't connect", "Your normal route is already fast", the small tray window and the installer.
+
+## 17. What was tried and dropped
+
+| Idea | Why not |
+|---|---|
+| Changing the router | Not wanted, and the router was never the cause |
+| Cloudflare WARP | Held 71 to 82 ms, but it uses a single tunnel, so it can land on a slow path too |
+| ShadowPing | Worked well (48 ms), but the goal is a tool of our own |
+| WireGuard inside Skippr | Replaced by our own tunnel, so nothing has to be downloaded |
+| Oracle, AWS, Hetzner and other hosts | They ask for a card or money |
+| Azure in London or Frankfurt | The same crowd on the way into Microsoft's network. The setting that avoids it isn't allowed for student accounts |
+| A server at Google | Would probably be fastest at night (about 60 ms by estimate), but Google asks for a payment method |
+| Cloudflare Workers or Railway as a middle stop | Their rules forbid relays |
+| A virtual network card | Needs a signed driver, and could upset Vanguard |
+
+All 165 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
+
+## 18. History
+
+| Date | What happened |
+|---|---|
+| 26 Dec 2026 | Measured first, caught two lags live, found the cause, first version of pathrelay and the app |
+| 28 Dec | Tried Cloudflare WARP and ShadowPing |
+| 29 Dec | The server in Brussels, our own encrypted tunnel, the first real match, the new structure, the name Skippr, the installer |
+| 31 Dec | A bad evening: Skippr now compares both ways, and has 4 paths through Google |
+| 1 Jan 2027 | Two evening matches where Skippr took over by itself. Logo, start animation and the silver design |
+| 2 Jan | This file |
+
+## 19. Limits, risks and open points
+
+**Limits**
+
+- Skippr fixes a bad route. It doesn't fix a slow PC, short freezes or a far-away server.
+- While Skippr carries a match, it can't measure the normal route. If that one recovers, Skippr only notices when its own way gets slower or in the next match.
+- It knows one match server by itself. Others of Riot's are learned during a match and count from the next time.
+- League only. What other games would need is in [docs/other-games.md](docs/other-games.md).
+
+**Risks**
+
+- **No official word from Riot** about relays like this and Vanguard was found. Skippr stays out of the game on purpose, but using it is the account owner's decision.
+- The server depends on the student account. If that ends, Skippr needs a new server, and the normal route keeps working meanwhile.
+
+**Open**
+
+- The fair evening comparison from chapter 15.
+- The test that sometimes fails from chapter 14.
+- The full text from `--server-update` hasn't run on a server since the way through Google was added. Only that part was installed by hand.
+- The secret keys should be replaced once, because they were shown in a chat during the work.
+- Two empty resource groups in Azure can be deleted.
+
+## 20. What comes next
+
+1. Pick a design: the silver one with the small details, the plain one, or something in between.
+2. Build it into the real app, with the start animation, the missing states, the tray window and the installer.
+3. Run all tests, build a new installer and try it in a match.
+4. Do the fair comparison on a bad evening.
+5. Later: more games, starting with Teamfight Tactics. A second server only if it costs nothing.
+
+## 21. Words used here
+
+| Word | Meaning |
+|---|---|
+| Ping | The time a packet takes there and back, in milliseconds (ms) |
+| Jitter | How much the ping jumps around |
+| Packet loss | Packets that never arrive |
+| Relay | A server in the middle that passes your packets on |
+| Path | One connection to the server, with a port of its own |
+| Normal route | The way your provider picks |
+| Loopback | A network card that only exists inside Windows |
+| UDP, TCP | Two ways to send data. Games use UDP, websites mostly TCP |
+| Median | The middle value: half the readings are lower, half are higher |
+| Firebase | Google's service whose database carries the 4 extra paths |
+| Vanguard | Riot's protection against cheating |
