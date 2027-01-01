@@ -374,3 +374,7 @@
     word hangs in the air like a staircase, it jumps, falls back, and then everything lands at once. Where nothing can move, the logo is the plain name, and the icon is the S.
 150. **Loading: the letters skip.** One after the other, as the name says, and every second round lags the same way. `loading.gif` and `loading-s.gif` are one round each that repeats without a
     seam. The letters are never stretched while they hang, because the lettering is what the user picked.
+151. **A page to try the logo in the app first.** `docs/design/logos/preview.html` shows the app's real windows, drawn from a copy of its code. The app itself is unchanged until the user says yes.
+    The name stands alone in the top bar, without the old icon and without a second "Skippr" in text. It falls into place there when the app opens, so nobody waits for it. While
+    connecting, the S skips inside the power button in place of the turning ring. The page also shows the app with the logo's teal in place of its bright blue, as a choice.
+152. **Animations are off in this PC's Windows settings,** as the page found out. An app that respects that shows no movement here, so the user has to say whether Skippr may move anyway.

@@ -8,7 +8,7 @@ from PIL import Image, ImageChops, ImageDraw
 from draw import HERE, NIGHT, TEAL
 from word import DARK, GAP, LEAN, LIGHT, SHAPES
 FRAME, FINE = .02, 2              # seconds per picture; drawn this much larger, then made smaller, for smooth edges
-HEIGHT, FALL, NEXT = 268, .4, .026    # a letter falls from this far up (a letter is 100 high), for this long, and the next one starts a little later
+HEIGHT, FALL, NEXT = 268, .4, .02    # a letter falls from this far up (a letter is 100 high), for this long, and the next one starts a little later
 
 # The clock: from when on (s), what it shows then, and how fast it runs. 0 is frozen.
 LOGO_CLOCK = [(0, 0, 1), (.44, .45, 0), (.86, .49, 0), (.94, .432, 0), (1.32, .45, 0), (1.38, .45, 2.5), (1.44, .58, 1)]
@@ -41,14 +41,14 @@ class Stage:
     def __init__(self, word, width, height, left, ground, size, paper, ink):
         self.word, self.page, self.left, self.ground, self.size = word, (width, height), left, ground, size
         self.palette = [round(a + (b - a) * k / 63) for k in range(64) for a, b in zip(rgb(paper), rgb(ink))]
-    def moment(self, move, t):
-        """All letters at one moment, white on black."""
+    def moment(self, move, t, frozen=False):
+        """All letters at one moment, white on black. While the clock is frozen, each keeps its own shape."""
         mask, start = Image.new("L", [n * FINE for n in self.page]), 0
         for i, c in enumerate(self.word):
             width, parts = SHAPES[c]
             state = move(i, t)
             if state:
-                high, pressed = state
+                high, pressed = state[0], 1 if frozen else state[1]
                 wide, one = 1 + (1 - pressed) * .7, Image.new("L", mask.size)
                 for k, part in enumerate(parts):
                     ImageDraw.Draw(one).polygon([((self.left + (start + width / 2 + (x - width / 2) * wide + LEAN * ((100 - y) * pressed + high)) * self.size) * FINE,
@@ -58,7 +58,7 @@ class Stage:
         return mask
     def picture(self, move, steps, t):
         shown, speed = clock(steps, t)
-        mixed, moments = self.moment(move, shown), 0 if speed == 0 else 4 if speed == 1 else 12     # what moves is blurred, as in a camera
+        mixed, moments = self.moment(move, shown, speed == 0), 0 if speed == 0 else 4 if speed == 1 else 12     # what moves is blurred, as in a camera
         for k in range(1, moments): mixed = Image.blend(mixed, self.moment(move, max(0, shown - speed * FRAME * .6 * k / moments)), 1 / (k + 1))
         flat = Image.frombytes("P", self.page, mixed.resize(self.page, Image.BOX).point(lambda v: v >> 2).tobytes())
         flat.putpalette(self.palette)
@@ -84,6 +84,6 @@ def save(name, frames, hold):
 if __name__ == "__main__":
     if os.name == "nt": ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x40)         # a game that runs comes first
     wanted = sys.argv[2:] or ["logo", "loading", "loading-s"]
-    if "logo" in wanted: save("logo", play(Stage("SKIPPR", 900, 490, 121, 352, 1.35, TEAL, NIGHT), falling, LOGO_CLOCK, 2.0), 1700)
+    if "logo" in wanted: save("logo", play(Stage("SKIPPR", 900, 512, 158, 316, 1.2, TEAL, NIGHT), falling, LOGO_CLOCK, 2.0), 1700)
     if "loading" in wanted: save("loading", play(Stage("SKIPPR", 900, 360, 98, 260, 1.45, DARK, LIGHT), skipping, LOAD_CLOCK, LOAD_LENGTH), 0)
     if "loading-s" in wanted: save("loading-s", play(Stage("S", 240, 240, 52, 190, 1.3, DARK, LIGHT), skipping, LOAD_CLOCK, LOAD_LENGTH), 0)
