@@ -74,6 +74,13 @@ for b in old["map"]["borders"]:
             if len(run) > 1: seams += line(run)
             run = []
 
+# A cross on every fifth degree: [x, y, longitude, latitude, on land].
+crosses = []
+for lon in range(-15, 36, 5):
+    for lat in range(30, 61, 5):
+        p = ground(lon, lat); dry = any(inside(p, r) for r in land); x, y = see(*p, THICK if dry else 0)
+        if 24 < x < 722 and 14 < y < 500: crosses.append([x, y, lon, lat, dry])
+
 def way(start, *steps):
     """A way over the map that only runs straight or at 45 degrees on the screen, like a trace on a circuit board."""
     out = [start]
@@ -95,7 +102,7 @@ def grey(art):
     out = io.BytesIO(); Image.merge("LA", (light, clear)).convert("RGBA").save(out, "WEBP", quality=78)
     return "data:image/webp;base64," + base64.b64encode(out.getvalue()).decode()
 games = [{**g, "works": g["name"] == "League of Legends", **({} if g["name"] == "League of Legends" else {"grey": grey(g["art"])})} for g in old["games"]]
-data = {"gap": GAP, "lean": LEAN, "shapes": SHAPES, "tops": tops, "sides": sides, "dots": dots, "seams": seams, "rings": rings, "pc": see(*pc, THICK), "server": see(*server, THICK), "match": see(*match, THICK),
+data = {"gap": GAP, "lean": LEAN, "shapes": SHAPES, "tops": tops, "sides": sides, "dots": dots, "seams": seams, "rings": rings, "crosses": crosses, "pc": see(*pc, THICK), "server": see(*server, THICK), "match": see(*match, THICK),
         "fast": fast, "last": last, "slow": slow, "grain": "data:image/png;base64," + base64.b64encode(grain.getvalue()).decode(), "games": games}
 if __name__ == "__main__":
     page = open(os.path.join(HERE, "steel.src.html"), encoding="utf-8").read()

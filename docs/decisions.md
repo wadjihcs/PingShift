@@ -415,3 +415,7 @@
     to 100 in half a second. The rings tip over into a line, SKIPPR shoots out of it, takes a hard hit and a smaller one, locks, and the line opens the app like a door. It plays once after installing (4.4 seconds); every other
     start gets a 2.3-second version without the number. A click skips the lag. The jerks are drawn, never left to the PC: everything heavy is painted once before it begins. Strips move, they are never doubled: the user finds
     red ghost copies of the name AI-made.
+165. **The silver design gets a detailed version, next to the plain one.** The user asked for small details like in the five pictures, and to see old and new. Both are the same page: the details are their own
+    layer, switched by the class `rich` and a button under the window. Each detail either shows something real or is a part a machine has. Real: twenty squares in the dial (one per route, the two in use are white), the
+    engraved line from the dial to the ping display that turns blue while Skippr carries the match, crosses on every fifth degree with their true positions, squares where a route bends, 79 and 10 ms on the two parts of the
+    route, a scale on the routes, a line from the slow step to the answer of the test, and SKIPPR as a Code 39 barcode. Parts: screws, slots, rulers, corner marks. No invented codes or small print, and blue stays Skippr's colour.
