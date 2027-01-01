@@ -369,3 +369,5 @@
 148. **Only the lettering of Mudskipper stays.** The user likes its letters and no fish at all, neither the first one nor the three that followed
     (those are in commit 7082618). `docs/design/logos/word.py` draws the name alone in three versions, with the S as the icon, and `word.png`
     shows them on the app's dark background and on the green-blue that the lettering was picked on.
+149. **The logo moves: it lags, then it is fixed.** That was the user's idea. `docs/design/logos/glitch.py` makes `glitch.gif`: the name freezes, tears, loses letters and leaves a red
+    trail for about a second, then snaps into place in green-blue and stays plain. The steps are uneven on purpose, like real lag. Where nothing can move, the logo is the plain name, and the icon is the S.
