@@ -374,7 +374,8 @@
     word hangs in the air like a staircase, it jumps, falls back, and then everything lands at once. Where nothing can move, the logo is the plain name, and the icon is the S.
 150. **Loading: the letters skip.** One after the other, as the name says, and every second round lags the same way. `loading.gif` and `loading-s.gif` are one round each that repeats without a
     seam. The letters are never stretched while they hang, because the lettering is what the user picked.
-151. **A page to try the logo in the app first.** `docs/design/logos/preview.html` shows the app's real windows, drawn from a copy of its code. The app itself is unchanged until the user says yes.
-    The name stands alone in the top bar, without the old icon and without a second "Skippr" in text. It falls into place there when the app opens, so nobody waits for it. While
-    connecting, the S skips inside the power button in place of the turning ring. The page also shows the app with the logo's teal in place of its bright blue, as a choice.
-152. **Animations are off in this PC's Windows settings,** as the page found out. An app that respects that shows no movement here, so the user has to say whether Skippr may move anyway.
+151. **The animation belongs to the start of the app, and it fills the window.** The first preview (commit f07342e) had it small in the top bar and in the power button, and the user turned it down:
+    the loading animation was meant for when the app starts. `docs/design/logos/startup.html` shows that: one flat colour and the name as large as it goes. It falls, lags and lands at once, and that hit
+    opens the window along the letters' own slant, while the name goes to its place in the top bar. It takes 2 seconds. Behind it is a picture of the app's real window, from a copy of its code
+    that has the name in the top bar and the logo's teal in place of the bright blue. The app itself is unchanged until the user says yes.
+152. **Animations are off in this PC's Windows settings,** as the first preview found out. An app that respects that shows no movement here. The user asked for this one, so Skippr should play it anyway.
