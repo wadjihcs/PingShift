@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skippr, the machine</title>
+<style>
+/* One machine: a silver plate with a dial, a dark body and a black screen. Blue only means Skippr, or the thing you picked. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--black:#06070B;--gun:#2C2F38;--rest:#4A4E5B;--silver:#C4C8D2;--white:#F1F3F9;--quiet:#9CA1AF;--dark:#14161D;--blue:#1A1AF5;--lit:#3350FF;--out:cubic-bezier(.16,1,.3,1);--move:cubic-bezier(.45,0,.15,1)}
+html{background:#0D0E13;color-scheme:dark} body{color:var(--white);font:400 16px/1.4 Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
+main{max-width:1168px;margin:0 auto;padding:24px} [hidden]{display:none!important} .heard{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} ::selection{background:var(--blue);color:#fff}
+#fit{position:relative} #window{position:relative;width:1120px;height:716px;transform-origin:0 0}
+button,input{font:inherit;color:inherit;background:none;border:0;text-align:left} button{cursor:pointer} svg{display:block;overflow:visible} b,h2{font-weight:600} .quiet{color:var(--quiet)}
+.cut{--c:9px;clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
+:focus-visible{outline:2px solid var(--white);outline-offset:3px}
+.idle,.nomatch .live{display:none} .nomatch .idle{display:inline} .off .ifon,.on .ifoff,.slow .iffast,.fast .ifslow{display:none}
+.do{--c:10px;background:var(--blue);color:#fff;font-weight:600;font-size:16px;height:42px;padding:0 22px;transition:background-color .15s,transform .12s var(--out)} .do:hover{background:#3434FF} .do:active{transform:scale(.97)} .do:disabled{background:var(--gun);color:var(--quiet);cursor:default} .do:focus-visible{outline-offset:-5px;outline-color:#fff}
+.under{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:20px} .under .do{background:var(--gun)} .under .do:hover{background:var(--rest)} .under p{color:var(--quiet);margin-left:8px}
+
+/* The metal lies under everything. The two blue plates come out from behind the body while Skippr is on. */
+#metal{position:absolute;inset:0;width:1120px;height:716px} #pane{fill:var(--black);transition:fill .45s} .carry #pane{fill:var(--blue)} .tab{fill:var(--blue);transition:transform .5s var(--out)} .off .tab{transform:translate(-15px,-15px)}
+#face{position:absolute;left:0;top:0;width:370px;height:700px;color:var(--dark);pointer-events:none} #face>*{pointer-events:auto} .name{position:absolute;left:0;top:0;width:370px;height:120px;fill:var(--dark);pointer-events:none!important} .starting .name{visibility:hidden}
+
+/* The dial */
+#dial{position:absolute;left:56px;top:132px;width:252px;height:252px;border-radius:50%} #dial:focus-visible{outline:3px solid var(--blue);outline-offset:3px} #dial text{font-size:20px;font-weight:600;text-anchor:middle;fill:var(--dark);transition:fill .2s}
+.tick{fill:#3B3F4B;transition:fill .2s} .on .tick{fill:var(--lit)} .wait .tick{fill:var(--white);transition-delay:calc(var(--i)*24ms)} .arc{fill:none;will-change:transform;transform-origin:126px 126px;transition:stroke-dashoffset .7s var(--move),stroke .3s,opacity .25s}
+.arc.a{stroke:var(--rest);stroke-width:3;stroke-dasharray:100;stroke-dashoffset:100} .arc.b{stroke:var(--rest);stroke-width:1.500;stroke-dasharray:100;stroke-dashoffset:100} .off:not(.wait) .arc{opacity:0} .on .arc{stroke-dashoffset:0;stroke:var(--lit)} .wait .arc{stroke:var(--white);stroke-dashoffset:45}
+.knob{transform-origin:126px 126px;transition:transform .14s var(--out)} #dial:active .knob{transform:scale(.965)} .lid{fill:var(--blue);opacity:0;transition:opacity .25s} .on .lid{opacity:1} .on #dial text{fill:#fff}
+#say{position:absolute;left:14px;top:398px;width:336px;text-align:center} #say b{display:block;font-size:24px;line-height:1.25} #say p{font-size:16px;color:#2B2E39}
+
+/* The small display with the ping */
+#read{position:absolute;left:34px;top:490px;width:298px;height:174px;color:var(--white)} #ping{position:absolute;left:18px;top:46px;display:flex;align-items:flex-end;gap:8px;transition:color .4s} #ping svg{fill:currentColor} #ping span{font-size:24px;font-weight:600;line-height:.8}
+#read p{position:absolute;left:24px;top:16px;font-size:14px;color:var(--silver);transition:color .45s} .carry #read p{color:#fff} #read .how{top:auto;bottom:16px;color:var(--white);font-size:16px}
+
+/* The body: menu and window buttons */
+nav{position:absolute;left:395px;top:23px;display:flex} nav button{position:relative;height:30px;padding:0 17px;font-size:16px;color:var(--silver);transition:color .2s} nav button:hover{color:#fff} nav [aria-current],nav [aria-current]:hover{color:var(--dark);font-weight:600} nav [aria-current]:focus-visible{outline-color:var(--blue)} nav :focus-visible{outline-offset:-2px}
+#pill{--c:8px;position:absolute;left:0;top:0;height:30px;background:var(--silver);transition:transform .34s var(--move),width .34s var(--move)}
+.frame{position:absolute;right:30px;top:22px;display:flex} .frame i{width:36px;height:32px;display:grid;place-items:center} .frame svg{width:11px;height:11px;fill:none;stroke:var(--silver);stroke-width:1.300}
+
+/* The screen */
+#screen{position:absolute;left:366px;top:62px;width:742px;height:526px;overflow:hidden;background:var(--black)} #screen::after{content:"";position:absolute;left:0;top:0;width:34px;height:100%;background:linear-gradient(90deg,rgba(0,0,0,.6),transparent);z-index:5;pointer-events:none} section{position:absolute;inset:0;background:var(--black)} section>div{position:absolute;inset:0;padding:30px 34px 0 46px}
+.head{display:flex;align-items:center;justify-content:space-between;height:44px;margin-bottom:10px} .head svg{fill:var(--white)} .head+p{font-size:16px} section h2{font-size:24px;margin:20px 0 6px}
+#blade{position:absolute;left:0;top:0;width:150px;height:526px;z-index:4;transform:translateX(900px)}
+.field{padding:1.500px;background:#6B7080} input{--c:8px;display:block;width:207px;height:39px;padding:0 16px;background:#14161D} input::placeholder{color:var(--quiet);opacity:1} input:focus-visible{outline-offset:-3px}
+
+#map,#roads{position:absolute;inset:0;width:742px;height:526px} #roads{will-change:transform} .ring{fill:none;stroke:#9CA1AF;stroke-opacity:.2;transition:stroke .4s,stroke-opacity .4s} .on .ring{stroke:var(--lit);stroke-opacity:.5} #roads text{font-size:16px;font-weight:600;fill:var(--white)} #roads .small{font-size:14px;font-weight:400;fill:var(--silver)} .legs{transition:opacity .3s} .off .legs,.nomatch .tags{opacity:0} .tags{transition:opacity .3s} #mine *{transition:fill .3s}
+#facts{position:absolute;left:628px;top:613px;display:grid;grid-template-columns:repeat(3,152px);white-space:nowrap} #facts dt{color:var(--silver)} dt{font-size:14px;color:var(--quiet)} dd{font-size:20px;font-weight:600} #past{position:absolute;left:397px;top:626px;display:flex;gap:2px;height:46px;align-items:flex-end} #past i{width:4.300px;height:46px;background:var(--silver);transform-origin:0 100%;transition:transform .5s var(--out),background-color .3s} #past .new{background:var(--lit)}
+
+#list{position:absolute;left:46px;right:10px;top:128px;bottom:0;padding:0 20px 34px 0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,210px);gap:22px 16px;align-content:start} #list::-webkit-scrollbar{width:4px} #list::-webkit-scrollbar-thumb{background:#6B7080}
+.art{--c:14px;height:112px;background:var(--rest);padding:2px} .art div{--c:13px;height:100%;background:linear-gradient(#22252D,#15171D);display:grid;place-items:center;overflow:hidden} .art img{width:100%;height:100%;object-fit:cover;display:block} .art .icon{width:82px;height:82px;object-fit:contain} .mine .art{background:var(--lit)}
+.art img{grid-area:1/1} .art .real{opacity:0;transition:opacity .25s} .game:hover .real{opacity:1} .game b{display:block;font-size:16px;margin:9px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .game p{font-size:14px;color:var(--quiet)} .game .yes{color:var(--white);font-weight:600}
+.ways{display:flex;justify-content:space-between;margin:22px 0 8px} .ways div{width:21px;text-align:center;font-size:14px;color:var(--quiet)} .ways u{--c:6px;display:block;height:196px;background:#191B23;overflow:hidden} .ways i{display:block;height:100%;background:#6B7080;transform-origin:0 100%;transform:scaleY(calc(var(--r)/180));transition:transform .6s var(--out),background-color .3s;transition-delay:calc(var(--i)*18ms)} .ways span{display:block;height:20px;margin-top:4px;transition:opacity .3s .3s} .off .ways i{transform:scaleY(0)} .off .ways span{opacity:0;transition-delay:0s} .on .ways .used{background:var(--lit)} #Routes p{font-size:16px;max-width:600px}
+.row{display:grid;align-items:center;font-size:16px;min-height:62px;border-bottom:1px solid #23262E} .row:last-child{border:0} #Test .row{grid-template-columns:44px 190px 96px 124px 1fr} .stop{position:relative;width:20px;height:20px;--c:4px;background:var(--rest)} .stop::after{content:"";position:absolute;inset:7px;background:var(--black)} .stop.ok{background:#6B7080} .stop.now{background:var(--white)} .stop.slow{background:var(--white);transform:scale(1.35)} #Test .row{border:0;position:relative;color:var(--silver)} #Test .row b{color:var(--white)} #Test .worst{color:var(--white);font-weight:600} #Test .row+.row::before{content:"";position:absolute;left:8px;top:-20px;height:40px;width:4px;background:var(--rest)} #Settings .row{grid-template-columns:1fr 78px;min-height:112px} #Settings b{font-size:20px} .row p{font-size:16px} .rows{margin-top:16px}
+#answer{border-top:1px solid #2C2F38;margin-top:18px} #answer p{font-size:16px} .flip{width:78px;height:36px;position:relative} .flip svg{position:absolute;inset:0} .flip .on{opacity:0;transition:opacity .16s} .flip .thumb{transition:transform .2s var(--out)} .flip[aria-checked=true] .on{opacity:1} .flip[aria-checked=true] .thumb{transform:translateX(36px)}
+
+#dark{position:absolute;inset:0;z-index:10;opacity:.999;background:var(--black)} #intro{position:absolute;inset:0;width:1120px;height:716px;z-index:9;cursor:pointer}
+</style>
+<main><div id="fit"><div id="window" class="off slow">
+<svg id="metal" aria-hidden="true"></svg>
+<div id="face"><svg class="name" role="img" aria-label="Skippr"></svg>
+ <button id="dial"></button>
+ <div id="say" aria-live="polite" aria-atomic="true"><b></b><p></p></div>
+ <div id="read"><p><span class="live">Your ping right now</span><span class="idle">Your last match</span></p><div id="ping"><div id="number"></div><span>ms</span></div><p class="how"><span class="live"><span class="ifslow">On your normal route</span><span class="iffast">40 ms faster</span></span><span class="idle">With Skippr</span></p></div></div>
+<nav><span id="pill" class="cut"></span></nav>
+<div class="frame" aria-hidden="true"><i><svg viewBox="0 0 11 11"><path d="M0 5.500h11"/></svg></i><i><svg viewBox="0 0 11 11"><path d="M.500.500h10v10H.500z"/></svg></i><i><svg viewBox="0 0 11 11"><path d="M.500.500l10 10m0-10l-10 10"/></svg></i></div>
+<div id="screen">
+<section id="Home"><h1 class="heard">Home</h1><svg id="map" role="img" aria-label="Map: the route from your PC to the match server"></svg><svg id="roads" aria-hidden="true"></svg></section>
+<section id="Games" hidden><div><div class="head"><h1 data-word="GAMES"></h1><label class="cut field"><input class="cut" id="find" placeholder="Find a game" aria-label="Find a game"></label></div><p class="quiet">Skippr works with League of Legends for now. The others aren't added yet.</p></div>
+ <div id="list" tabindex="0" role="region" aria-label="Games"></div><p class="quiet" id="none" style="position:absolute;left:46px;top:150px" hidden>No game with that name here.</p></section>
+<section id="Routes" hidden><div><div class="head"><h1 data-word="ROUTES"></h1></div>
+ <h2><span class="ifon">20 routes to the Skippr server in Brussels</span><span class="ifoff">Some routes are faster than others</span></h2><p class="quiet"><span class="ifon">The two blue ones carry your game. When another one gets faster, Skippr changes to it by itself.</span><span class="ifoff">Your provider picks one for your game, and it can be a crowded one. Skippr measures 20 routes and uses the two fastest.</span></p><div class="ways" aria-hidden="true"></div><p class="quiet"><span class="ifon">79 ms to Brussels and 10 ms to the match server make your 89 ms.</span><span class="ifoff">Turn Skippr on to measure them.</span></p></div></section>
+<section id="Test" hidden><div><div class="head"><h1 data-word="TEST"></h1><button class="do cut" id="run">Run the test</button></div><p class="quiet">Find out where the lag comes from. It's light enough to run during a match.</p><div class="rows" id="results"></div><div id="answer" aria-live="polite"><h2></h2><p class="quiet"></p></div></div></section>
+<section id="Settings" hidden><div><div class="head"><h1 data-word="SETTINGS"></h1></div><p class="quiet">Only League's match traffic uses Skippr. Browsing and downloads keep your normal route.</p><div class="rows" id="sets"></div></div></section>
+<svg id="blade" aria-hidden="true"></svg></div>
+<div id="past" role="img" aria-label="Your ping in the last 5 minutes"></div>
+<dl id="facts"><div><dt><span class="live">Last 5 minutes</span><span class="idle">Last match</span></dt><dd><span class="ifslow">121 to 141 ms</span><span class="iffast">86 to 141 ms</span></dd></div><div><dt>Jitter</dt><dd><span class="ifslow">18 ms</span><span class="iffast">3 ms</span></dd></div><div><dt>Lost packets</dt><dd><span class="ifslow">0.1 %</span><span class="iffast">0.03 %</span></dd></div></dl>
+<canvas id="intro" aria-hidden="true"></canvas><div id="dark" hidden></div>
+</div></div>
+<div class="under"><button class="do cut" id="install">Play the install animation</button><button class="do cut" id="daily">Play the daily start</button><button class="do cut" id="match">Show it without a match</button><p>The numbers are examples.</p></div></main>
+<script>
+const D=/*DATA*/;
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],win=$("#window"),PAGES=["Home","Games","Routes","Test","Settings"],now=()=>performance.now()/1000,pause=ms=>new Promise(r=>setTimeout(r,ms)),poly=p=>"M"+p.map(q=>q.join(" ")).join("L")+"Z";
+const ROUTES=[79,80,81,83,121,124,126,128,129,131,133,136,138,140,143,145,148,152,160,175],OFF=Array.from({length:30},(_,i)=>121+i*7%13+(i%9==4?9:0)),ON=OFF.slice(0,12).concat(Array.from({length:18},(_,i)=>86+i*5%7));
+const TESTS=[["Your router","2 ms","0 % lost","Good"],["Your provider","9 ms","0 % lost","Good"],["Links abroad","121 ms","0.1 % lost","Slow"],["Skippr server","79 ms","0 % lost","Good"]];
+const SETS=[["Open when Windows starts","Skippr waits next to the clock. It stays off until you turn it on.",false],["Tell me when League opens","A small message before the match, never during it.",true],["Keep running when I close the window","To close it fully, right-click its icon in the tray.",true]];
+const shape=(c,x=0)=>D.shapes[c][1].map(p=>"M"+p.map(([a,y])=>(x+a+D.lean*(100-y)).toFixed(1)+" "+y).join("L")+"Z").join("");
+function lettering(text,h){let d="",at=0;for(const c of text){const s=c==="1"&&at?76:D.shapes[c][0];d+=shape(c,at+(s-D.shapes[c][0])/2);at+=s+D.gap}const w=at-D.gap+100*D.lean;return `<svg role="img" aria-label="${text}" height="${h}" width="${w*h/100}" viewBox="0 0 ${w} 100"><path fill-rule="evenodd" d="${d}"/></svg>`}
+
+/* ---- The metal. Every plate is cut the same way: a polygon with a slanted edge, lit from the top left. */
+const BODY=[[30,0],[356,0],[370,14],[1090,14],[1120,44],[1120,566],[1106,580],[1106,672],[1080,698],[64,698],[0,634],[0,30]],
+ FACE=[[34,10],[340,10],[354,24],[354,186],[370,202],[370,330],[354,346],[354,688],[68,688],[10,630],[10,34]],
+ GLASS=[[376,62],[1082,62],[1108,88],[1108,561],[1097,572],[602,572],[586,588],[374,588],[366,580],[366,351],[382,335],[382,197],[366,181],[366,72]],
+ TRAY=[[374,604],[592,604],[608,588],[1092,588],[1094,590],[1094,662],[1070,686],[382,686],[366,670],[366,612]],PAST=[[392,618],[584,618],[590,624],[590,672],[584,678],[392,678],[386,672],[386,624]],
+ READ=[[44,490],[320,490],[332,502],[332,652],[320,664],[58,664],[34,640],[34,500]];
+function inset(p,d){return p.map((b,i)=>{const a=p[(i+p.length-1)%p.length],c=p[(i+1)%p.length],n=(s,e)=>{const l=Math.hypot(e[0]-s[0],e[1]-s[1]);return[-(e[1]-s[1])/l,(e[0]-s[0])/l]},m=n(a,b),o=n(b,c),k=d/(1+m[0]*o[0]+m[1]*o[1]);return[+(b[0]+(m[0]+o[0])*k).toFixed(2),+(b[1]+(m[1]+o[1])*k).toFixed(2)]})}
+const mix=(a,b,k)=>"rgb("+a.map((v,i)=>Math.round(v+(b[i]-v)*k))+")";
+function edges(p,wide,dark,light,sink){const q=inset(p,wide);return p.map((a,i)=>{const j=(i+1)%p.length,b=p[j],l=Math.hypot(b[0]-a[0],b[1]-a[1]),lit=((b[1]-a[1])*-.45-(b[0]-a[0])*-.89)/l*(sink?-1:1),c=mix(dark,light,(lit+1)/2);return `<path fill="${c}" stroke="${c}" stroke-width=".4" d="${poly([a,b,q[j],q[i]])}"/>`}).join("")}
+function plate(p,fill,wide,dark,light){return `<path d="${poly(p)}" fill="#050609" stroke="#050609" stroke-width="2"/><path d="${poly(p)}" fill="url(#${fill})"/>${edges(p,wide,dark,light)}<path d="${poly(inset(p,wide))}" fill="url(#grain)"/>`}
+const groove=d=>`<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".55" transform="translate(.8 1.200)"/><path d="${d}" fill="none" stroke="#3A3E49" stroke-width="1.200"/>`;
+const PAINT=`<defs><linearGradient id="silver" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#DADDE5"/><stop offset=".55" stop-color="#BDC1CC"/><stop offset="1" stop-color="#A4A9B5"/></linearGradient><linearGradient id="gun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#363943"/><stop offset="1" stop-color="#1D1F26"/></linearGradient>
+<linearGradient id="well" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5A5F6C"/><stop offset=".5" stop-color="#A4A9B5"/><stop offset="1" stop-color="#F3F5FA"/></linearGradient><linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FAFBFE"/><stop offset=".5" stop-color="#B2B7C2"/><stop offset="1" stop-color="#5E636F"/></linearGradient>
+<linearGradient id="tray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4C515E"/><stop offset="1" stop-color="#33363F"/></linearGradient><filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>
+<pattern id="grain" width="128" height="128" patternUnits="userSpaceOnUse"><image href="${D.grain}" width="128" height="128"/></pattern></defs>`;
+$("#metal").innerHTML=PAINT+`<path class="tab" d="M608 690H1076L1098 668V580H1106L1120 594V678L1086 712H630Z"/>`+plate(BODY,"gun",3,[14,15,19],[98,103,117])+`<path d="${poly(inset(GLASS,-5))}" fill="#06070B"/>`+edges(inset(GLASS,-5),5,[8,9,12],[92,97,110],true)+plate(TRAY,"tray",3,[24,26,32],[132,138,153])+`<path d="${poly(PAST)}" fill="#06070B"/>`+edges(inset(PAST,-3),3,[20,22,27],[120,126,141],true)
+ +`<path d="${poly(FACE)}" transform="translate(9 7)" fill="#000" opacity=".7" filter="url(#soft)" clip-path="url(#inbody)"/><clipPath id="inbody"><path d="${poly(BODY)}" transform="translate(-9 -7)"/></clipPath>`+plate(FACE,"silver",7,[84,89,101],[255,255,255])
+ +groove("M15 104H196L214 86H349")+[0,1,2,3].map(i=>`<path d="M${272+i*16} 70l6.800-34h8l-6.800 34z" fill="#2A2D36"/><path d="M${280+i*16} 70.800l6.800-34" stroke="#fff" stroke-opacity=".7"/>`).join("")
+ +`<path id="pane" d="${poly(READ)}"/>`+edges(inset(READ,-4),4,[88,93,105],[250,251,254],true);
+$("#dark").style.clipPath=`polygon(${BODY.map(([x,y])=>x+"px "+y+"px")})`;$("#screen").style.clipPath=`polygon(${GLASS.map(([x,y])=>x-366+"px "+(y-62)+"px")})`;
+
+/* ---- The dial: twenty-times-three ticks, two rings like in the start animation, and a knob that turns blue */
+$("#dial").innerHTML=`<svg viewBox="0 0 252 252" width="252" height="252" aria-hidden="true"><circle cx="126" cy="126" r="125" fill="url(#well)"/><circle cx="126" cy="126" r="118" fill="#06070B"/>${Array.from({length:60},(_,i)=>`<rect class="tick" style="--i:${i}" x="124.800" y="${i%15?15:12}" width="2.400" height="${i%15?9:14}" transform="rotate(${i*6} 126 126)"/>`).join("")}
+ <circle class="arc b" cx="126" cy="126" r="94" pathLength="100"/><circle class="arc a" cx="126" cy="126" r="87" pathLength="100"/><g class="knob"><circle cx="126" cy="126" r="75" fill="url(#rim)"/><circle cx="126" cy="126" r="71" fill="#1A1AF5"/><circle cx="126" cy="126" r="66" fill="url(#silver)"/><circle cx="126" cy="126" r="66" fill="url(#grain)"/><circle class="lid" cx="126" cy="126" r="70"/><text x="126" y="133"></text></g></svg>`;
+const spin=all(".arc").map((a,i)=>{const r=a.animate({transform:["rotate(-90deg)",`rotate(${i?-450:270}deg)`]},{duration:i?1600:2600,iterations:Infinity});r.pause();return r});
+
+/* ---- The map: land cut from the same metal */
+const node=([x,y],id,title,text,over)=>`<g id="${id}"><path class="box" d="M${x-12} ${y-12}h20l4 4v20h-20l-4-4z" fill="#F1F3F9" stroke="#06070B" stroke-width="4" paint-order="stroke"/><path class="dot" d="M${x-4} ${y-4}h8v8h-8z" fill="#06070B"/><g text-anchor="${over?"end":"start"}"><text x="${over?x-4:x+22}" y="${over?y+32:y}">${title}</text><text class="small" x="${over?x-4:x+22}" y="${over?y+49:y+17}">${text}</text></g></g>`;
+const road=p=>{const far=[0];p.slice(1).forEach((q,i)=>far.push(far[i]+Math.hypot(q[0]-p[i][0],q[1]-p[i][1])));return{p,far,long:far[far.length-1]}},WAY={fast:road(D.fast.concat(D.last.slice(1))),slow:road(D.slow)},SERVER=road(D.fast).long;
+function spot(r,s){let i=1;while(i<r.far.length-1&&r.far[i]<s)i++;const f=(s-r.far[i-1])/(r.far[i]-r.far[i-1]),[a,b]=[r.p[i-1],r.p[i]];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
+function part(r,a,b){if(b<=a)return"";return "M"+[spot(r,a),...r.p.filter((_,i)=>r.far[i]>a&&r.far[i]<b),spot(r,b)].map(q=>q[0].toFixed(1)+" "+q[1].toFixed(1)).join("L")}
+function dashes(r,long,gap,moved,end){let d="";for(let s=moved%(long+gap)-long-gap;s<end;s+=long+gap)d+=part(r,Math.max(0,s),Math.min(end,s+long));return d}
+const tag=([x,y],t,c)=>`<g class="${c}"><path d="M${x-33} ${y-14}h60l6 6v22h-60l-6-6z" fill="${c?"#1A1AF5":"#2C2F38"}" stroke="#06070B" stroke-width="3" paint-order="stroke"/><text x="${x}" y="${y+6}" text-anchor="middle">${t}</text></g>`;
+$("#map").innerHTML=`<defs><linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14161F"/><stop offset="1" stop-color="#262A36"/></linearGradient></defs>`
+ +D.sides.map((s,i)=>`<path d="${s}" fill="${["#0E0F14","#15171D","#3D414D"][i]}"/>`).join("")+`<path d="${D.tops}" fill="url(#far)" stroke="#565B69" stroke-width="1"/><path d="${D.seams}" fill="none" stroke="#0E0F14" stroke-width="1.400"/>`+D.rings.map(r=>`<path class="ring" d="${r}"/>`).join("")+D.dots.map((s,i)=>`<path d="${s}" stroke-linecap="round" stroke="${["#2F3340","#3A3F4E","#4B5162","#5E6579","#767D93"][i]}" stroke-width="${[1.1,1.3,1.6,1.9,2.3][i]}"/>`).join("");
+$("#roads").innerHTML=`<path id="slow" fill="none" stroke-width="5"/><path id="bed" fill="none" stroke="#1A1AF5" stroke-width="12" stroke-linejoin="bevel"/><path id="fast" fill="none" stroke="#F1F3F9" stroke-width="3" stroke-linejoin="bevel"/>`
+ +`<g id="spots">${node(D.pc,"pc","Your PC","Algeria")+node(D.server,"mine","Skippr server","Brussels")+node(D.match,"goal","Match server","EU West",true)}</g>`+`<g class="tags">${tag(spot(WAY.slow,WAY.slow.far[1]+30),"129 ms","")}<g class="legs">${tag(spot(WAY.fast,SERVER*.5),"89 ms","ours")}</g></g>`;
+let on=false,busy=0,grow={from:0,to:0,at:0,time:.7};
+const grown=t=>{const x=Math.min(1,Math.max(0,(t-grow.at)/grow.time));return grow.from+(grow.to-grow.from)*(1-(1-x)**3)};
+function frame(){const t=now();if(intro.on)intro.step(t);
+ if(!$("#Home").hidden&&!(intro.on&&intro.s<intro.plan.open[0]-.05)){const g=grown(t)*WAY.fast.long,idle=IS("nomatch");$("#slow").setAttribute("d",dashes(WAY.slow,11,9,idle?0:t*50,WAY.slow.long));$("#slow").setAttribute("stroke",carry?"#7C8292":"#F1F3F9");
+  $("#bed").setAttribute("d",part(WAY.fast,0,g));$("#fast").setAttribute("d",idle?part(WAY.fast,0,g):dashes(WAY.fast,26,16,t*190,g))}
+ requestAnimationFrame(frame)}
+
+/* ---- On and off */
+const show=n=>{if(show.n!==n){show.n=n;$("#number").innerHTML=lettering(String(n),72)}};
+function count(to){const from=show.n||to,at=now(),id=count.id=(count.id||0)+1;(function go(){if(id!==count.id)return;const x=Math.min(1,(now()-at)/.6);show(Math.round(from+(to-from)*(1-(1-x)**3)));if(x<1)requestAnimationFrame(go)})()}
+const IS=c=>win.classList.contains(c);
+function words(){const idle=IS("nomatch"),[a,b,c,d]=IS("wait")?["Connecting","Finding the fastest routes","Cancel","Cancel connecting"]:on?["Skippr is on",idle?"Ready for your next match":carry?"Your game uses the two fastest routes":"It takes over in about a minute","Turn off","Turn off Skippr"]:["Skippr is off","Turn it on for a lower ping in League","Turn on","Turn on Skippr"];
+ $("#say b").textContent=a;$("#say p").textContent=b;$("#dial text").textContent=c;$("#dial").setAttribute("aria-label",d);spin.forEach(s=>IS("wait")?s.play():s.pause())}
+// What the ping display and the strip show: the match on its normal route, or on Skippr's, when the display fills with blue. Without a match both keep the last one.
+function ride(to,atonce){carry=to;const fast=to||IS("nomatch");win.classList.toggle("carry",to);win.classList.toggle("fast",fast);win.classList.toggle("slow",!fast);const n=fast?89:129;atonce?(count.id=(count.id||0)+1,show(n)):count(n);all("#past i").forEach((b,i)=>{b.className=fast&&i>11?"new":"";b.style.transitionDelay=atonce?"":i*8+"ms";b.style.transform=`scaleY(${(fast?ON:OFF)[i]/150})`});words()}
+// A match begins on its normal route and Skippr takes over after about a minute; here that minute is shortened.
+const MINUTE=2600;let carry=false;
+async function connect(to,atonce){const id=++busy;if(on!==to&&to)found[3]=null;on=to;win.classList.remove("wait");win.classList.toggle("on",to);win.classList.toggle("off",!to);$("#mine .box").setAttribute("fill",to?"#1A1AF5":"#6B7080");$("#mine .dot").setAttribute("fill",to?"#fff":"#06070B");
+ const t=now();grow={from:atonce?0:grown(t),to:to?1:0,at:t,time:to?.8:.35};ride(false,atonce);results();if(to&&!IS("nomatch")){await pause(MINUTE);if(id===busy&&!IS("nomatch"))ride(true)}}
+// Pressing it again while it connects stops it.
+async function press(to){if(to===(on||IS("wait")))return;if(!to)return connect(false);const id=++busy;win.classList.add("wait");words();await pause(1500);if(id===busy)connect(true)}
+$("#dial").onclick=()=>press(!(on||IS("wait")));
+
+/* ---- Moving between pages: a metal blade runs across the screen and leaves the next page behind it. Forward from the right, back from the left. */
+const EASE="cubic-bezier(.45,0,.15,1)",EDGE=[[30,0],[30,130],[0,160],[0,350],[30,380],[30,526]],side=(e,left)=>`polygon(${(left?[[-400,0],...EDGE.map(([x,y])=>[e+x,y]),[-400,526]]:[...EDGE.map(([x,y])=>[e+x,y]),[1400,526],[1400,0]]).map(([x,y])=>x+"px "+y+"px")})`;
+const BLADE=EDGE.concat([...EDGE].reverse().map(([x,y])=>[x+96,y]));$("#blade").innerHTML=`<path d="${poly(BLADE)}" fill="url(#gun)"/>${edges(BLADE,3,[14,15,19],[120,126,141])}<path d="${poly(inset(BLADE,3))}" fill="url(#grain)"/><path d="M${EDGE.map(([x,y])=>x+48+" "+y).join("L")}" fill="none" stroke="#1A1AF5" stroke-width="5"/>`;
+let page="Home",finish=null;
+function open(next,atonce){if(next===page&&!atonce)return;if(finish)finish();const old=$("#"+page),fresh=$("#"+next),from=PAGES.indexOf(page),to=PAGES.indexOf(next);page=next;
+ all("nav button").forEach((b,i)=>{i===to?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});const b=all("nav button")[to];$("#pill").style.width=b.offsetWidth+"px";$("#pill").style.transform=`translateX(${b.offsetLeft}px)`;
+ PAGES.forEach(p=>{const s=$("#"+p);s.style.zIndex="";s.hidden=s!==fresh&&(atonce||s!==old)});if(atonce||old===fresh)return;
+ const ahead=to>from,time={duration:460,easing:EASE,fill:"both"},a=ahead?790:-180,z=ahead?-180:790;fresh.style.zIndex=3;
+ const runs=[fresh.animate({clipPath:[side(a+48,!ahead),side(z+48,!ahead)]},time),$("#blade").animate({transform:[`translateX(${a}px)`,`translateX(${z}px)`]},time)];
+ const come=(s,far,wait,each)=>all(s).slice(0,20).forEach((g,i)=>g.animate([{transform:far,opacity:0},{}],{duration:320,delay:wait+i*each,easing:"cubic-bezier(.16,1,.3,1)",fill:"backwards"}));
+ if(next==="Games")come(".game","translateY(22px)",200,22);if(next==="Test"||next==="Settings")come("#"+next+" .row",`translateX(${ahead?36:-36}px)`,190,35);
+ const done=finish=()=>{if(finish!==done)return;finish=null;old.hidden=true;fresh.style.zIndex="";runs.forEach(r=>r.cancel())};runs[0].finished.then(done,()=>{})}
+
+/* ---- The other pages */
+$("nav").insertAdjacentHTML("beforeend",PAGES.map(p=>`<button>${p}</button>`).join(""));all("nav button").forEach((b,i)=>b.onclick=()=>open(PAGES[i]));all("[data-word]").forEach(h=>h.innerHTML=lettering(h.dataset.word,38));
+$("#past").innerHTML="<i></i>".repeat(30);$(".ways").innerHTML=ROUTES.map((r,i)=>`<div title="${r} ms"><u class="cut"><i class="${i<2?"used":""}" style="--i:${i};--r:${r}"></i></u><span>${i<2||i===4||i===19?r:""}</span></div>`).join("");
+$("#list").innerHTML=D.games.map(g=>`<article class="game${g.works?" mine":""}"><div class="art cut"><div class="cut">${g.grey?`<img class="${g.icon?"icon":""}" src="${g.grey}" alt="" draggable="false">`:""}<img class="${g.grey?"real ":""}${g.icon?"icon":""}" src="${g.art}" alt="" draggable="false"></div></div><b>${g.name}</b><p${g.works?' class="yes"':""}>${g.works?"Works with Skippr":"Not added yet"}</p></article>`).join("");
+$("#find").oninput=e=>{const q=e.target.value.trim().toLowerCase();let n=0;all(".game").forEach((g,i)=>{const ok=D.games[i].name.toLowerCase().includes(q);g.hidden=!ok;n+=ok});$("#none").hidden=n>0};
+let found=TESTS.map(()=>null);
+function results(){$("#results").innerHTML=TESTS.map((t,i)=>{const got=found[i],r=i===3&&!on&&got?["","","Turn Skippr on to test it"]:got?t.slice(1):["","",got===false?"Measuring":found[0]?"Not tested yet":""];return `<div class="row${i===2&&got?" worst":""}"><i class="stop cut ${got?i===2?"slow":i===3&&!on?"":"ok":got===false?"now":""}"></i><b>${t[0]}</b><span>${r[0]}</span><span>${r[1]}</span><span class="${got?"":"quiet"}">${r[2]}</span></div>`}).join("");
+ const going=found.includes(false),all4=found[0]&&!going;$("#answer h2").textContent=all4?"The links abroad slow you down":going?"Looking for the slow part":"Four places can slow you down";$("#answer p").textContent=all4?on?"Skippr is on and picks the fastest ones.":"Turn Skippr on. It picks the fastest ones.":going?"This takes about two seconds.":"The test checks each of them, from your home to the server."}
+$("#run").onclick=async()=>{$("#run").disabled=true;found=TESTS.map(()=>false);results();for(let i=0;i<TESTS.length;i++){await pause(450);found[i]=true;results()}$("#run").disabled=false};
+const SLOT=[[7,0],[78,0],[78,29],[71,36],[0,36],[0,7]],THUMB=[[9,4],[38,4],[38,27],[33,32],[4,32],[4,9]];
+$("#sets").innerHTML=SETS.map(([a,b,c])=>`<div class="row"><div><b>${a}</b><p class="quiet">${b}</p></div><button class="flip" role="switch" aria-checked="${c}" aria-label="${a}"><svg viewBox="0 0 78 36"><path d="${poly(SLOT)}" fill="#2C2F38" stroke="#6B7080" stroke-width="1.500"/><path class="on" d="${poly(SLOT)}" fill="#1A1AF5" stroke="#3350FF" stroke-width="1.500"/><g class="thumb"><path d="${poly(THUMB)}" fill="url(#silver)"/>${edges(THUMB,2,[92,97,109],[252,253,255])}</g></svg></button></div>`).join("");all(".flip").forEach(f=>f.onclick=()=>f.setAttribute("aria-checked",f.getAttribute("aria-checked")!=="true"));
+$("#match").onclick=e=>{const none=win.classList.toggle("nomatch");e.target.textContent=none?"Show it in a match":"Show it without a match";on?connect(true):ride(false)};
+
+/* ---- The start. A mark, rings that draw themselves, and while it installs a number that runs to 100. Then the rings tip over like a gyroscope
+   into one line, the name shoots up out of the line, and the line opens the app like a door. Something moves in every single picture. */
+const PLAN={install:{draw:[.1,1.15],count:[.55,3.4],tip:[3.1,4.55],line:[4.25,4.85],rise:[4.6,5.3],open:[5.15,5.9]},daily:{draw:[0,.5],tip:[.34,1.02],line:[.86,1.16],rise:[1.04,1.48],open:[1.38,2.03]}};
+const RINGS=[[178,1,.35,1,1],[166,3.5,.95,-1,-1],[152,1,.3,.7,1],[92,3.5,.8,1,-1],[80,1,.4,-1.2,1]],MID=[560,350],NAME=[36,36,.34],WORD=[..."SKIPPR"].map(c=>[D.shapes[c][0],new Path2D(shape(c))]),WIDE=WORD.reduce((a,w)=>a+w[0]+D.gap,-D.gap)+100*D.lean;
+const at=(t,[a,b])=>Math.min(1,Math.max(0,(t-a)/(b-a))),soft=x=>1-(1-x)**3,both=x=>x<.5?4*x**3:1-(-2*x+2)**3/2,ink=$("#intro").getContext("2d"),digits=Object.fromEntries([..."0123456789"].map(c=>[c,new Path2D(shape(c))]));
+const body=new Path2D(poly(BODY)),faceShape=new Path2D(poly(FACE));
+$(".name").innerHTML=`<g transform="translate(${NAME[0]} ${NAME[1]}) scale(${NAME[2]})">${WORD.map((w,i)=>`<path fill-rule="evenodd" transform="translate(${WORD.slice(0,i).reduce((a,b)=>a+b[0]+D.gap,0)} 0)" d="${shape("SKIPPR"[i])}"/>`).join("")}</g>`;
+function door(o){const jog=[[-20,0],[330,0],[352,-22],[768,-22],[790,0],[1140,0]],top=new Path2D(poly([[-20,-20],[1140,-20],...[...jog].reverse().map(([x,y])=>[x,MID[1]+y-o])])),low=new Path2D(poly([...jog.map(([x,y])=>[x,MID[1]+y+o]),[1140,740],[-20,740]]));return[top,low,jog]}
+const intro={on:false,began:0,plan:null,
+ cover(yes){win.classList.toggle("starting",yes);[...win.children].forEach(e=>{if(e.id!=="intro"&&e.id!=="dark")e.inert=yes});$("#intro").hidden=!yes},
+ play(kind){intro.plan=PLAN[kind];intro.on=true;intro.began=0;intro.s=0;intro.fast=false;const c=$("#intro"),k=Math.min(2,devicePixelRatio||1);c.width=1120*k;c.height=716*k;intro.cover(true);connect(false,true);open("Home",true);intro.draw(0);
+  // The first time, everything heavy is painted once behind a black cover. It begins when the pictures have come quickly for a while, so nothing can hold it up.
+  const id=intro.id=(intro.id||0)+1,first=!intro.ready,tries=[.8,2,3.7,4.2,4.9,5.5],from=now();let i=0,quick=0,last=from;intro.ready=true;$("#dark").hidden=!first;
+  const settle=()=>{if(id!==intro.id)return;const t=now();quick=t-last<.034?quick+1:0;last=t;if(first&&i<=tries.length){if(i===1||i===5){win.classList.toggle("wait",i===1);words()}PAGES.forEach((p,n)=>$("#"+p).hidden=n!==(i+1)%5);intro.draw(tries[i++]||0)}else if(!first||quick>7||t-from>3){if(first){PAGES.forEach(p=>$("#"+p).hidden=p!==page);$("#dark").hidden=true}intro.began=intro.last=now();return}requestAnimationFrame(settle)};
+  Promise.all(first?all(".art img").map(i=>i.decode().catch(()=>{})):[]).then(()=>requestAnimationFrame(settle))},
+ step(t){if(!intro.began)return;intro.s+=Math.min(.05,Math.max(0,t-intro.last))*(intro.fast&&intro.s<intro.plan.rise[0]?8:1);intro.last=t;if(intro.s>=intro.plan.open[1]){intro.on=false;intro.cover(false);return}intro.draw(intro.s)},
+ skip(){if(intro.on){if(!intro.began){intro.id++;intro.began=intro.last=now()}intro.fast=true}},
+ draw(t){const P=intro.plan,c=ink,k=$("#intro").width/1120,gone=both(at(t,P.open)),[X,Y]=MID;c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,1120,716);c.save();c.clip(body);
+  const [top,low,jog]=door(gone*400);c.fillStyle="#06070B";if(gone){c.fill(top);c.fill(low)}else c.fillRect(0,0,1120,716);
+  const tip=at(t,P.tip),long=at(t,P.line);
+  if(tip<1){
+   // The rings: each draws itself, keeps turning, and tips over on its own axis until all of them lie flat.
+   RINGS.forEach(([r,w,light,turn,flip],i)=>{const drawn=soft(at(t-.07*i,P.draw)),x=both(Math.min(1,Math.max(0,tip*1.24-.06*i))),a=x*Math.PI/2,b=flip*x*Math.PI,from=turn*t*1.1-Math.PI/2+i,N=96,seen=new Path2D,back=new Path2D;let last=null;
+    for(let n=0;n<=N;n++){const e=from+Math.sign(turn)*drawn*(.88+.12*x)*Math.PI*2*n/N,px=r*Math.cos(e),py=r*Math.sin(e),x1=px*Math.cos(b),z1=-px*Math.sin(b),y2=py*Math.cos(a)-z1*Math.sin(a),z2=py*Math.sin(a)+z1*Math.cos(a),f=900/(900-z2),q=[X+x1*f,Y+y2*f,z2];if(last){const p=(last[2]+q[2]<-2)?back:seen;p.moveTo(last[0],last[1]);p.lineTo(q[0],q[1])}last=q}
+    c.lineWidth=w;c.strokeStyle=`rgba(241,243,249,${light})`;c.stroke(seen);c.globalAlpha=1-.55*Math.min(1,x*4);c.stroke(back);c.globalAlpha=1});
+   const flat=Math.max(0,1-2*both(Math.min(1,Math.max(0,tip*1.24-.18)))),spread=soft(at(t-.1,P.draw));
+   if(flat>0){const count=P.count?at(t,P.count):0,raw=P.count?.5*count+.5*both(count):0,n=Math.round(100*raw);
+    // Twenty nodes, one for each route. They light up as the number grows.
+    c.globalAlpha=flat;for(let i=0;i<20;i++){const e=i/20*Math.PI*2-Math.PI/2+t*.12,r=196+22*(1-spread)+(1-flat)*30,lit=P.count?n>=i*5+5:spread>i/20;c.fillStyle=lit?"#3350FF":"#4A4E5B";const s=(lit?3.6:2.4)*spread;c.fillRect(X+r*Math.cos(e)-s,Y+r*Math.sin(e)-s,s*2,s*2)}
+    c.strokeStyle="rgba(241,243,249,.5)";c.lineWidth=1;for(let i=0;i<4;i++){const e=Math.PI/4+i*Math.PI/2+t*.35,a=106,b=a+34*spread;c.beginPath();c.moveTo(X+a*Math.cos(e),Y+a*Math.sin(e));c.lineTo(X+b*Math.cos(e),Y+b*Math.sin(e));c.stroke()}
+    if(count>0){c.strokeStyle="#3350FF";c.lineWidth=6;c.beginPath();c.arc(X,Y,124,-Math.PI/2,-Math.PI/2+Math.PI*2*raw);c.stroke()}
+    c.globalAlpha=1;
+    // The middle: first the I of the logo, then the number. Both fall flat with the rings.
+    const swap=P.count?at(t,[P.count[0]-.1,P.count[0]+.12]):0,h=soft(at(t,[0,P.draw[0]+.35]));
+    if(swap<1){c.save();c.translate(X,Y);c.scale(.52*(1-swap),.52*h*flat);c.fillStyle="#F1F3F9";c.translate(-22.5,-50);c.fill(new Path2D(shape("I")));c.restore()}
+    if(swap>0){const text=String(n),w=[...text].reduce((a,d)=>a+D.shapes[d][0]+D.gap,-D.gap)+20;c.save();c.translate(X,Y);c.scale(.46*swap,.46*flat);c.fillStyle="#F1F3F9";c.translate(-w/2,-50);for(const d of text){c.fill(digits[d],"evenodd");c.translate(D.shapes[d][0]+D.gap,0)}c.restore();
+     c.globalAlpha=Math.min(swap,flat);c.fillStyle="#C4C8D2";c.font='400 17px Bahnschrift,"DIN Alternate","Segoe UI",sans-serif';c.textAlign="center";c.fillText("Installing",X,Y+252);c.globalAlpha=1}}}
+  // The line: it grows out of the flat rings, turns blue and becomes the edge of the door.
+  if(long>0){const half=178+(620-178)*long*long*(3-2*long),m=at(t,P.rise);c.fillStyle=mix([241,243,249],[51,80,255],long);const bend=both(at(t,[P.open[0]-.3,P.open[0]]));if(!gone){c.strokeStyle=c.fillStyle;c.lineWidth=2+2*long;c.stroke(new Path2D(bend?"M"+jog.map(([x,y])=>x+" "+(Y+y*bend)).join("L"):`M${X-half} ${Y}H${X+half}`))}
+   else{c.strokeStyle="#3350FF";c.lineWidth=4;for(const o of[-1,1])c.stroke(new Path2D("M"+jog.map(([x,y])=>x+" "+(Y+y+o*gone*400)).join("L")))}
+   // The name: every letter shoots up out of the line, taller than it is, and settles. Then it flies to its place on the plate.
+   if(m>0){const fly=both(at(t,[P.open[0]-.02,P.open[1]])),big=1.9,size=big+(NAME[2]-big)*fly,left=X-WIDE*big/2,ground=Y-2-36*bend,x0=left+(NAME[0]-left)*fly,y0=ground+(NAME[1]+100*NAME[2]-ground)*fly;
+    const word=color=>{c.fillStyle=color;let a=0;WORD.forEach(([w,p],i)=>{const s=Math.min(1,Math.max(0,(t-P.rise[0]-i*.045*(P.count?1:.7))/((P.rise[1]-P.rise[0])*.72))),tall=soft(s)*(1+.7*Math.sin(Math.PI*Math.min(1,s))*(1-s));if(tall>0){c.save();c.translate(x0+a*size,y0);c.scale(size,size*tall);c.translate(0,-100);c.fill(p,"evenodd");c.restore()}a+=w+D.gap})};
+    word("#F1F3F9");if(gone){c.save();const open=new Path2D("M-20 -20H1140V740H-20Z");open.addPath(top);open.addPath(low);c.clip(faceShape);c.clip(open,"evenodd");word("#14161D");c.restore()}}}
+  c.restore()}};
+$("#intro").onclick=()=>intro.skip();addEventListener("keydown",e=>{if(intro.on&&(e.key==="Escape"||e.key==="Enter"||e.key===" ")){e.preventDefault();intro.skip()}});$("#install").onclick=()=>intro.play("install");$("#daily").onclick=()=>intro.play("daily");
+
+function fit(){const k=Math.min(1,$("#fit").clientWidth/1120);win.style.transform=`scale(${k})`;$("#fit").style.height=716*k+"px"}
+addEventListener("resize",fit);fit();connect(false,true);intro.play("install");requestAnimationFrame(frame);
+</script></html>
