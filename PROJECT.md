@@ -40,7 +40,7 @@ database's address are left out on purpose.
 | **What it costs** | Nothing, and no card: a student account at Azure and Google's free Firebase plan |
 | **Made with** | C# and WPF (app), Rust (relay), Python and Bash (server). No libraries, drivers or downloads |
 | **State** | Installed and in use. A new design exists as a preview and isn't in the app yet |
-| **Code** | <https://github.com/wadjihcs/Skippr> (private) |
+| **Code** | <https://github.com/wadjihcs/Skippr> (public) |
 
 Former names: League Relay, then PingShift, and Skippr since 29 December 2026.
 
@@ -537,7 +537,7 @@ The installed app still has its first look: dark blue, with cyan and green. Two 
 | Only one copy through Google | Half the data, but the worst moments go from 135 to over 226 ms |
 | A shorter packet | Saves a few bytes of about 209, and every PC and the server would have to change on the same day |
 
-All 172 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
+All 173 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 ## 18. History
 

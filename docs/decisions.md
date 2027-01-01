@@ -320,7 +320,7 @@
     (`raw/2026-12-31T22-59_servers-hosts.txt`). An ordinary path to AWS Paris took 64, to Luxembourg 131 and to Madrid 296, so Paris is the steady one.
     The account starts without a card and with $100 of credit. AWS only opens other regions on its paid plan, which needs a payment method, with "advanced
     features" switched on, which can't be undone. Whether the user's prepaid card is accepted is unknown.
-130. **AWS is out (replaces 129).** It asked for a card and a $1 hold at sign-up, and the user has no money for it. From now on only things that cost nothing and
+130. **AWS is out (replaces 129).** It asked for a card and a $1 hold at sign-up, which the user doesn't want. From now on only things that cost nothing and
     ask for no card.
 131. **Next try: reach the Brussels server through Firebase.** Its Realtime Database passes messages between programs, runs in Belgium, and its Spark plan is free without a payment
     method. Over kept-open HTTPS connections, the first answer of two had a median of 58 and 56 ms from the PC, 95 of 100 under 63 and 61, worst 211 and 205. New
@@ -442,3 +442,5 @@
 172. **No second server for now.** If the one in Brussels fails, pathrelay ends after 10 silent seconds and the normal route carries the match. Amsterdam, as suggested, isn't among the five regions the account allows, and those five share the
     way into Microsoft's network (128), so a second one there would only help against a broken machine. It makes sense once there is a free place without a card outside that network, or regular players who rely on it. Then the app has to
     choose the server first and the paths second, and `server.txt` has to hold more than one.
+173. **The repo is public again.** The user asked for it on 2027-01-02. Before that, every version of every file was searched for the keys (as hex, base64 and raw bytes), the server's and the database's address, and mail addresses. None was
+    there, and every commit carries GitHub's own no-reply address. The installer stays off GitHub, because it holds both addresses. The older repo with the first history stays private.
