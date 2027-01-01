@@ -369,7 +369,8 @@
 148. **Only the lettering of Mudskipper stays.** The user likes its letters and no fish at all, neither the first one nor the three that followed
     (those are in commit 7082618). `docs/design/logos/word.py` draws the name alone in three versions, with the S as the icon, and `word.png`
     shows them on the app's dark background and on the green-blue that the lettering was picked on.
-149. **The logo moves: it lags, then it is fixed.** That was the user's idea. `docs/design/logos/glitch.py` makes `glitch.gif`: the name freezes, tears, loses letters and leaves a red
-    trail for about a second, then snaps into place in green-blue and stays plain. The steps are uneven on purpose, like real lag. Where nothing can move, the logo is the plain name, and the icon is the S.
-150. **Loading tells the same story.** In `loading.gif` the dim name fills in uneven jumps, freezes and falls back, and it snaps into place when the wait is over. `loading-s.gif` does it with the S
-    for small places. The example shows two rounds and then the end; in the app the rounds would go on for as long as the wait does.
+149. **The logo moves: it lags, then it is fixed.** That was the user's idea. The first try (torn strips with a red trail, in commits dc86b98 and 6dfa5cc) looked made by an AI, because it was
+    the glitch effect that everyone uses. `docs/design/logos/lag.py` has no effect at all: the letters fall into place along their own slant, and only their clock lags. It stops, so the
+    word hangs in the air like a staircase, it jumps, falls back, and then everything lands at once. Where nothing can move, the logo is the plain name, and the icon is the S.
+150. **Loading: the letters skip.** One after the other, as the name says, and every second round lags the same way. `loading.gif` and `loading-s.gif` are one round each that repeats without a
+    seam. The letters are never stretched while they hang, because the lettering is what the user picked.
