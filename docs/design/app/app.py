@@ -22,7 +22,7 @@ old = json.load(open(os.path.join(HERE, "..", "skippr.json"), encoding="utf-8"))
 coasts = [chop([place(*p) for p in zip(r[0::2], r[1::2])], 4) for r in old["map"]["land"]]
 land = "".join("M" + "L".join("%g %g" % p for p in r) + "Z" for r in coasts if len(r) > 3 and size(r) > 160 and any(-50 < x < 1100 and -50 < y < 730 for x, y in r))
 games = [{**g, "works": g["name"] == "League of Legends"} for g in old["games"]]
-data = {"gap": GAP, "lean": LEAN, "shapes": SHAPES, "land": land, "brussels": place(4.35, 50.85), "paris": place(2.35, 48.86), "games": games}
+data = {"gap": GAP, "lean": LEAN, "shapes": SHAPES, "land": land, "home": place(*HOME[:2]), "brussels": place(4.35, 50.85), "paris": place(2.35, 48.86), "games": games}
 page = open(os.path.join(HERE, "app.src.html"), encoding="utf-8").read()
 open(os.path.join(HERE, "app.html"), "w", encoding="utf-8", newline="\n").write(page.replace("/*DATA*/", json.dumps(data, separators=(",", ":"))))
 print(len(land), "map,", data["brussels"], data["paris"])

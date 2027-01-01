@@ -395,3 +395,9 @@
     and the window opens while the last one is still landing, in 1.3 s, and nothing stands still or runs backwards (checked at 60 steps a second). `logos/startup.html` and the GIFs there still show the old one.
 158. **Games are cards with their pictures again, as in the app, and pages change with a slanted teal edge:** forward from the right, back from the left, in about half a second. It can be interrupted by the next click.
     Still not drawn: "Server not answering", the small tray window and the installer. The installed app is unchanged until the user says yes.
+159. **The app's colours are the four of the picture the user sent:** black #070103, ink #1F3235, green #5E8779 and cream #E6EAD7, used as in the picture: black behind everything, ink for land and cards, green for what
+    Skippr does, cream for text. Steps between them only where one thing has to stand out from another. Small text is never green on ink (3.3 to 1 is too little). They replace the teal in the app; the logo's own
+    files and the app icon still have the teal and follow when the design is built.
+160. **Three on/off buttons in one preview.** The user turned down the large TURN ON block and the power sign, and said everything else is good. So the page has three to try in place: a large switch like those in
+    Settings, a choice between Normal and Skippr with the menu's marker, and a plain button that says Connect or Disconnect. All fill up while it connects, and pressing again stops it. The PC is now a mark on
+    the map like the two servers, where the power button of decision 156 was.
