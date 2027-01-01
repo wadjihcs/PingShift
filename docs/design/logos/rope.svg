@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <path fill="none" stroke="#17140F" stroke-width="13.3" d="M63 19.500C45 11 23 17 23 34C23 55 77 45 77 66C77 83 55 89 37 80.500"/>
+  <path transform="matrix(0.891 0.454 -0.454 0.891 63 19.5)" fill="#DE1029" fill-rule="evenodd" d="M-4 -7.200L21 -8.600C26 -8.800 29 -5 29 0C29 5 26 8.800 21 8.600L-4 7.200Z"/>
+  <path transform="matrix(0.891 0.454 -0.454 0.891 63 19.5)" fill="#17140F" fill-rule="evenodd" d="M4 -7.700L7.500 -7.900V7.900L4 7.700Z"/>
+  <path transform="matrix(-0.891 -0.454 0.454 -0.891 37 80.5)" fill="#DE1029" fill-rule="evenodd" d="M-4 -7.200L21 -8.600C26 -8.800 29 -5 29 0C29 5 26 8.800 21 8.600L-4 7.200Z"/>
+  <path transform="matrix(-0.891 -0.454 0.454 -0.891 37 80.5)" fill="#17140F" fill-rule="evenodd" d="M4 -7.700L7.500 -7.900V7.900L4 7.700Z"/>
+</svg>

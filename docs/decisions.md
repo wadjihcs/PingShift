@@ -357,3 +357,12 @@
     (worst 191). A match's load over two lanes lost 0 of 1600 packets (`raw/2026-12-31T23-51_google-lanes-in-skippr.txt`). With the 10 ms to Riot that is about 94 ms in the game. No match has been played over it yet.
 145. **The server only got `detour.py` and its service.** pathrelay's server half didn't change, so it kept running and no match could notice. The whole text from `--server-update`
     has not run on a server since the detour was added to it.
+
+## Logos, third round
+
+146. **Four logos that start from the word "skip",** because the user asked for some that don't look made by an AI: Rope (the S is a skipping
+    rope), Mudskipper (a fish that takes the land), Signal flags (the ships' code for S K I P P R) and Hop (the dot of the i lands on the r).
+    The shapes and letters are written by hand in `docs/design/logos/draw.py`: flat colours, no font, no image generator, no glow and no
+    orange. `render.ps1` and `sheet.py` make `logos.png` from them.
+147. **Each icon is checked at 16 pixels.** So the fish shows only its head there, and the flags only four of the six. The app keeps its current icon
+    until the user picks one.
