@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{addr, config, drain, one, serve, serve_on, socket, HOME};
+use common::{addr, config, drain, one, serve, serve_on, socket, wait_for, HOME};
 use pathrelay::client::door::Door;
 use pathrelay::client::{Client, Config};
 use pathrelay::domain::key::Key;
@@ -80,8 +80,7 @@ fn two_players(copies: usize) {
 
     // B's PC goes dark while its match server keeps talking. A must not notice, and must not get B's packets.
     b.game.send_to(b"Bu.", b.door).unwrap();
-    thread::sleep(Duration::from_millis(50));
-    let back = drain(&b.riot)[0].1;
+    let back = wait_for(&b.riot, 1)[0].1;
     b.client = None;
     let (up, down) = thread::scope(|s| {
         let noise = s.spawn(|| {
@@ -116,14 +115,13 @@ struct Wire {
 }
 
 impl Wire {
-    fn connect(server: SocketAddr, key: &Key) -> Option<Self> {
+    fn connect(server: SocketAddr, key: &Key) -> Self {
         let (socket, ours) = (socket(), random().unwrap());
         let hello = hello(key, &ours);
         socket.send_to(&hello, server).unwrap();
-        let mut buf = [0; 100];
-        let n = socket.recv(&mut buf).ok()?;
-        let session = Session::new(key, &ours, &read_welcome(key, &ours, &buf[..n])?, Side::Client);
-        Some(Self { socket, session, hello, sent: Vec::new() })
+        let theirs = read_welcome(key, &ours, &wait_for(&socket, 1)[0].0).unwrap();
+        let session = Session::new(key, &ours, &theirs, Side::Client);
+        Self { socket, session, hello, sent: Vec::new() }
     }
 
     fn send(&mut self, server: SocketAddr, message: &Message) {
@@ -133,10 +131,10 @@ impl Wire {
         self.sent.push(out);
     }
 
-    /// The contents of the game packets that arrived, and the number of answers to probes.
-    fn got(&mut self) -> (Vec<Vec<u8>>, usize) {
+    /// Waits for `n` packets. Returns the contents of the game packets among all that arrived, and the number of answers to probes.
+    fn got(&mut self, n: usize) -> (Vec<Vec<u8>>, usize) {
         let (mut game, mut acks) = (Vec::new(), 0);
-        for (mut p, _) in drain(&self.socket) {
+        for (mut p, _) in wait_for(&self.socket, n) {
             match self.session.open(&mut p) {
                 Some(Message::Game(_, body)) => game.push(body.to_vec()),
                 Some(Message::Ack { .. }) => acks += 1,
@@ -153,17 +151,16 @@ const PROBE: Message = Message::Probe { seq: 1, active: true };
 #[test]
 fn replies_are_not_even_sent_to_another_player() {
     let server = serve(&[A, B]);
-    let mut pcs = [A, B].map(|key| (Wire::connect(server.at, &key).unwrap(), socket()));
+    let mut pcs = [A, B].map(|key| (Wire::connect(server.at, &key), socket()));
     for (pc, riot) in &mut pcs {
         pc.send(server.at, &PROBE);
         pc.send(server.at, &Message::Game(Flow { port: 1, server: addr(riot) }, b"hello"));
     }
-    let back = [drain(&pcs[0].1)[0].1, drain(&pcs[1].1)[0].1];
-    assert!(pcs.iter_mut().all(|(pc, _)| pc.got() == (vec![], 1)));
+    let back = [wait_for(&pcs[0].1, 1)[0].1, wait_for(&pcs[1].1, 1)[0].1];
+    assert!(pcs.iter_mut().all(|(pc, _)| pc.got(1) == (vec![], 1)));
     for (own, other) in [(0, 1), (1, 0)] {
         pcs[own].1.send_to(b"reply", back[own]).unwrap();
-        thread::sleep(Duration::from_millis(50));
-        assert_eq!(pcs[own].0.got(), (vec![b"reply".to_vec()], 0));
+        assert_eq!(pcs[own].0.got(1), (vec![b"reply".to_vec()], 0));
         assert!(drain(&pcs[other].0.socket).is_empty());
     }
 }
@@ -173,11 +170,11 @@ fn recorded_packets_are_worth_nothing() {
     let server = serve(&[A]);
     let (riot, thief) = (socket(), UdpSocket::bind("127.0.0.2:0").unwrap());
     thief.set_read_timeout(Some(Duration::from_millis(100))).unwrap();
-    let mut old = Wire::connect(server.at, &A).unwrap();
+    let mut old = Wire::connect(server.at, &A);
     let flow = Flow { port: 1, server: addr(&riot) };
     old.send(server.at, &PROBE);
     old.send(server.at, &Message::Game(flow, b"one"));
-    let back = drain(&riot)[0].1;
+    let back = wait_for(&riot, 1)[0].1;
     let replay = |wire: &Wire| {
         for packet in std::iter::once(&wire.hello).chain(&wire.sent) {
             thief.send_to(packet, server.at).unwrap();
@@ -186,13 +183,12 @@ fn recorded_packets_are_worth_nothing() {
         assert!(drain(&riot).is_empty(), "the thief reached Riot");
     };
     replay(&old); // while the connection runs
-    let mut new = Wire::connect(server.at, &A).unwrap();
+    let mut new = Wire::connect(server.at, &A);
     new.send(server.at, &PROBE);
-    assert_eq!(new.got(), (vec![], 1));
+    assert_eq!(new.got(1), (vec![], 1));
     replay(&old); // after the PC moved to another one
     riot.send_to(b"reply", back).unwrap();
-    thread::sleep(Duration::from_millis(50));
-    assert_eq!(new.got(), (vec![b"reply".to_vec()], 0)); // and the match went on over the new connection
+    assert_eq!(new.got(1), (vec![b"reply".to_vec()], 0)); // and the match went on over the new connection
     assert!(drain(&thief).is_empty());
 }
 
@@ -200,26 +196,29 @@ fn recorded_packets_are_worth_nothing() {
 #[test]
 fn a_hello_alone_changes_nothing() {
     let server = serve(&[A]);
-    let mut pc = Wire::connect(server.at, &A).unwrap();
+    let mut pc = Wire::connect(server.at, &A);
     pc.send(server.at, &PROBE);
     for _ in 0..48 {
-        assert!(Wire::connect(server.at, &A).is_some());
+        Wire::connect(server.at, &A);
     }
     pc.send(server.at, &PROBE);
-    assert_eq!(pc.got().1, 2);
-    assert!(Wire::connect(server.at, &B).is_none(), "a key that isn't on the list");
+    assert_eq!(pc.got(2).1, 2);
+    let stranger = socket();
+    stranger.send_to(&hello(&B, &random().unwrap()), server.at).unwrap();
+    Wire::connect(server.at, &A); // its answer shows that the server has read the stranger's hello before
+    assert!(drain(&stranger).is_empty(), "a key that isn't on the list");
 }
 
 #[test]
 fn only_riot_can_be_reached() {
     let server = serve(&[A]);
-    let mut pc = Wire::connect(server.at, &A).unwrap();
+    let mut pc = Wire::connect(server.at, &A);
     let (riot, other) = (socket(), UdpSocket::bind("127.0.0.3:0").unwrap());
     other.set_read_timeout(Some(Duration::from_millis(100))).unwrap();
     for to in [&other, &riot] {
         pc.send(server.at, &Message::Game(Flow { port: 1, server: addr(to) }, b"hello"));
     }
-    assert_eq!(drain(&riot).len(), 1);
+    assert_eq!(wait_for(&riot, 1).len(), 1);
     assert!(drain(&other).is_empty());
 }
 

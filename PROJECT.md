@@ -370,8 +370,8 @@ Measured on 31 December: 84 ms to the server through Google while the best direc
 | App (C#, XAML) | 4,434 |
 | Installer | 485 |
 | App tests | 1,655 |
-| pathrelay (Rust), with the tests inside its files | 2,317 |
-| pathrelay's tests with real connections | 612 |
+| pathrelay (Rust), with the tests inside its files | 2,341 |
+| pathrelay's tests with real connections | 615 |
 | Server scripts | 381 |
 | Measuring scripts | 427 |
 
@@ -432,12 +432,11 @@ powershell -ExecutionPolicy Bypass -File desktop\setup\build.ps1
 | Tests | Result |
 |---|---|
 | App: rules, windows, start, real relay | 66 of 66 passed, and all layers stand on their own |
-| pathrelay: inside its files | 31 of 31 passed |
+| pathrelay: inside its files | 32 of 32 passed |
 | pathrelay: simulated networks | 5 of 5 passed |
-| pathrelay: real server with players | 8 of 8 when run one at a time. All at once, 2 of 4 runs had one failure, in different tests |
+| pathrelay: real server with players | 8 of 8 passed. Also in all 12 runs on an overloaded PC |
 
-The failures come from the test, as far as I can tell: it waits only 20 ms for the server's first answer, which is too short when eight tests share a busy PC. It is not
-fixed yet.
+The simulated networks measure real milliseconds, so they need a PC that isn't busy. With every core overloaded they can fail although nothing is wrong.
 
 The whole server was also tested on Ubuntu 24.04 in Docker with two PCs at once: 500 of 500 packets back for each, and none of the other's.
 
@@ -499,7 +498,7 @@ The installed app still has its first look: dark blue, with cyan and green. Two 
 | Cloudflare Workers or Railway as a middle stop | Their rules forbid relays |
 | A virtual network card | Needs a signed driver, and could upset Vanguard |
 
-All 165 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
+All 167 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 ## 18. History
 
@@ -529,7 +528,6 @@ All 165 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 **Open**
 
 - The fair evening comparison from chapter 15.
-- The test that sometimes fails from chapter 14.
 - The full text from `--server-update` hasn't run on a server since the way through Google was added. Only that part was installed by hand.
 - The secret keys should be replaced once, because they were shown in a chat during the work.
 - Two empty resource groups in Azure can be deleted.

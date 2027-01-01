@@ -421,3 +421,7 @@
     route, a scale on the routes, a line from the slow step to the answer of the test, and SKIPPR as a Code 39 barcode. Parts: screws, slots, rulers, corner marks. No invented codes or small print, and blue stays Skippr's colour.
 166. **`PROJECT.md` tells the whole project in one file.** The user asked for it on 2027-01-02. It repeats what the other documents say in short and links to them, so a change of a rule or a number has to reach it
     too. It names no key, no address of the server or the database, and no mail address. While writing it, `tests/server.rs` failed in 2 of 4 runs, each time in another test, and never with one test at a time (2 runs).
+167. **On Windows, pathrelay now looks at a packet before it takes it.** Two reasons made `tests/server.rs` fail (decision 166). The tests waited only 20 ms for an answer: a fresh server's first one took 0.6 ms on a calm PC,
+    but 109 ms and up to 928 on an overloaded one. They now wait until it is there. And a wait that runs out on Windows can swallow a packet that arrives at that moment, as decision 143 saw in the simulated network. Side by side
+    on a busy PC, 26 of 2016 replies were lost that way, all where a wait of 200 ms ended, and 0 of 2016 when `net::receive` peeks first. In a match this hardly matters, because packets come far more often than every 200 ms.
+    Linux doesn't need it, so the server stays as it is. Before, 1 of 6 runs of these tests passed on an overloaded PC, now 12 of 12. `tests/paths.rs` measures real milliseconds and still needs a PC that isn't busy.

@@ -4,6 +4,7 @@
 use pathrelay::domain::key::Key;
 use pathrelay::domain::network::Network;
 use pathrelay::lock;
+use pathrelay::net::{receive, PACKET};
 use pathrelay::server::{self, config::Config};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, UdpSocket};
 use std::ops::RangeInclusive;
@@ -13,6 +14,8 @@ use std::thread;
 use std::time::Duration;
 
 pub const HOME: Ipv4Addr = Ipv4Addr::LOCALHOST;
+/// How long something that has to arrive may take. On a busy PC a new server's first answer can need most of a second.
+const PATIENCE: Duration = Duration::from_secs(5);
 
 /// A port on this PC that waits a moment for packets.
 pub fn socket() -> UdpSocket {
@@ -33,10 +36,25 @@ pub fn one(port: u16) -> RangeInclusive<u16> {
     port..=port
 }
 
+/// The next packet on a socket, and where it came from. `None` if the socket's time is up.
+fn next(s: &UdpSocket) -> Option<(Vec<u8>, SocketAddr)> {
+    let mut buf = [0; PACKET];
+    receive(s, &mut buf).map(|(n, from)| (buf[..n].to_vec(), from))
+}
+
 /// Everything that is waiting on a socket, and where it came from.
 pub fn drain(s: &UdpSocket) -> Vec<(Vec<u8>, SocketAddr)> {
-    let mut buf = [0u8; 2048];
-    std::iter::from_fn(|| s.recv_from(&mut buf).ok().map(|(n, from)| (buf[..n].to_vec(), from))).collect()
+    std::iter::from_fn(|| next(s)).collect()
+}
+
+/// Waits until `n` packets are there, and takes whatever else is waiting too. Fewer come back only if they don't arrive.
+pub fn wait_for(s: &UdpSocket, n: usize) -> Vec<(Vec<u8>, SocketAddr)> {
+    let short = s.read_timeout().unwrap();
+    s.set_read_timeout(Some(PATIENCE)).unwrap();
+    let mut got: Vec<_> = (0..n).map_while(|_| next(s)).collect();
+    s.set_read_timeout(short).unwrap();
+    got.extend(drain(s));
+    got
 }
 
 /// A server for these PCs, whose match servers are on this PC.
