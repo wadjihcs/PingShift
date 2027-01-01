@@ -173,17 +173,19 @@ $("#match").onclick=e=>{const none=win.classList.toggle("nomatch");e.target.text
    Then Skippr kicks in, in blue, and the rest is there in a moment: the rings tip over into one line, the name shoots out of it and the line opens the app like a door.
    lag: [from this second, progress at its start, at its end, how far it tears]. Where start and end are the same it hangs and keeps tearing. */
 const PLAN={
- install:{count:true,lag:[[0,.04,.24,0],[.25,.1,.24,50],[.42,.24,.24,60],[.55,.48,.62,70],[.76,.36,.5,70],[.94,.5,.5,80],[1.07,.74,.88,80],[1.28,.56,.7,80],[1.44,.7,.7,100],[1.58,.92,.96,90],[1.66,.96,.96,150]],kick:[1.82,2.32],tip:[2.14,2.96],line:[2.8,3.14],rise:[3.04,3.5],tear:[3.2,3.43],open:[3.44,4.1]},
- daily:{lag:[[0,.1,.4,0],[.13,.22,.44,70],[.24,.6,.7,80],[.35,.7,.7,140]],kick:[.46,.84],tip:[.64,1.2],line:[1.08,1.36],rise:[1.26,1.66],tear:[1.38,1.58],open:[1.59,2.2]}};
+ install:{count:true,lag:[[0,.04,.24,0],[.22,.1,.22,120],[.4,.24,.24,150],[.58,.48,.62,140],[.78,.34,.48,170],[.98,.5,.5,200],[1.2,.76,.9,160],[1.42,.54,.68,190],[1.62,.7,.7,240],[1.84,.93,.97,210],[1.98,.96,.96,340]],kick:[2.28,2.78],tip:[2.6,3.42],line:[3.26,3.6],rise:[3.5,3.96],tear:[3.62,4.06],open:[4.06,4.72]},
+ daily:{lag:[[0,.1,.4,0],[.11,.2,.44,130],[.25,.6,.7,170],[.38,.7,.7,300]],kick:[.6,.98],tip:[.78,1.34],line:[1.22,1.5],rise:[1.4,1.8],tear:[1.5,1.84],open:[1.84,2.45]}};
 const RINGS=[[178,1,.35,1,1],[166,3.5,.95,-1,-1],[152,1,.3,.7,1],[92,3.5,.8,1,-1],[80,1,.4,-1.2,1]],MID=[560,350],NAME=[36,36,.34],WORD=[..."SKIPPR"].map(c=>[D.shapes[c][0],new Path2D(shape(c))]),WIDE=WORD.reduce((a,w)=>a+w[0]+D.gap,-D.gap)+100*D.lean;
 const at=(t,[a,b])=>Math.min(1,Math.max(0,(t-a)/(b-a))),soft=x=>1-(1-x)**3,both=x=>x<.5?4*x**3:1-(-2*x+2)**3/2,ink=$("#intro").getContext("2d"),digits=Object.fromEntries([..."0123456789"].map(c=>[c,new Path2D(shape(c))]));
 const body=new Path2D(poly(BODY)),faceShape=new Path2D(poly(FACE));
 $(".name").innerHTML=`<g transform="translate(${NAME[0]} ${NAME[1]}) scale(${NAME[2]})">${WORD.map((w,i)=>`<path fill-rule="evenodd" transform="translate(${WORD.slice(0,i).reduce((a,b)=>a+b[0]+D.gap,0)} 0)" d="${shape("SKIPPR"[i])}"/>`).join("")}</g>`;
 // The same seed always gives the same pieces, so a picture can be drawn twice and looks the same.
 const chance=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
-function pieces(seed,force,top,height){const out=[];for(let y=0,i=0;y<height;i++){const h=Math.min(height-y,[10,20,30,50,70,100][Math.floor(chance(seed,i)*6)]),r=chance(seed+.37,i);out.push([top+y,h,r<.36?0:Math.round((chance(seed+.71,i)*2-1)*force/5)*5,r]);y+=h}return out}
-function lag(P,t){let i=0;while(i+1<P.lag.length&&t>=P.lag[i+1][0])i++;const[a,from,to,force]=P.lag[i],end=i+1<P.lag.length?P.lag[i+1][0]:P.kick[0];return{p:from+(to-from)*at(t,[a,end]),force:t<P.kick[0]&&(from===to||t-a<.075)?force:0,seed:i*7+Math.floor((t-a)/.05)}}
-const SIZE=1.12,SCENE=[190,10,740,700],scene=document.createElement("canvas");
+function pieces(seed,force,top,height){const out=[],still=force>200?.1:.24;for(let y=0,i=0;y<height;i++){const h=Math.min(height-y,[10,20,30,50,70,100][Math.floor(chance(seed,i)*6)]),r=chance(seed+.37,i);out.push([top+y,h,r<still?0:Math.round((chance(seed+.71,i)*2-1)*force/5)*5,r]);y+=h}return out}
+// Solid blocks, the way a broken video picture shows squares. They sit on a grid of 20 by 10.
+function blocks(c,seed,force,[x,y,w,h],colours){for(let i=0;i<force/16;i++){const v=n=>chance(seed+n,i);c.fillStyle=colours[Math.floor(v(.17)*colours.length)];c.fillRect(x+Math.floor(v(.43)*w/20)*20,y+Math.floor(v(.59)*h/10)*10,[20,40,40,80,160][Math.floor(v(.83)*5)],[10,10,10,20,30][Math.floor(v(.91)*5)])}}
+function lag(P,t){let i=0;while(i+1<P.lag.length&&t>=P.lag[i+1][0])i++;const[a,from,to,force]=P.lag[i],end=i+1<P.lag.length?P.lag[i+1][0]:P.kick[0],hang=from===to&&t<end;return{p:from+(to-from)*at(t,[a,end]),hang,force:hang||t<end&&t-a<.11||t>=P.kick[0]&&t<P.kick[0]+.07?force:0,seed:i*11+Math.floor((t-a)/.042)}}
+const SIZE=1.12,SCENE=[0,0,1120,716],scene=document.createElement("canvas");
 function door(o){const jog=[[-20,0],[330,0],[352,-22],[768,-22],[790,0],[1140,0]],top=new Path2D(poly([[-20,-20],[1140,-20],...[...jog].reverse().map(([x,y])=>[x,MID[1]+y-o])])),low=new Path2D(poly([...jog.map(([x,y])=>[x,MID[1]+y+o]),[1140,740],[-20,740]]));return[top,low,jog]}
 const intro={on:false,began:0,plan:null,
  cover(yes){win.classList.toggle("starting",yes);[...win.children].forEach(e=>{if(e.id!=="intro"&&e.id!=="dark")e.inert=yes});$("#intro").hidden=!yes},
@@ -200,8 +202,9 @@ const intro={on:false,began:0,plan:null,
   if(tip<1){if(now.force){
     // Torn: the picture is drawn aside and put down in strips that slipped. A few squares got lost on the way.
     const q=scene.getContext("2d"),[x,y,w,h]=SCENE;q.setTransform(k,0,0,k,-x*k,-y*k);q.clearRect(x,y,w,h);intro.rings(q,t,tip,now);
-    for(let i=0;i<7;i++)q.clearRect(X-210+Math.floor(chance(now.seed+.13,i)*21)*20,Y-210+Math.floor(chance(now.seed+.29,i)*42)*10,i%2?40:20,10);
-    for(const[a,b,dx]of pieces(now.seed,now.force,y,h))c.drawImage(scene,0,(a-y)*k,w*k,b*k,x+dx,a,w,b)}
+    const on=t>=P.kick[0],area=[X-330,Y-270,640,540],roll=now.hang&&chance(now.seed,.5)>.45?Math.round((chance(now.seed,.7)*2-1)*now.force/50)*10:0;blocks(q,now.seed+.05,now.force*.8,area,["#06070B"]);
+    for(const[a,b,dx,r]of pieces(now.seed,now.force,y,h)){if(r>.8){const from=X-200+chance(now.seed,a)*400;c.drawImage(scene,from*k,a*k,5*k,b*k,x+dx+X-330,a+roll,660,b)}else c.drawImage(scene,0,a*k,w*k,b*k,x+dx,a+roll,w,b)}
+    blocks(c,now.seed+.21,now.force*.5,area,on?["#3350FF","#3350FF","#F1F3F9"]:["#F1F3F9","#8E939F","#3A3E4B","#06070B"])}
    else intro.rings(c,t,tip,now)}
   // The line: it grows out of the flat rings, turns blue and becomes the edge of the door.
   if(long>0){const half=178*SIZE+(620-178*SIZE)*long*long*(3-2*long),m=at(t,P.rise);c.fillStyle=mix([241,243,249],[51,80,255],long);const bend=both(at(t,[P.open[0]-.3,P.open[0]]));if(!gone){c.strokeStyle=c.fillStyle;c.lineWidth=2+2*long;c.stroke(new Path2D(bend?"M"+jog.map(([x,y])=>x+" "+(Y+y*bend)).join("L"):`M${X-half} ${Y}H${X+half}`))}
@@ -209,8 +212,10 @@ const intro={on:false,began:0,plan:null,
    // The name: every letter shoots up out of the line, taller than it is, tears once more and snaps together. Then it flies to its place on the plate.
    if(m>0){const fly=both(at(t,[P.open[0]-.02,P.open[1]])),big=1.9,size=big+(NAME[2]-big)*fly,left=X-WIDE*big/2,ground=Y-2-36*bend,x0=left+(NAME[0]-left)*fly,y0=ground+(NAME[1]+100*NAME[2]-ground)*fly;
     const word=color=>{c.fillStyle=color;let a=0;WORD.forEach(([w,p],i)=>{const s=Math.min(1,Math.max(0,(t-P.rise[0])/(P.rise[1]-P.rise[0])-i*.056)/.72),tall=soft(s)*(1+.7*Math.sin(Math.PI*Math.min(1,s))*(1-s));if(tall>0){c.save();c.translate(x0+a*size,y0);c.scale(size,size*tall);c.translate(0,-100);c.fill(p,"evenodd");c.restore()}a+=w+D.gap})};
-    const torn=at(t,P.tear);
-    if(torn>0&&torn<1)for(const[a,b,dx,r]of pieces(3+Math.floor((t-P.tear[0])/.045),90*(1-torn)+10,Math.round(ground)-250,260)){c.save();c.beginPath();c.rect(0,a,1120,b+.6);c.clip();c.translate(dx,0);word(dx&&r>.8?"#3350FF":"#F1F3F9");c.restore()}
+    // Two hits: a hard one, a moment of calm, and a second smaller one before it holds.
+    const torn=at(t,P.tear),hit=torn<=0||torn>=.9?0:torn<.5?250*(1-torn):torn<.62?0:110*(1-torn)+20,seed=3+Math.floor((t-P.tear[0])/.042);
+    if(hit){const top=Math.round(ground)-250;for(const[a,b,dx,r]of pieces(seed,hit,top,250)){c.save();c.beginPath();c.rect(0,a,1120,b+.6);c.clip();c.translate(X+dx,0);if(r>.55)c.scale(1+chance(seed+.3,a)*hit/180,1);c.translate(-X,0);word(dx&&r>.74?"#3350FF":"#F1F3F9");c.restore()}
+     blocks(c,seed+.31,hit*.6,[60,top,960,240],["#F1F3F9","#3350FF","#06070B","#06070B"])}
     else word("#F1F3F9");
     if(gone){c.save();const open=new Path2D("M-20 -20H1140V740H-20Z");open.addPath(top);open.addPath(low);c.clip(faceShape);c.clip(open,"evenodd");word("#14161D");c.restore()}}}
   c.restore()},
@@ -229,7 +234,8 @@ const intro={on:false,began:0,plan:null,
    const dash=.23*now.p+.05;if(burst<1){c.strokeStyle="#F1F3F9";c.globalAlpha=flat*(1-burst);c.lineWidth=5;c.setLineDash([11,8]);c.beginPath();c.arc(0,0,124,-Math.PI/2,-Math.PI/2+Math.PI*2*(P.count?dash:now.p*.5));c.stroke();c.setLineDash([]);c.globalAlpha=flat}
    if(on){c.strokeStyle="#3350FF";c.lineWidth=6+8*(1-burst);c.beginPath();c.arc(0,0,124,-Math.PI/2,-Math.PI/2+Math.PI*2*raw);c.stroke()}
    // The middle: the number while it installs, otherwise the I of the logo. It falls flat with the rings.
-   const text=P.count?String(n):"I",shapes=P.count?digits:{I:WORD[2][1]},size=P.count?.56:.62,w=[...text].reduce((a,d)=>a+D.shapes[d][0]+D.gap,-D.gap)+20;
+   // While it hangs, the digits are garbled.
+   const text=P.count?[...String(n)].map((d,i)=>now.hang&&chance(now.seed+.66,i)>.45?String(Math.floor(chance(now.seed+.77,i)*10)):d).join(""):"I",shapes=P.count?digits:{I:WORD[2][1]},size=P.count?.56:.62,w=[...text].reduce((a,d)=>a+D.shapes[d][0]+D.gap,-D.gap)+20;
    c.globalAlpha=1;c.save();c.scale(size,size*flat*soft(at(t,[0,.12])));c.fillStyle="#F1F3F9";c.translate(-w/2,-50);for(const d of text){c.fill(shapes[d],"evenodd");c.translate(D.shapes[d][0]+D.gap,0)}c.restore();
    if(P.count){c.globalAlpha=flat;c.fillStyle="#C4C8D2";c.font='400 18px Bahnschrift,"DIN Alternate","Segoe UI",sans-serif';c.textAlign="center";c.fillText("Installing",0,284)}c.globalAlpha=1}
   c.restore()}};

@@ -410,7 +410,8 @@
 163. **The ping display turns blue only when the match really uses Skippr.** A match begins on its normal route and Skippr takes over after about a minute, so pressing the dial first says "It takes over in about a minute" and
     keeps showing the normal ping; the preview shortens that minute. Without a match the display keeps the last match, whatever the dial does. Games that don't work with Skippr yet are grey and show their colours under the mouse.
 164. **The start animation tells what Skippr does: it lags, Skippr kicks in, then it's fast.** It began as a new drawing after the user's example (the preloader of Cosmos Studio: rings, a number, a line, a door); the user then
-    asked for the app's own story in it. For 1.8 seconds the rings and the number lag the way a game does: they slide on, snap back, freeze and tear, only in white, with the dashed arc the map uses for the normal route. Then
-    the arc turns solid blue, twenty streaks shoot out (one per route) and the number runs from 22 to 100 in half a second. The rings tip over into a line, SKIPPR shoots out of it, tears once, snaps together, and the line opens
-    the app like a door. It plays once after installing (4.1 seconds); every other start gets a 2.2-second version without the number. A click skips the lag. The jerks are drawn, never left to the PC: everything heavy is
-    painted once before it begins. No red or blue ghost copies of the name, because the user finds them AI-made.
+    asked for the app's own story in it, and after that for a stronger glitch. For 2.3 seconds the rings and the number lag the way a game does: they slide on, snap back, freeze and tear across the whole window, with solid
+    blocks, smeared strips and garbled digits, only in white and grey, with the dashed arc the map uses for the normal route. Then the arc turns solid blue, twenty streaks shoot out (one per route) and the number runs from 22
+    to 100 in half a second. The rings tip over into a line, SKIPPR shoots out of it, takes a hard hit and a smaller one, locks, and the line opens the app like a door. It plays once after installing (4.7 seconds); every other
+    start gets a 2.5-second version without the number. A click skips the lag. The jerks are drawn, never left to the PC: everything heavy is painted once before it begins. Strips move, they are never doubled: the user finds
+    red ghost copies of the name AI-made.
