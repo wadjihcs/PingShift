@@ -401,3 +401,6 @@
 160. **Three on/off buttons in one preview.** The user turned down the large TURN ON block and the power sign, and said everything else is good. So the page has three to try in place: a large switch like those in
     Settings, a choice between Normal and Skippr with the menu's marker, and a plain button that says Connect or Disconnect. All fill up while it connects, and pressing again stops it. The PC is now a mark on
     the map like the two servers, where the power button of decision 156 was.
+161. **The switch, the two-sided choice and the plain button were turned down too; everything else stays.** All three were ordinary controls, so the next three each have an idea of their own: a sunburst like the one in
+    the user's colour picture, whose rays light up one by one; a keyboard key that goes down and stays down while Skippr is on, like Caps Lock; and two pieces, "Your PC" and "Server", that fit into each other.
+    In the preview the sunburst's rays have example lengths; in the app each would be one of the last pings. The line below the button is always one line long, or the button would jump when pressed.
