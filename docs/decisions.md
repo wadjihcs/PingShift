@@ -379,3 +379,13 @@
     opens the window along the letters' own slant, while the name goes to its place in the top bar. It takes 2 seconds. Behind it is a picture of the app's real window, from a copy of its code
     that has the name in the top bar and the logo's teal in place of the bright blue. The app itself is unchanged until the user says yes.
 152. **Animations are off in this PC's Windows settings,** as the first preview found out. An app that respects that shows no movement here. The user asked for this one, so Skippr should play it anyway.
+153. **The app's new look is made from the logo.** The user: the app's design doesn't match the logo. The logo is flat, heavy and slanted, and the app had thin lines, glow and round cards. The preview
+    `docs/design/app/app.html` (made by `app.py`) uses only what the logo has: its two flat colours and white, its slant (1 in 5), its cut corners and its lettering, which `letters.py` extends with the numbers
+    and the letters for titles. The ping is the largest thing in the window. Its history is a row of slanted bars. Normal text is Bahnschrift, which is part of Windows and has the same build as the lettering.
+154. **Colour is the switch.** Off is the dark window with a teal block that says TURN ON. Turning it on moves the slanted edge across the window, and everything it passes turns teal; the block that is left
+    is dark and says TURN OFF. So the state can be seen from across the room, without a badge, a card or the map. The start of the app ends in the same picture: the teal leaves to the right and stays as the block.
+    Left out: the map, the cards, the icons in the menu. Not drawn yet: "Server not answering", the small tray window and the installer. The installed app is unchanged until the user says yes.
+155. **A Google server would be faster than Azure at night, but none is free without a card.** Right after the third match (2027-01-01, 21:42 and 21:44) Google's cities answered in 42 to 61 ms (Milan 42, Netherlands and
+    Frankfurt 50 to 55) and every Azure city in 343 to 370 ms with 22 to 36 % unanswered. Skippr's way through Google avoids that: in the match the normal route took 129 ms (median of the first 1.7 minutes, 11 packets lost)
+    and the relay 89 ms (median of 20 minutes, never above 100, 6 lost). A server at Google in the Netherlands or Frankfurt might bring about 60 ms; that is an estimate (50 plus about 10 to Riot, which was
+    measured from Brussels only). Google asks for a payment method, so the server stays in Brussels. Raw: `docs/diag/raw/2027-01-01T21-42_google-azure-after-match.txt`.

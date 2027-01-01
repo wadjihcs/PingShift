@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skippr, the new design</title>
+<style>
+/* Two scenes, one in each of the logo's two colours, lie on top of each other. The upper one is cut along the logo's slant. Turning Skippr on or
+   off moves that cut across the window, and everything it passes changes colour. */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#DDE3E4;color:#0E1F26;font:400 15px/1.4 Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
+main{max-width:1098px;margin:0 auto;padding:24px}
+#fit{position:relative} #window{position:relative;width:1050px;height:680px;transform-origin:0 0;border-radius:8px;overflow:hidden;box-shadow:0 12px 32px rgba(14,31,38,.28)}
+.under{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-top:20px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+
+.scene{position:absolute;inset:0;background:var(--field);color:var(--ink)}
+.night{--field:#0E1F26;--ink:#E8ECF5;--quiet:#9FB4BA;--step:#1D363F;--rest:#3A545D;--mark:#12B5A5;--onmark:#0E1F26}
+.teal{--field:#12B5A5;--ink:#0E1F26;--quiet:#0E1F26;--step:#0F9C8E;--rest:#0B7A70;--mark:#0E1F26;--onmark:#E8ECF5}
+.scene.top{z-index:2;clip-path:polygon(calc(var(--e) + 136px) 0,1300px 0,1300px 680px,var(--e) 680px)}
+.scene svg{display:block;fill:currentColor;overflow:visible}
+.word{position:absolute;inset:0;width:1050px;height:680px;pointer-events:none;z-index:3}
+.rest{transition:opacity .16s} .starting .teal .rest{opacity:0;transition:none}
+
+nav{position:absolute;left:182px;top:22px;display:flex;gap:4px}
+nav button{height:32px;padding:0 13px;font-size:16px;color:var(--quiet)} nav button:hover{color:var(--ink)}
+nav [aria-current]{color:var(--onmark);background:var(--mark);font-weight:600;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)} nav [aria-current]:hover{color:var(--onmark)}
+.frame{position:absolute;right:0;top:0;display:flex} .frame i{width:46px;height:40px;display:grid;place-items:center} .frame svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.2}
+
+.page{position:absolute;left:40px;top:92px;width:660px} .page[hidden]{display:none}
+.quiet{color:var(--quiet)} h2{font-size:25px;font-weight:600;line-height:1.25} .page h2+p{margin-top:4px}
+.ping{display:flex;align-items:flex-end;gap:14px;margin:18px 0 22px} .ping span{font-size:40px;font-weight:600;line-height:.8;margin-left:-18px}
+.idle,.nomatch .live{display:none} .nomatch .idle{display:inline}
+.bars{margin-top:32px} .caption{margin-top:8px;font-size:14px}
+.facts{display:flex;gap:56px;margin-top:28px} .facts dt{font-size:14px;color:var(--quiet)} .facts dd{font-size:21px;font-weight:600}
+.head{display:flex;align-items:center;justify-content:space-between;width:640px;margin-bottom:14px}
+.cut{clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px)}
+.solid{background:var(--mark);color:var(--onmark);font-weight:600;font-size:16px;height:44px;padding:0 20px} .solid:active{transform:scale(.97)} .solid:disabled{opacity:.6;cursor:default}
+input{font:inherit;width:200px;height:38px;padding:0 14px;border:0;background:var(--step);color:var(--ink)} input::placeholder{color:var(--ink);opacity:.85}
+.rows{margin-top:22px} .row{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:46px;font-size:17px}
+.games .row:first-child{background:var(--mark);color:var(--onmark);height:64px;padding:0 20px;font-size:21px;font-weight:600;margin-bottom:10px} .games .row:not(:first-child){padding:0 20px;width:600px} .games .row span:last-child{font-size:15px;font-weight:400}
+.test .row{display:grid;grid-template-columns:160px 90px 90px 1fr;min-height:50px;width:610px} .test b{font-weight:600}
+.set .row{min-height:78px;width:590px} .set p{font-size:15px}
+.flip{flex:none;width:64px;height:30px;position:relative;background:var(--step);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.flip::after{content:"";position:absolute;left:4px;top:4px;width:28px;height:22px;background:var(--ink);clip-path:polygon(4.4px 0,100% 0,calc(100% - 4.4px) 100%,0 100%);transition:transform .16s cubic-bezier(.23,1,.32,1)}
+.flip[aria-checked=true]{background:var(--mark)} .flip[aria-checked=true]::after{transform:translateX(28px);background:var(--onmark)}
+
+.switch{position:absolute;inset:0;width:100%;clip-path:polygon(836px 60px,1050px 60px,1050px 680px,700px 680px,824px 60px)}
+.switch .label{position:absolute;left:0;top:0} .switch p{position:absolute;left:790px;top:420px;width:222px;font-size:16px} .switch b{font-weight:600;display:block;font-size:19px}
+.switch:disabled{cursor:default} .night .switch .label{color:#12B5A5}
+:focus-visible{outline:3px solid currentColor;outline-offset:-5px} .under{--mark:#0E1F26;--onmark:#fff} .under button:focus-visible{outline-color:#fff}
+</style>
+<main><div id="fit"><div id="window" class="starting"></div></div>
+<div class="under"><button class="solid cut" id="again">Start the app again</button><button class="solid cut" id="match" aria-pressed="false">Show it without a match</button><p>Press the teal block to turn Skippr on. The numbers are examples.</p></div></main>
+<script>
+const D={"words": {"129": ["M40 0L66 0L46 100L21 100L34.8 31L13.8 31L17 15ZM96 0L134 0L149.2 19L144.3 43.5L121.5 62.5L93.5 62.5L88.7 66.5L87 75L138 75L133 100L57 100L65.7 56.5L88.5 37.5L116.5 37.5L121.3 33.5L122.2 29L119 25L101 25L96.2 29L95.8 31L70.8 31L73.2 19ZM201 100L163 100L147.8 81L150.2 69L175.2 69L174.8 71L178 75L196 75L200.8 71L202.5 62.5L170.5 62.5L155.3 43.5L160.2 19L183 0L221 0L236.2 19L223.8 81ZM207.5 37.5L185.5 37.5L182.3 33.5L183.2 29L188 25L206 25L209.2 29Z", 240.0], "89": ["M39 0L77 0L92.2 19L88 40L76 50L84 60L79.8 81L57 100L19 100L3.8 81L8 60L20 50L12 40L16.2 19ZM44 25L62 25L65.2 29L64.2 34L59.4 38L41.4 38L38.2 34L39.2 29ZM36.6 62L54.6 62L57.8 66L56.8 71L52 75L34 75L30.8 71L31.8 66ZM144 100L106 100L90.8 81L93.2 69L118.2 69L117.8 71L121 75L139 75L143.8 71L145.5 62.5L113.5 62.5L98.3 43.5L103.2 19L126 0L164 0L179.2 19L166.8 81ZM150.5 37.5L128.5 37.5L125.3 33.5L126.2 29L131 25L149 25L152.2 29Z", 183.0], "GAMES": ["M39 0L77 0L92.2 19L89.6 32L64.6 32L65.2 29L62 25L44 25L39.2 29L30.8 71L34 75L52 75L56.8 71L57.8 66L46.8 66L51.2 44L87.2 44L79.8 81L57 100L19 100L3.8 81L16.2 19ZM126 0L164 0L179.2 19L163 100L138 100L142.6 77L116.6 77L112 100L87 100L103.2 19ZM131 25L149 25L152.2 29L147.6 52L121.6 52L126.2 29ZM194 0L219 0L235 40L267 0L292 0L272 100L247 100L257.8 46L235.2 74L221.2 74L209.8 46L199 100L174 100ZM303 0L371 0L366 25L323 25L320.5 37.5L357.5 37.5L352.5 62.5L315.5 62.5L313 75L356 75L351 100L283 100ZM401 0L439 0L454.2 19L451.8 31L426.8 31L427.2 29L424 25L406 25L401.2 29L400.3 33.5L403.5 37.5L431.5 37.5L446.7 56.5L441.8 81L419 100L381 100L365.8 81L368.2 69L393.2 69L392.8 71L396 75L414 75L418.8 71L419.7 66.5L416.5 62.5L388.5 62.5L373.3 43.5L378.2 19Z", 458.0], "ROUTES": ["M20 0L77 0L92.2 19L85.6 52L66.6 67L79 100L50 100L40.9 70.5L30.9 70.5L25 100L0 100ZM40 25L62 25L65.2 29L62.7 41.5L57.9 45.5L35.9 45.5ZM129 0L167 0L182.2 19L169.8 81L147 100L109 100L93.8 81L106.2 19ZM134 25L152 25L155.2 29L146.8 71L142 75L124 75L120.8 71L129.2 29ZM197 0L222 0L207.8 71L211 75L229 75L233.8 71L248 0L273 0L256.8 81L234 100L196 100L180.8 81ZM284 0L356 0L351 25L327.5 25L312.5 100L287.5 100L302.5 25L279 25ZM367 0L435 0L430 25L387 25L384.5 37.5L421.5 37.5L416.5 62.5L379.5 62.5L377 75L420 75L415 100L347 100ZM465 0L503 0L518.2 19L515.8 31L490.8 31L491.2 29L488 25L470 25L465.2 29L464.3 33.5L467.5 37.5L495.5 37.5L510.7 56.5L505.8 81L483 100L445 100L429.8 81L432.2 69L457.2 69L456.8 71L460 75L478 75L482.8 71L483.7 66.5L480.5 62.5L452.5 62.5L437.3 43.5L442.2 19Z", 522.0], "TEST": ["M20 0L92 0L87 25L63.5 25L48.5 100L23.5 100L38.5 25L15 25ZM103 0L171 0L166 25L123 25L120.5 37.5L157.5 37.5L152.5 62.5L115.5 62.5L113 75L156 75L151 100L83 100ZM201 0L239 0L254.2 19L251.8 31L226.8 31L227.2 29L224 25L206 25L201.2 29L200.3 33.5L203.5 37.5L231.5 37.5L246.7 56.5L241.8 81L219 100L181 100L165.8 81L168.2 69L193.2 69L192.8 71L196 75L214 75L218.8 71L219.7 66.5L216.5 62.5L188.5 62.5L173.3 43.5L178.2 19ZM269 0L341 0L336 25L312.5 25L297.5 100L272.5 100L287.5 25L264 25Z", 341.0], "SETTINGS": ["M39 0L77 0L92.2 19L89.8 31L64.8 31L65.2 29L62 25L44 25L39.2 29L38.3 33.5L41.5 37.5L69.5 37.5L84.7 56.5L79.8 81L57 100L19 100L3.8 81L6.2 69L31.2 69L30.8 71L34 75L52 75L56.8 71L57.7 66.5L54.5 62.5L26.5 62.5L11.3 43.5L16.2 19ZM107 0L175 0L170 25L127 25L124.5 37.5L161.5 37.5L156.5 62.5L119.5 62.5L117 75L160 75L155 100L87 100ZM186 0L258 0L253 25L229.5 25L214.5 100L189.5 100L204.5 25L181 25ZM269 0L341 0L336 25L312.5 25L297.5 100L272.5 100L287.5 25L264 25ZM352 0L377 0L357 100L332 100ZM388 0L413 0L431 50L441 0L466 0L446 100L421 100L403 50L393 100L368 100ZM496 0L534 0L549.2 19L546.6 32L521.6 32L522.2 29L519 25L501 25L496.2 29L487.8 71L491 75L509 75L513.8 71L514.8 66L503.8 66L508.2 44L544.2 44L536.8 81L514 100L476 100L460.8 81L473.2 19ZM583 0L621 0L636.2 19L633.8 31L608.8 31L609.2 29L606 25L588 25L583.2 29L582.3 33.5L585.5 37.5L613.5 37.5L628.7 56.5L623.8 81L601 100L563 100L547.8 81L550.2 69L575.2 69L574.8 71L578 75L596 75L600.8 71L601.7 66.5L598.5 62.5L570.5 62.5L555.3 43.5L560.2 19Z", 640.0], "TURN": ["M20 0L92 0L87 25L63.5 25L48.5 100L23.5 100L38.5 25L15 25ZM103 0L128 0L113.8 71L117 75L135 75L139.8 71L154 0L179 0L162.8 81L140 100L102 100L86.8 81ZM190 0L247 0L262.2 19L255.6 52L236.6 67L249 100L220 100L210.9 70.5L200.9 70.5L195 100L170 100ZM210 25L232 25L235.2 29L232.7 41.5L227.9 45.5L205.9 45.5ZM280 0L305 0L323 50L333 0L358 0L338 100L313 100L295 50L285 100L260 100Z", 358.0], "ON": ["M39 0L77 0L92.2 19L79.8 81L57 100L19 100L3.8 81L16.2 19ZM44 25L62 25L65.2 29L56.8 71L52 75L34 75L30.8 71L39.2 29ZM107 0L132 0L150 50L160 0L185 0L165 100L140 100L122 50L112 100L87 100Z", 185.0], "OFF": ["M39 0L77 0L92.2 19L79.8 81L57 100L19 100L3.8 81L16.2 19ZM44 25L62 25L65.2 29L56.8 71L52 75L34 75L30.8 71L39.2 29ZM107 0L175 0L170 25L127 25L124.2 39L161.2 39L156.2 64L119.2 64L112 100L87 100ZM186 0L254 0L249 25L206 25L203.2 39L240.2 39L235.2 64L198.2 64L191 100L166 100Z", 254.0]}, "gap": 11, "lean": 0.2, "clock": [[0, 0.05, 1], [0.4, 0.45, 0], [0.76, 0.49, 0], [0.83, 0.432, 0], [1.13, 0.45, 0], [1.18, 0.45, 2.5], [1.24, 0.6, 1]], "opens": 1.44, "load": [[0, 0, 1], [1.36, 1.36, 0], [1.72, 1.44, 0], [1.8, 1.33, 0], [2.06, 1.33, 3.2], [2.25, 1.94, 1]], "round": 0.97, "length": 2.24, "shapes": {"S": [76, "M19 0L57 0L76 19L76 31L51 31L51 29L47 25L29 25L25 29L25 33.5L29 37.5L57 37.5L76 56.5L76 81L57 100L19 100L0 81L0 69L25 69L25 71L29 75L47 75L51 71L51 66.5L47 62.5L19 62.5L0 43.5L0 19Z"], "K": [80, "M0 0L25 0L25 38L49 0L78 0L48 47L80 100L50 100L31 67L25 76L25 100L0 100Z"], "I": [25, "M0 0L25 0L25 100L0 100Z"], "P": [76, "M0 0L57 0L76 19L76 53.5L57 72.5L25 72.5L25 100L0 100ZM25 25L47 25L51 29L51 43.5L47 47.5L25 47.5Z"], "R": [79, "M0 0L57 0L76 19L76 52L60 67L79 100L50 100L35 70.5L25 70.5L25 100L0 100ZM25 25L47 25L51 29L51 41.5L47 45.5L25 45.5Z"]}},$=(s,r=document)=>r.querySelector(s),all=(s,r=document)=>[...r.querySelectorAll(s)],EDGE=700,GONE=1060,FULL=-140,MOVE=620;
+const svg=(k,h)=>{const [d,w]=D.words[k];return `<svg role="img" aria-label="${k}" height="${h}" width="${w*h/100}" viewBox="0 0 ${w} 100"><path fill-rule="evenodd" d="${d}"/></svg>`};
+// Slanted bars that stand on one line, like the I in the logo. The height is the time.
+const bars=(list,w,gap,h,top,used=[])=>`<svg width="${list.length*(w+gap)}" height="${h}">`+list.map((v,i)=>{const t=Math.max(3,v/top*h),x=i*(w+gap);return `<path d="M${x} ${h}h${w}l${t*.2} ${-t}h${-w}z" fill="${used.length&&!used.includes(i)?"var(--rest)":"currentColor"}"><title>${v} ms</title></path>`}).join("")+"</svg>";
+const OFF=Array.from({length:30},(_,i)=>121+i*7%13+(i%9==4?9:0)),ON=OFF.slice(0,12).concat(Array.from({length:18},(_,i)=>86+i*5%7));
+const ROUTES=[79,80,81,83,121,124,126,128,129,131,133,136,138,140,143,145,148,152,160,175];
+const TESTS=[["Your router","2 ms","0 %","Good"],["Your provider","9 ms","0 %","Good"],["Links abroad","121 ms","4 %","3 of 16 routes are fast"],["Your server","79 ms","0 %","Good"]];
+const SETS=[["Open when Windows starts","Skippr waits in the tray, next to the clock.",false],["Tell me when League opens","A small message before the match, never during it.",true],["Keep running when I close the window","To close it fully, right-click its icon in the tray.",true]];
+const GAMES=[["League of Legends","Works with Skippr"],["VALORANT","Not added yet"],["Teamfight Tactics","Not added yet"],["Counter-Strike 2","Not added yet"],["Dota 2","Not added yet"],["Overwatch 2","Not added yet"]];
+const PAGES=["Home","Games","Routes","Test","Settings"];
+function scene(on){
+ const ping=on?"89":"129";
+ return `<section class="scene ${on?"teal":"night"}"><svg class="word" viewBox="0 0 1050 680" aria-hidden="true">${[..."SKIPPR"].map(c=>`<path fill-rule="evenodd" d="${D.shapes[c][1]}"/>`).join("")}</svg>
+ <div class="left rest"><nav>${PAGES.map(p=>`<button data-go="${p}">${p}</button>`).join("")}</nav>
+ <div class="page" data-page="Home"><p class="quiet"><span class="live">League of Legends, in a match</span><span class="idle">No match running</span></p><div class="ping">${svg(ping,190)}<span>ms</span></div>
+  <h2><span class="live">${on?"40 ms faster than your normal route":"On your normal route"}</span><span class="idle">${on?"Ready for your next match":"Your last match was on your normal route"}</span></h2>
+  <div class="bars">${bars(on?ON:OFF,13,7,104,160)}</div><p class="caption quiet">Your ping in the last <span class="live">5 minutes</span><span class="idle">match</span></p>
+  <dl class="facts"><div><dt>Jitter</dt><dd>${on?3:18} ms</dd></div><div><dt>Lost packets</dt><dd>${on?"0.03":"0.1"} %</dd></div><div><dt>Goes through</dt><dd>${on?"Your server in Brussels":"Your provider"}</dd></div></dl></div>
+ <div class="page games" data-page="Games"><div class="head">${svg("GAMES",48)}<input class="cut find" placeholder="Find a game" aria-label="Find a game"></div><p class="quiet">Skippr works with League of Legends. Other games can be added one by one.</p>
+  <div class="rows">${GAMES.map((g,i)=>`<div class="row ${i?"":"cut"}"><span>${g[0]}</span><span>${g[1]}</span></div>`).join("")}</div><p class="quiet none" hidden>No game with that name here.</p></div>
+ <div class="page" data-page="Routes"><div class="head">${svg("ROUTES",48)}</div>${on?`<h2>20 ways to your server in Brussels</h2><p class="quiet" style="width:560px">The two solid ones carry your game. Skippr changes them by itself when another one gets faster.</p>
+  <div class="bars">${bars(ROUTES,20,10,190,180,[0,1])}</div><p class="caption">79 and 80 ms, both through Google. The slowest takes 175 ms.</p>`
+  :`<h2>Your provider's links are not equally fast</h2><p class="quiet" style="width:540px;margin-top:10px">Each connection leaves the country over a different link, and some are crowded. Skippr opens 20 ways to your server, measures them four times a second and sends your game over the two fastest.</p>
+  <dl class="facts"><div><dt>Your server</dt><dd>Brussels</dd></div><div><dt>Your key</dt><dd>Made by Skippr</dd></div><div><dt>Setup</dt><dd>Nothing left to do</dd></div></dl>`}</div>
+ <div class="page test" data-page="Test"><div class="head">${svg("TEST",48)}<button class="solid cut run">Run the test</button></div><p class="quiet">Find out where the lag comes from. It's light enough to run during a match.</p><div class="rows results"></div></div>
+ <div class="page set" data-page="Settings"><div class="head">${svg("SETTINGS",48)}</div><p class="quiet">Changes are saved right away.</p>
+  <div class="rows">${SETS.map((s,i)=>`<div class="row"><div><b style="font-weight:600">${s[0]}</b><p class="quiet">${s[1]}</p></div><button class="flip" role="switch" data-set="${i}" aria-label="${s[0]}"></button></div>`).join("")}</div></div></div>
+ <div class="frame rest" aria-hidden="true"><i><svg viewBox="0 0 11 11"><path d="M0 5.5h11"/></svg></i><i><svg viewBox="0 0 11 11"><path d="M.5.5h10v10H.5z"/></svg></i><i><svg viewBox="0 0 11 11"><path d="M.5.5l10 10m0-10l-10 10"/></svg></i></div>
+ <button class="switch rest" aria-label="${on?"Turn on":"Turn off"}"><svg class="label" width="1050" height="680" aria-hidden="true"><g class="say"></g><path class="skip" fill-rule="evenodd" d="${D.shapes.S[1]}" style="display:none"/></svg><p></p></button></section>`}
+// .teal shows Skippr turned on, and its right end is the block that turns it on. .night is the other way round.
+const win=$("#window");win.innerHTML=scene(false)+scene(true);
+const night=$(".night"),teal=$(".teal");let on=false,page="Home",busy=false,began=0,wait=null,settings=SETS.map(s=>s[2]),results=TESTS.map(t=>null),hover=0;
+const say=(k,x,y,h)=>`<path transform="translate(${x} ${y}) scale(${h/100})" fill-rule="evenodd" d="${D.words[k][0]}"/>`;
+$(".say",teal).innerHTML=say("TURN",806,262,58)+say("ON",791,336,58);$(".say",night).innerHTML=say("TURN",806,262,58)+say("OFF",791,336,58);
+function note(where,title,text){$(".switch p",where).innerHTML=(title?`<b>${title}</b>`:"")+text}
+function edge(where,to,ms,ease="cubic-bezier(.77,0,.175,1)"){const from=getComputedStyle(where).getPropertyValue("--e")||to+"px",cut=e=>`polygon(${e+136}px 0,1300px 0,1300px 680px,${e}px 680px)`,a=parseFloat(from);where.style.setProperty("--e",to+"px");
+ return ms?where.animate({clipPath:[cut(a),cut(to)]},{duration:ms,easing:ease}).finished:Promise.resolve()}
+function layers(upper,at){const lower=upper===teal?night:teal;upper.style.setProperty("--e",at+"px");upper.classList.add("top");lower.classList.remove("top");
+ $(".left",upper).inert=true;$(".switch",upper).inert=false;$(".left",lower).inert=false;$(".switch",lower).inert=true}
+function show(){all("[data-page]").forEach(p=>p.hidden=p.dataset.page!==page);all("[data-go]").forEach(b=>b.dataset.go===page?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+ all("[data-set]").forEach(b=>b.setAttribute("aria-checked",settings[b.dataset.set]));
+ all(".results").forEach(r=>r.innerHTML=TESTS.map((t,i)=>{const got=results[i];if(i==3&&r.closest(".night"))t=[t[0],"","","Skippr is off"];return `<div class="row"><b>${t[0]}</b><span>${got?t[1]:""}</span><span>${got?t[2]:""}</span><span class="${got?"":"quiet"}">${got?t[3]:got===false?"Measuring":"Not tested yet"}</span></div>`}).join(""))}
+// The movement of the letters, the same as in startup.py and lag.py.
+function put(p,w,at,[left,ground,size],s){if(!s){p.style.display="none";return}p.style.display="";const [high,k]=s,wide=1+(1-k)*.7;
+ p.setAttribute("transform",`matrix(${size*wide} 0 ${-D.lean*k*size} ${size*k} ${left+size*(at+w/2*(1-wide)+D.lean*(100*k+high))} ${ground-size*(100*k+high)})`)}
+function clock(steps,t){let s=steps[0];for(const x of steps)if(x[0]<=t+1e-9)s=x;return [s[1]+(t-s[0])*s[2],s[2]]}
+function landing(t,f){if(t<0)return[0,1];if(t<.07)return[0,1-.13*f*Math.sin(t/.07*Math.PI)];const u=(t-.07)/.15;return u<1?[28*f*u*(1-u),1]:[0,1]}
+function falling(i,t){const s=t-.05-.02*i;return s<0?null:s<.4?[245*(1-(s/.4)**2),1]:landing(s-.4,1.15)}
+function skipping(t){const s=t%D.round;if(s<.09)return[0,1-.12*Math.sin(s/.09*Math.PI)];const u=(s-.09)/.38;return u<1?[232*u*(1-u),1]:landing(s-.47,.6)}
+function ease(x){x=Math.min(1,Math.max(0,x));let a=0,b=1;for(let i=0;i<24;i++){const m=(a+b)/2,X=3*m*(1-m)**2*.77+3*m*m*(1-m)*.175+m**3;X<x?a=m:b=m}const m=(a+b)/2;return 3*m*m*(1-m)+m**3}
+const BIG=[86.5,430,1.8],BAR=[38,47,.2],WIDTHS=[..."SKIPPR"].map(c=>D.shapes[c][0]),AT=WIDTHS.map((w,i)=>WIDTHS.slice(0,i).reduce((a,b)=>a+b+D.gap,0));
+function word(t){const [shown,speed]=clock(D.clock,t),go=ease((t-D.opens)/.55),size=BIG[2]*(BAR[2]/BIG[2])**go,f=(size-BIG[2])/(BAR[2]-BIG[2]),place=[BIG[0]+(BAR[0]-BIG[0])*f,BIG[1]+(BAR[1]-BIG[1])*f,size];
+ all(".word").forEach(s=>[...s.children].forEach((p,i)=>{const m=t>3?[0,1]:falling(i,shown);put(p,WIDTHS[i],AT[i],place,m&&speed===0?[m[0],1]:m)}))}
+function step(now){const t=now/1000;
+ if(win.classList.contains("starting")||began){const since=t-began;word(since);if(since>D.opens&&!step.open){step.open=true;night.dataset.seen=1;edge(teal,EDGE,MOVE).then(()=>{win.classList.remove("starting")})}if(since>3.1)began=0}
+ if(wait!==null){const [shown,speed]=clock(D.load,(t-wait)%D.length),m=skipping(shown);put($(".skip",teal),76,0,[846,392,1.15],speed===0?[m[0],1]:m)}
+ requestAnimationFrame(step)}
+function start(){on=false;busy=false;wait=null;page="Home";results=TESTS.map(t=>null);win.classList.add("starting");all(".scene").forEach(s=>s.getAnimations().forEach(a=>a.cancel()));layers(teal,FULL);rest();show();step.open=false;began=performance.now()/1000+.3}
+function rest(){$(".say",teal).style.display="";$(".skip",teal).style.display="none";note(teal,"","Every match then gets the faster way.");note(night,"",'<span class="live">Your game uses the two fastest ways.</span><span class="idle">Your next match gets the faster way.</span>');all(".switch").forEach(b=>b.disabled=false)}
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+async function press(){if(busy||win.classList.contains("starting"))return;busy=true;const upper=on?night:teal,lower=on?teal:night;$(".switch",upper).disabled=true;
+ if(!on){$(".say",teal).style.display="none";note(teal,"Connecting","Finding the fastest routes.");wait=performance.now()/1000;await pause(D.length*1000);if(!busy)return;wait=null;$(".skip",teal).style.display="none"}
+ $(".switch",upper).style.visibility="hidden";await edge(upper,FULL,MOVE);on=!on;layers(lower,GONE);rest();$(".switch",upper).style.visibility="";await edge(lower,EDGE,360,"cubic-bezier(.23,1,.32,1)");busy=false}
+win.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.matches(".switch"))press();else if(b.dataset.go){page=b.dataset.go;show()}else if(b.dataset.set){settings[b.dataset.set]=!settings[b.dataset.set];show()}else if(b.matches(".run"))test()});
+async function test(){all(".run").forEach(b=>b.disabled=true);results=TESTS.map(t=>false);show();for(let i=0;i<TESTS.length;i++){await pause(450);results[i]=true;show()}all(".run").forEach(b=>b.disabled=false)}
+win.addEventListener("input",e=>{if(!e.target.matches(".find"))return;const q=e.target.value.trim().toLowerCase(),p=e.target.closest(".page");let n=0;all(".find").forEach(f=>f.value=e.target.value);all(".games").forEach(g=>{n=0;all(".row",g).forEach(r=>{const ok=r.firstChild.textContent.toLowerCase().includes(q);r.style.display=ok?"":"none";n+=ok});$(".none",g).hidden=n>0})});
+// The block comes a little closer when the mouse is over it.
+all(".switch").forEach(b=>{const s=b.closest(".scene");b.onpointerenter=()=>{if(!busy&&!win.classList.contains("starting")&&s.classList.contains("top"))edge(s,EDGE-14,160,"cubic-bezier(.23,1,.32,1)")};b.onpointerleave=()=>{if(!busy&&!win.classList.contains("starting")&&s.classList.contains("top"))edge(s,EDGE,160,"cubic-bezier(.23,1,.32,1)")}});
+$("#again").onclick=start;
+$("#match").onclick=e=>{const none=win.classList.toggle("nomatch");e.target.textContent=none?"Show it in a match":"Show it without a match"};
+function fit(){const k=Math.min(1,$("#fit").clientWidth/1050);win.style.transform=`scale(${k})`;$("#fit").style.height=680*k+"px"}
+addEventListener("resize",fit);fit();start();requestAnimationFrame(step);
+</script></html>
