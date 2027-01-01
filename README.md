@@ -19,11 +19,12 @@ fastest. Four more go through Google, for evenings when the direct way is slow. 
 
 ## Build and test
 
-Needs Rust. The C# compiler is part of Windows.
+Needs Rust, and Python for `wire.py`. The C# compiler is part of Windows.
 
 ```powershell
 cargo build --release --manifest-path pathrelay\Cargo.toml
 cargo test --manifest-path pathrelay\Cargo.toml
+python pathrelay\tests\wire.py
 powershell -ExecutionPolicy Bypass -File desktop\build.ps1
 powershell -ExecutionPolicy Bypass -File desktop\tests\test.ps1
 powershell -ExecutionPolicy Bypass -File desktop\setup\build.ps1

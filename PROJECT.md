@@ -189,8 +189,19 @@ There are three kinds of message inside a data packet:
 | Probe | a number, and whether this path should carry the game |
 | Answer | the same number |
 
-So a game packet grows by 42 bytes. Each packet number is accepted only once. That drops the second copy, and also stops anyone who recorded packets and
-sends them again.
+So a game packet grows by 42 bytes: 33 for the data packet around it, and 9 that say which of the game's ports and which server of Riot's it belongs to.
+
+**What these messages can rely on**
+
+| Rule | How |
+|---|---|
+| Nothing can be changed on the way | The tag covers the whole packet, also the first 17 bytes that anyone can read (kind, connection, number) |
+| A number never stands for two different packets | It counts up from 1, and each connection and each direction has its own key. The second copy is the same packet byte for byte |
+| Each number is accepted once | That drops the second copy, and also stops anyone who recorded packets and sends them again. A late packet counts up to 1,984 numbers back, about 18 seconds |
+| A forged packet can't shut out a real one | A number only counts as used after the tag was checked |
+| Strangers get no answer | Without a key there is only silence. Turning one away costs the server about 4 millionths of a second, even with 8 keys to try |
+| The keys don't wear out | They are new for every match, and after any second of silence. A match uses about 300,000 numbers, and there are 2^64 |
+| A new version can't be mixed up with the old one | There is no version number. A new format gets a new kind or new labels, and each side ignores what it doesn't know |
 
 The code is in `protocol.rs` and `session.rs`. PC and server have to be updated together if it changes. The labels inside still say "pingshift", because the
 server knows them by that name.
@@ -199,6 +210,8 @@ server knows them by that name.
 
 - **Encryption:** ChaCha20-Poly1305 (RFC 8439), written for this project. It passes the standard's own test values, and 204 random packets matched OpenSSL's byte
   for byte.
+- **Checked by a second program.** `pathrelay/tests/wire.py` speaks the same messages without using any of pathrelay's code, once as the PC and once as the server. A mistake
+  that both ends of pathrelay share would show there.
 - **New keys for every connection,** and a different one for each direction.
 - **A key for each PC.** One PC can't see or disturb another one's match.
 - **Only Riot can be reached.** The server and the Windows service both accept only Riot's 12 networks (`riot.txt`). A stolen key could play through the server
@@ -335,19 +348,39 @@ systemctl restart skippr-detour   also needed after that change
 The whole setup is one script, `server/setup.sh`. It compiles pathrelay on the server itself, so nothing ready-made is downloaded except Rust from
 Ubuntu. An update is a gap of about 1.3 seconds for a running match.
 
+**There is only this one server.** All 20 paths end there, also the ones through Google. If it fails, nobody is left in a dead match: the normal route comes back after about
+10 seconds, but without Skippr's help. A second server would have to be free, without a card, and **not reached through Microsoft's network**. Another city at Azure
+would only help if this machine fails, because on bad evenings all the cities this account allows were crowded together.
+
 ## 12. The way through Google
 
 Some evenings **every** direct connection to Azure takes 280 to 390 ms, while Google answers in about 40 to 60. Then 16 direct paths don't help, because all of them are
-bad. So 4 more paths go through Google.
+bad, sometimes without losing a single packet. So 4 more paths go through Google.
 
 1. pathrelay sends an encrypted packet to a port on the PC.
 2. The app writes it as a short text into a Firebase Realtime Database in Belgium.
 3. `detour.py` on the server reads it there, and hands it to pathrelay. Answers come back the same way.
 
-For pathrelay these are ordinary paths, so they are only used while they are among the best two. They are open only during a match, because the free
-plan allows 10 GB a month. That is roughly 30 hours of play by estimate.
+Nobody has to ask "is there something new?" again and again. Every connection stays open, and Google passes a message on the moment it is written. The server needs 4
+connections in all, which every PC shares.
+
+For pathrelay these are ordinary paths, so they are only used while they are among the best two. Both copies may go through Google: one connection alone had moments of 226 and 236 ms,
+two together never more than 135.
 
 Measured on 31 December: 84 ms to the server through Google while the best direct path took 156, and 0 of 1,600 packets lost.
+
+**What it uses of the free 10 GB a month.** A packet of League's average size (167 bytes coming, 34 going) costs 490 to 520 and 310 to 350 bytes at Google, because of the text form and
+the encryption around it. So the paths are open only during a match.
+
+| | In a 41-minute match | 10 GB are enough for |
+|---|---|---|
+| Only measured, while the game uses direct paths | 20 to 23 MB | over 400 matches |
+| The whole match through Google, both copies | 140 to 155 MB | about 65 matches, or 45 hours |
+
+That is plenty for one player. **All PCs share it, though:** with 8 players it is about 8 matches each on bad evenings. Once it is used up, Google switches the database off until the next month.
+The 16 direct paths don't need it.
+
+The server can keep up: with 8 simulated players who all play through Google at once, `detour.py` used 17 % of one core (on the PC, an i5-11400H) and added 4 ms.
 
 ## 13. The code
 
@@ -372,6 +405,7 @@ Measured on 31 December: 84 ms to the server through Google while the best direc
 | App tests | 1,655 |
 | pathrelay (Rust), with the tests inside its files | 2,341 |
 | pathrelay's tests with real connections | 615 |
+| pathrelay's checks by other programs (Python) | 273 |
 | Server scripts | 381 |
 | Measuring scripts | 427 |
 
@@ -417,11 +451,12 @@ What every file does, and what has to change together: [docs/architecture.md](do
 
 ## 14. Build and test
 
-Needs Rust. The C# compiler is part of Windows. Quit Skippr from the tray first.
+Needs Rust, and Python for one of the checks. The C# compiler is part of Windows. Quit Skippr from the tray first.
 
 ```powershell
 cargo build --release --manifest-path pathrelay\Cargo.toml
 cargo test --manifest-path pathrelay\Cargo.toml
+python pathrelay\tests\wire.py
 powershell -ExecutionPolicy Bypass -File desktop\build.ps1
 powershell -ExecutionPolicy Bypass -File desktop\tests\test.ps1
 powershell -ExecutionPolicy Bypass -File desktop\setup\build.ps1
@@ -435,6 +470,7 @@ powershell -ExecutionPolicy Bypass -File desktop\setup\build.ps1
 | pathrelay: inside its files | 32 of 32 passed |
 | pathrelay: simulated networks | 5 of 5 passed |
 | pathrelay: real server with players | 8 of 8 passed. Also in all 12 runs on an overloaded PC |
+| pathrelay: against a program without its code | 8 of 8 steps passed. It also caught both mistakes that were planted in a copy to test it |
 
 The simulated networks measure real milliseconds, so they need a PC that isn't busy. With every core overloaded they can fail although nothing is wrong.
 
@@ -497,8 +533,11 @@ The installed app still has its first look: dark blue, with cyan and green. Two 
 | A server at Google | Would probably be fastest at night (about 60 ms by estimate), but Google asks for a payment method |
 | Cloudflare Workers or Railway as a middle stop | Their rules forbid relays |
 | A virtual network card | Needs a signed driver, and could upset Vanguard |
+| Google only when packets get lost | On 31 December League lost 0 of 8,878 packets while its ping was over 280 ms. Skippr counts both, time and loss |
+| Only one copy through Google | Half the data, but the worst moments go from 135 to over 226 ms |
+| A shorter packet | Saves a few bytes of about 209, and every PC and the server would have to change on the same day |
 
-All 167 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
+All 172 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 ## 18. History
 
@@ -509,7 +548,7 @@ All 167 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 | 29 Dec | The server in Brussels, our own encrypted tunnel, the first real match, the new structure, the name Skippr, the installer |
 | 31 Dec | A bad evening: Skippr now compares both ways, and has 4 paths through Google |
 | 1 Jan 2027 | Two evening matches where Skippr took over by itself. Logo, start animation and the silver design |
-| 2 Jan | This file |
+| 2 Jan | This file. An outside review was checked point by point against the code and new measurements |
 
 ## 19. Limits, risks and open points
 
@@ -523,7 +562,8 @@ All 167 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 **Risks**
 
 - **No official word from Riot** about relays like this and Vanguard was found. Skippr stays out of the game on purpose, but using it is the account owner's decision.
-- The server depends on the student account. If that ends, Skippr needs a new server, and the normal route keeps working meanwhile.
+- There is one server, and it depends on the student account. If either ends, Skippr needs a new server, and the normal route keeps working meanwhile.
+- All PCs share Google's free 10 GB a month. With more than a few regular players that gets tight on bad evenings (chapter 12).
 
 **Open**
 
@@ -538,7 +578,8 @@ All 167 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 2. Build it into the real app, with the start animation, the missing states, the tray window and the installer.
 3. Run all tests, build a new installer and try it in a match.
 4. Do the fair comparison on a bad evening.
-5. Later: more games, starting with Teamfight Tactics. A second server only if it costs nothing.
+5. Before friends play with it regularly: let the paths through Google use less, for example two instead of four while they aren't needed.
+6. Later: more games, starting with Teamfight Tactics. A second server only if it costs nothing and isn't reached through Microsoft's network.
 
 ## 21. Words used here
 

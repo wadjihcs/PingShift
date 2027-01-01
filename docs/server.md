@@ -40,7 +40,7 @@ It is for evenings when the direct way to the server is slow. Without it everyth
 
 `systemctl status skippr-detour` on the server says whether it is connected. After a change in `clients.conf`, run `sudo systemctl restart skippr-detour` too.
 Anyone who gets the database's address could waste its free 10 GB, but not read or change a match. The address is in the installer, so only give that to
-people you trust.
+people you trust. All PCs share these 10 GB: about 45 hours a month if the whole match goes through Google, about 300 while the paths are only measured.
 
 ## 2. Build the server into the app (once)
 

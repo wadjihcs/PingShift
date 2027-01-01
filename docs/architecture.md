@@ -115,7 +115,7 @@ The database's rules (`server/detour-rules.json`) only open a place to somebody 
 
 | If this changes | Change this too |
 |---|---|
-| The messages between PC and server (`protocol.rs`, `session.rs`) | Update the server at the same time. A test compares them byte by byte with the version in use. |
+| The messages between PC and server (`protocol.rs`, `session.rs`) | Update the server at the same time. A test compares them byte by byte with the version in use, and `tests/wire.py` speaks them without pathrelay's code, so it has to change too. |
 | pathrelay's status line (`client/report.rs`) | `Relay/StatusLine.cs` |
 | The names of the app's files (`desktop/build.ps1`) | `Get-SetupFiles` in `desktop/compiler.ps1`, `setup/Places.cs` |
 | pathrelay's command line (`main.rs`) | `Relay/RelayProcess.cs`, `server/setup.sh` |
