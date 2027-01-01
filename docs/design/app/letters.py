@@ -1,4 +1,4 @@
-"""The rest of the logo's lettering: what titles, the button and the numbers need. Same rules as S, K, I, P and R in ../logos/word.py: 100 high,
+"""The rest of the logo's lettering: what the titles and the numbers need. Same rules as S, K, I, P and R in ../logos/word.py: 100 high,
 strokes of 25, corners cut by 19 outside and 4 inside. Run it with a file name to get a picture of all of them."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "logos"))
@@ -32,18 +32,9 @@ SHAPES = {**LOGO,
     "8": (76, [[(19, 0), (57, 0), (76, 19), (76, 40), (66, 50), (76, 60), (76, 81), (57, 100), (19, 100), (0, 81), (0, 60), (10, 50), (0, 40), (0, 19)],
                [(29, 25), (47, 25), (51, 29), (51, 34), (47, 38), (29, 38), (25, 34), (25, 29)], [(29, 62), (47, 62), (51, 66), (51, 71), (47, 75), (29, 75), (25, 71), (25, 66)]])}
 
-def outline(word):
-    """The word as one path that leans like the logo, and how wide it is. Its left end is at 0 and its top at 0."""
-    d, at = "", 0
-    for c in word:
-        width, parts = SHAPES[c]
-        d += "".join("M" + "L".join("%g %g" % (round(at + x + LEAN * (100 - y), 2), y) for x, y in part) + "Z" for part in parts)
-        at += width + GAP
-    return d, at - GAP + LEAN * 100
-
 if __name__ == "__main__":
     from PIL import Image, ImageDraw
-    rows, k = ["SKIPPR", "GAMES ROUTES", "TEST SETTINGS", "TURN ON OFF", "0123456789", "146 88 142"], 3
+    rows, k = ["SKIPPR", "GAMES ROUTES", "TEST SETTINGS", "0123456789", "129 89"], 3
     page = Image.new("RGB", (1000 * k, 130 * len(rows) * k), "#0E1F26"); pen = ImageDraw.Draw(page)
     for r, row in enumerate(rows):
         at = 20

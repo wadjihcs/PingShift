@@ -382,10 +382,16 @@
 153. **The app's new look is made from the logo.** The user: the app's design doesn't match the logo. The logo is flat, heavy and slanted, and the app had thin lines, glow and round cards. The preview
     `docs/design/app/app.html` (made by `app.py`) uses only what the logo has: its two flat colours and white, its slant (1 in 5), its cut corners and its lettering, which `letters.py` extends with the numbers
     and the letters for titles. The ping is the largest thing in the window. Its history is a row of slanted bars. Normal text is Bahnschrift, which is part of Windows and has the same build as the lettering.
-154. **Colour is the switch.** Off is the dark window with a teal block that says TURN ON. Turning it on moves the slanted edge across the window, and everything it passes turns teal; the block that is left
-    is dark and says TURN OFF. So the state can be seen from across the room, without a badge, a card or the map. The start of the app ends in the same picture: the teal leaves to the right and stays as the block.
-    Left out: the map, the cards, the icons in the menu. Not drawn yet: "Server not answering", the small tray window and the installer. The installed app is unchanged until the user says yes.
+154. **Colour as the switch was turned down.** The first version (commit d968507) had a large teal block that said TURN ON and turned the whole window teal. The user didn't like it at all, nor the plain list
+    of games. Decisions 156 to 158 replace it.
 155. **A Google server would be faster than Azure at night, but none is free without a card.** Right after the third match (2027-01-01, 21:42 and 21:44) Google's cities answered in 42 to 61 ms (Milan 42, Netherlands and
     Frankfurt 50 to 55) and every Azure city in 343 to 370 ms with 22 to 36 % unanswered. Skippr's way through Google avoids that: in the match the normal route took 129 ms (median of the first 1.7 minutes, 11 packets lost)
     and the relay 89 ms (median of 20 minutes, never above 100, 6 lost). A server at Google in the Netherlands or Frankfurt might bring about 60 ms; that is an estimate (50 plus about 10 to Riot, which was
     measured from Brussels only). Google asks for a payment method, so the server stays in Brussels. Raw: `docs/diag/raw/2027-01-01T21-42_google-azure-after-match.txt`.
+156. **The power button is where your way begins.** Home is one map in the logo's flat colours that leans like its letters, with coasts cut into corners. The button sits at the PC's end of the way, with the usual
+    power sign drawn from the lettering's strokes, and pressing it sends the teal way out of it to the server and on to the match server. The blocks on both ways have the shape of the I. As before, the map is a
+    picture: the normal route's real course isn't known.
+157. **The loading is one movement.** A hold in the middle was meant as the lag from decision 150, but the user saw a glitch, and then "like it stopped then continues". Now the letters drop in one after the other
+    and the window opens while the last one is still landing, in 1.3 s, and nothing stands still or runs backwards (checked at 60 steps a second). `logos/startup.html` and the GIFs there still show the old one.
+158. **Games are cards with their pictures again, as in the app, and pages change with a slanted teal edge:** forward from the right, back from the left, in about half a second. It can be interrupted by the next click.
+    Still not drawn: "Server not answering", the small tray window and the installer. The installed app is unchanged until the user says yes.

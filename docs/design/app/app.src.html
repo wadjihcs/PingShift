@@ -1,124 +1,151 @@
 <!DOCTYPE html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skippr, the new design</title>
 <style>
-/* Two scenes, one in each of the logo's two colours, lie on top of each other. The upper one is cut along the logo's slant. Turning Skippr on or
-   off moves that cut across the window, and everything it passes changes colour. */
+/* Everything comes from the logo: its flat colours, its slant (1 in 5), its cut corners and its lettering. */
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#DDE3E4;color:#0E1F26;font:400 15px/1.4 Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
-main{max-width:1098px;margin:0 auto;padding:24px}
-#fit{position:relative} #window{position:relative;width:1050px;height:680px;transform-origin:0 0;border-radius:8px;overflow:hidden;box-shadow:0 12px 32px rgba(14,31,38,.28)}
-.under{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-top:20px}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+:root{--night:#0E1F26;--teal:#12B5A5;--light:#E8ECF5;--quiet:#9FB4BA;--land:#1C3640;--raised:#17303A;--rest:#3A545D;--out:cubic-bezier(.23,1,.32,1);--page:cubic-bezier(.32,.72,0,1)}
+body{background:#DDE3E4;color:var(--night);font:400 15px/1.4 Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
+main{max-width:1098px;margin:0 auto;padding:24px} [hidden]{display:none!important}
+#fit{position:relative} #window{position:relative;width:1050px;height:680px;transform-origin:0 0;border-radius:8px;overflow:hidden;background:var(--night);color:var(--light);box-shadow:0 12px 32px rgba(14,31,38,.28)}
+.under{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:20px}
+button,input{font:inherit;color:inherit;background:none;border:0;text-align:left} button{cursor:pointer}
+svg{display:block;fill:currentColor;overflow:visible} .quiet{color:var(--quiet)} b,h2{font-weight:600}
+.cut{--c:9px;clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
+.solid{background:var(--teal);color:var(--night);font-weight:600;font-size:16px;height:44px;padding:0 20px;transition:transform .14s var(--out)} .solid:active{transform:scale(.97)} .solid:disabled{opacity:.6;cursor:default} .under .solid{background:var(--night);color:#fff}
+.idle,.nomatch .live{display:none} .nomatch .idle{display:inline} .off .ifon,.on .ifoff{display:none}
+:focus-visible{outline:3px solid var(--light);outline-offset:-4px} .under :focus-visible{outline-color:#fff}
 
-.scene{position:absolute;inset:0;background:var(--field);color:var(--ink)}
-.night{--field:#0E1F26;--ink:#E8ECF5;--quiet:#9FB4BA;--step:#1D363F;--rest:#3A545D;--mark:#12B5A5;--onmark:#0E1F26}
-.teal{--field:#12B5A5;--ink:#0E1F26;--quiet:#0E1F26;--step:#0F9C8E;--rest:#0B7A70;--mark:#0E1F26;--onmark:#E8ECF5}
-.scene.top{z-index:2;clip-path:polygon(calc(var(--e) + 136px) 0,1300px 0,1300px 680px,var(--e) 680px)}
-.scene svg{display:block;fill:currentColor;overflow:visible}
-.word{position:absolute;inset:0;width:1050px;height:680px;pointer-events:none;z-index:3}
-.rest{transition:opacity .16s} .starting .teal .rest{opacity:0;transition:none}
-
-nav{position:absolute;left:182px;top:22px;display:flex;gap:4px}
-nav button{height:32px;padding:0 13px;font-size:16px;color:var(--quiet)} nav button:hover{color:var(--ink)}
-nav [aria-current]{color:var(--onmark);background:var(--mark);font-weight:600;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)} nav [aria-current]:hover{color:var(--onmark)}
+/* The bar on top of every page */
+header{position:absolute;inset:0 0 auto;height:76px;z-index:5} header>*{transition:opacity .2s} .word{position:absolute;left:0;top:0;width:1050px;height:680px;pointer-events:none}
+nav{position:absolute;left:184px;top:22px;display:flex} nav button{position:relative;height:32px;padding:0 15px;font-size:16px;color:var(--quiet);transition:color .2s} nav button:hover,nav [aria-current]{color:var(--light)} nav [aria-current]{color:var(--night);font-weight:600}
+#pill{position:absolute;left:0;top:0;height:32px;background:var(--teal);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);transition:transform .36s var(--page),width .36s var(--page)}
+#state{position:absolute;right:164px;top:26px;font-size:15px;color:var(--quiet);opacity:0} #window.on #state{color:var(--teal)} #window:not(.athome) #state{opacity:1}
 .frame{position:absolute;right:0;top:0;display:flex} .frame i{width:46px;height:40px;display:grid;place-items:center} .frame svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.2}
 
-.page{position:absolute;left:40px;top:92px;width:660px} .page[hidden]{display:none}
-.quiet{color:var(--quiet)} h2{font-size:25px;font-weight:600;line-height:1.25} .page h2+p{margin-top:4px}
-.ping{display:flex;align-items:flex-end;gap:14px;margin:18px 0 22px} .ping span{font-size:40px;font-weight:600;line-height:.8;margin-left:-18px}
-.idle,.nomatch .live{display:none} .nomatch .idle{display:inline}
-.bars{margin-top:32px} .caption{margin-top:8px;font-size:14px}
-.facts{display:flex;gap:56px;margin-top:28px} .facts dt{font-size:14px;color:var(--quiet)} .facts dd{font-size:21px;font-weight:600}
-.head{display:flex;align-items:center;justify-content:space-between;width:640px;margin-bottom:14px}
-.cut{clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px)}
-.solid{background:var(--mark);color:var(--onmark);font-weight:600;font-size:16px;height:44px;padding:0 20px} .solid:active{transform:scale(.97)} .solid:disabled{opacity:.6;cursor:default}
-input{font:inherit;width:200px;height:38px;padding:0 14px;border:0;background:var(--step);color:var(--ink)} input::placeholder{color:var(--ink);opacity:.85}
-.rows{margin-top:22px} .row{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:46px;font-size:17px}
-.games .row:first-child{background:var(--mark);color:var(--onmark);height:64px;padding:0 20px;font-size:21px;font-weight:600;margin-bottom:10px} .games .row:not(:first-child){padding:0 20px;width:600px} .games .row span:last-child{font-size:15px;font-weight:400}
-.test .row{display:grid;grid-template-columns:160px 90px 90px 1fr;min-height:50px;width:610px} .test b{font-weight:600}
-.set .row{min-height:78px;width:590px} .set p{font-size:15px}
-.flip{flex:none;width:64px;height:30px;position:relative;background:var(--step);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
-.flip::after{content:"";position:absolute;left:4px;top:4px;width:28px;height:22px;background:var(--ink);clip-path:polygon(4.4px 0,100% 0,calc(100% - 4.4px) 100%,0 100%);transition:transform .16s cubic-bezier(.23,1,.32,1)}
-.flip[aria-checked=true]{background:var(--mark)} .flip[aria-checked=true]::after{transform:translateX(28px);background:var(--onmark)}
+/* Pages. All but Home lie on top of the map. */
+section{position:absolute;inset:0} section>div{position:absolute;inset:0;padding:96px 40px 0} .sheet{background:var(--night)} #strip{position:absolute;left:0;top:0;width:164px;height:680px;background:var(--teal);clip-path:polygon(136px 0,164px 0,28px 680px,0 680px);z-index:4;transform:translateX(1200px)}
+.head{display:flex;align-items:center;justify-content:space-between;height:48px;margin-bottom:12px} .head+p{font-size:16px}
+input{width:230px;height:40px;padding:0 16px;background:var(--raised)} input::placeholder{color:var(--quiet);opacity:1}
 
-.switch{position:absolute;inset:0;width:100%;clip-path:polygon(836px 60px,1050px 60px,1050px 680px,700px 680px,824px 60px)}
-.switch .label{position:absolute;left:0;top:0} .switch p{position:absolute;left:790px;top:420px;width:222px;font-size:16px} .switch b{font-weight:600;display:block;font-size:19px}
-.switch:disabled{cursor:default} .night .switch .label{color:#12B5A5}
-:focus-visible{outline:3px solid currentColor;outline-offset:-5px} .under{--mark:#0E1F26;--onmark:#fff} .under button:focus-visible{outline-color:#fff}
+#map{position:absolute;inset:0;width:1050px;height:680px} #map text{font-size:16px;font-weight:600} .land{fill:var(--land)} .spot{transition:fill .3s}
+#ping{display:flex;align-items:flex-end;gap:10px;height:130px;margin:14px 0 20px;transition:color .5s} .on #ping{color:var(--teal)} #ping span{font-size:32px;font-weight:600;line-height:.8;margin-left:-12px}
+#Home h2{font-size:23px;line-height:1.25;width:300px;min-height:58px} dl{display:flex;gap:32px;margin-top:18px} dt{font-size:14px;color:var(--quiet)} dd{font-size:19px;font-weight:600}
+#past{position:absolute;left:46px;bottom:62px;display:flex;gap:4px;height:64px;align-items:flex-end} #past i{width:6px;height:64px;background:currentColor;transform-origin:0 100%;transition:transform .5s var(--out)} #pastsay{position:absolute;left:40px;bottom:32px;font-size:14px}
+#power{position:absolute;left:578px;top:528px;width:124px;height:124px;transition:transform .16s var(--out)} #power:active{transform:scale(.96)} #power:focus-visible{outline-offset:4px} #power path{transition:fill .25s,stroke .25s}
+#tile{fill:var(--light)} #sign{fill:none;stroke:var(--night);stroke-width:14;stroke-linejoin:miter} .on #tile{fill:var(--teal)} .wait #tile{fill:var(--raised)} .wait #sign{stroke:var(--light)} #round{fill:none;stroke:var(--teal);stroke-width:9;stroke-dasharray:100;stroke-dashoffset:100}
+#say{position:absolute;left:722px;top:558px;width:260px} #say b{display:block;font-size:22px;line-height:1.3}
+@media (hover:hover){#power:hover{transform:scale(1.04)} #power:active{transform:scale(.97)}}
+
+#list{position:absolute;left:40px;right:0;top:204px;bottom:0;padding:0 26px 32px 0;overflow-y:auto;display:grid;grid-template-columns:repeat(4,232px);gap:18px 14px;align-content:start;scrollbar-color:var(--rest) transparent;scrollbar-width:thin}
+.game{--c:12px;background:var(--raised);padding-bottom:13px} .art{height:108px;background:var(--land);display:grid;place-items:center;overflow:hidden} .art img{width:100%;height:100%;object-fit:cover;display:block} .art .icon{width:84px;height:84px;object-fit:contain} .away img{opacity:.85}
+.game b{display:block;font-size:17px;margin:10px 14px 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .game p{margin:0 14px;font-size:14px;color:var(--quiet)} .game .yes{color:var(--teal);font-weight:600}
+.ways{display:flex;gap:16px;align-items:flex-end;height:230px;margin:44px 0 14px 24px} .ways i{width:28px;background:var(--rest);transform:skewX(-11.3deg);transform-origin:0 100%} .ways .used{background:var(--teal)}
+#Routes h2{font-size:25px;margin:22px 0 6px} #Routes p{font-size:16px;max-width:620px} #Routes dl{margin-top:32px;gap:64px}
+.row{display:grid;align-items:center;font-size:18px;min-height:58px} #Test .row{grid-template-columns:230px 130px 130px 1fr} #Settings .row{grid-template-columns:620px 1fr;min-height:84px} .row p{font-size:15px} .rows{margin-top:20px}
+.flip{width:72px;height:34px;position:relative;background:var(--rest);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);transition:background-color .16s} .flip::after{content:"";position:absolute;left:4px;top:4px;width:32px;height:26px;background:var(--light);clip-path:polygon(5.2px 0,100% 0,calc(100% - 5.2px) 100%,0 100%);transition:transform .18s var(--out),background-color .16s}
+.flip[aria-checked=true]{background:var(--teal)} .flip[aria-checked=true]::after{transform:translateX(32px);background:var(--night)}
+
+/* The start of the app: one flat teal window that leaves to the right */
+#cover{position:absolute;inset:0;z-index:9;background:var(--teal);color:var(--night)} .starting nav,.starting .frame,.starting #Home>div{opacity:0;transition:none} #Home>div{transition:opacity .24s}
 </style>
-<main><div id="fit"><div id="window" class="starting"></div></div>
-<div class="under"><button class="solid cut" id="again">Start the app again</button><button class="solid cut" id="match" aria-pressed="false">Show it without a match</button><p>Press the teal block to turn Skippr on. The numbers are examples.</p></div></main>
+<main><div id="fit"><div id="window" class="off athome starting">
+<svg id="map" role="img" aria-label="Map: the way from your PC to the match server"><path class="land"/><path id="slow"/><path id="bed" fill="#0C5B55"/><path id="fast" fill="#12B5A5"/><g id="spots"></g></svg>
+<section id="Home"><div>
+ <p class="quiet"><span class="live">League of Legends, in a match</span><span class="idle">No match running</span></p><div id="ping"><div id="number"></div><span>ms</span></div>
+ <h2><span class="live"><span class="ifoff">On your normal route</span><span class="ifon">40 ms faster than your normal route</span></span><span class="idle">In your last match</span></h2>
+ <dl><div><dt>Jitter</dt><dd><span class="ifoff">18 ms</span><span class="ifon">3 ms</span></dd></div><div><dt>Lost packets</dt><dd><span class="ifoff">0.1 %</span><span class="ifon">0.03 %</span></dd></div></dl>
+ <div id="past" aria-hidden="true"></div><p id="pastsay" class="quiet">Your ping in the last <span class="live">5 minutes</span><span class="idle">match</span></p>
+ <button id="power" role="switch" aria-checked="false" aria-label="Skippr"><svg viewBox="0 0 124 124" width="124" height="124"><path id="tile" d="M24 0H100L124 24V100L100 124H24L0 100V24Z"/><path id="round" pathLength="100" d="M62 4.500H98L119.500 26V98L98 119.500H26L4.500 98V26L26 4.500H62"/><path id="sign" transform="translate(74.400 0) skewX(-11.3) translate(-62 0)" d="M84 38L95 49V79L80 94H44L29 79V49L40 38M62 24V61"/></svg></button>
+ <div id="say" aria-live="polite"><b></b><p></p></div></div></section>
+<section id="Games" class="sheet" hidden><div><div class="head"><h1 data-word="GAMES"></h1><input class="cut" id="find" placeholder="Find a game" aria-label="Find a game"></div><p class="quiet">Skippr works with League of Legends. Other games can be added one by one.</p>
+ <div id="list" tabindex="0" role="region" aria-label="Games"></div><p class="quiet" id="none" style="margin-top:40px;font-size:18px" hidden>No game with that name here.</p></div></section>
+<section id="Routes" class="sheet" hidden><div><div class="head"><h1 data-word="ROUTES"></h1></div>
+ <div class="ifon"><h2>20 ways to your server in Brussels</h2><p class="quiet">The two teal ones carry your game. Skippr changes them by itself when another one gets faster.</p><div class="ways"></div><p class="quiet">79 and 80 ms, both through Google. The slowest takes 175 ms.</p></div>
+ <div class="ifoff"><h2>Your provider's links are not equally fast</h2><p class="quiet">Each connection leaves the country over a different link, and some are crowded. Skippr opens 20 ways to your server, measures them four times a second and sends your game over the two fastest.</p>
+  <dl><div><dt>Your server</dt><dd>Brussels</dd></div><div><dt>Your key</dt><dd>Made by Skippr</dd></div><div><dt>Setup</dt><dd>Nothing left to do</dd></div></dl></div></div></section>
+<section id="Test" class="sheet" hidden><div><div class="head"><h1 data-word="TEST"></h1><button class="solid cut" id="run">Run the test</button></div><p class="quiet">Find out where the lag comes from. It's light enough to run during a match.</p><div class="rows" id="results"></div></div></section>
+<section id="Settings" class="sheet" hidden><div><div class="head"><h1 data-word="SETTINGS"></h1></div><p class="quiet">Changes are saved right away.</p><div class="rows" id="sets"></div></div></section>
+<div id="strip"></div>
+<header><svg class="word" viewBox="0 0 1050 680" role="img" aria-label="Skippr"></svg><nav><span id="pill"></span></nav><span id="state"></span>
+ <div class="frame" aria-hidden="true"><i><svg viewBox="0 0 11 11"><path d="M0 5.500h11"/></svg></i><i><svg viewBox="0 0 11 11"><path d="M.500.500h10v10H.500z"/></svg></i><i><svg viewBox="0 0 11 11"><path d="M.500.500l10 10m0-10l-10 10"/></svg></i></div></header>
+<div id="cover" aria-hidden="true"><svg class="word" viewBox="0 0 1050 680"></svg></div>
+</div></div>
+<div class="under"><button class="solid cut" id="again">Start the app again</button><button class="solid cut" id="match">Show it without a match</button><p>Press the power button and go through the menu. The numbers are examples.</p></div></main>
 <script>
-const D=/*DATA*/,$=(s,r=document)=>r.querySelector(s),all=(s,r=document)=>[...r.querySelectorAll(s)],EDGE=700,GONE=1060,FULL=-140,MOVE=620;
-const svg=(k,h)=>{const [d,w]=D.words[k];return `<svg role="img" aria-label="${k}" height="${h}" width="${w*h/100}" viewBox="0 0 ${w} 100"><path fill-rule="evenodd" d="${d}"/></svg>`};
-// Slanted bars that stand on one line, like the I in the logo. The height is the time.
-const bars=(list,w,gap,h,top,used=[])=>`<svg width="${list.length*(w+gap)}" height="${h}">`+list.map((v,i)=>{const t=Math.max(3,v/top*h),x=i*(w+gap);return `<path d="M${x} ${h}h${w}l${t*.2} ${-t}h${-w}z" fill="${used.length&&!used.includes(i)?"var(--rest)":"currentColor"}"><title>${v} ms</title></path>`}).join("")+"</svg>";
-const OFF=Array.from({length:30},(_,i)=>121+i*7%13+(i%9==4?9:0)),ON=OFF.slice(0,12).concat(Array.from({length:18},(_,i)=>86+i*5%7));
-const ROUTES=[79,80,81,83,121,124,126,128,129,131,133,136,138,140,143,145,148,152,160,175];
+const D=/*DATA*/;
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],win=$("#window"),PAGES=["Home","Games","Routes","Test","Settings"],now=()=>performance.now()/1000,pause=ms=>new Promise(r=>setTimeout(r,ms));
+const ROUTES=[79,80,81,83,121,124,126,128,129,131,133,136,138,140,143,145,148,152,160,175],OFF=Array.from({length:30},(_,i)=>121+i*7%13+(i%9==4?9:0)),ON=OFF.slice(0,12).concat(Array.from({length:18},(_,i)=>86+i*5%7));
 const TESTS=[["Your router","2 ms","0 %","Good"],["Your provider","9 ms","0 %","Good"],["Links abroad","121 ms","4 %","3 of 16 routes are fast"],["Your server","79 ms","0 %","Good"]];
 const SETS=[["Open when Windows starts","Skippr waits in the tray, next to the clock.",false],["Tell me when League opens","A small message before the match, never during it.",true],["Keep running when I close the window","To close it fully, right-click its icon in the tray.",true]];
-const GAMES=[["League of Legends","Works with Skippr"],["VALORANT","Not added yet"],["Teamfight Tactics","Not added yet"],["Counter-Strike 2","Not added yet"],["Dota 2","Not added yet"],["Overwatch 2","Not added yet"]];
-const PAGES=["Home","Games","Routes","Test","Settings"];
-function scene(on){
- const ping=on?"89":"129";
- return `<section class="scene ${on?"teal":"night"}"><svg class="word" viewBox="0 0 1050 680" aria-hidden="true">${[..."SKIPPR"].map(c=>`<path fill-rule="evenodd" d="${D.shapes[c][1]}"/>`).join("")}</svg>
- <div class="left rest"><nav>${PAGES.map(p=>`<button data-go="${p}">${p}</button>`).join("")}</nav>
- <div class="page" data-page="Home"><p class="quiet"><span class="live">League of Legends, in a match</span><span class="idle">No match running</span></p><div class="ping">${svg(ping,190)}<span>ms</span></div>
-  <h2><span class="live">${on?"40 ms faster than your normal route":"On your normal route"}</span><span class="idle">${on?"Ready for your next match":"Your last match was on your normal route"}</span></h2>
-  <div class="bars">${bars(on?ON:OFF,13,7,104,160)}</div><p class="caption quiet">Your ping in the last <span class="live">5 minutes</span><span class="idle">match</span></p>
-  <dl class="facts"><div><dt>Jitter</dt><dd>${on?3:18} ms</dd></div><div><dt>Lost packets</dt><dd>${on?"0.03":"0.1"} %</dd></div><div><dt>Goes through</dt><dd>${on?"Your server in Brussels":"Your provider"}</dd></div></dl></div>
- <div class="page games" data-page="Games"><div class="head">${svg("GAMES",48)}<input class="cut find" placeholder="Find a game" aria-label="Find a game"></div><p class="quiet">Skippr works with League of Legends. Other games can be added one by one.</p>
-  <div class="rows">${GAMES.map((g,i)=>`<div class="row ${i?"":"cut"}"><span>${g[0]}</span><span>${g[1]}</span></div>`).join("")}</div><p class="quiet none" hidden>No game with that name here.</p></div>
- <div class="page" data-page="Routes"><div class="head">${svg("ROUTES",48)}</div>${on?`<h2>20 ways to your server in Brussels</h2><p class="quiet" style="width:560px">The two solid ones carry your game. Skippr changes them by itself when another one gets faster.</p>
-  <div class="bars">${bars(ROUTES,20,10,190,180,[0,1])}</div><p class="caption">79 and 80 ms, both through Google. The slowest takes 175 ms.</p>`
-  :`<h2>Your provider's links are not equally fast</h2><p class="quiet" style="width:540px;margin-top:10px">Each connection leaves the country over a different link, and some are crowded. Skippr opens 20 ways to your server, measures them four times a second and sends your game over the two fastest.</p>
-  <dl class="facts"><div><dt>Your server</dt><dd>Brussels</dd></div><div><dt>Your key</dt><dd>Made by Skippr</dd></div><div><dt>Setup</dt><dd>Nothing left to do</dd></div></dl>`}</div>
- <div class="page test" data-page="Test"><div class="head">${svg("TEST",48)}<button class="solid cut run">Run the test</button></div><p class="quiet">Find out where the lag comes from. It's light enough to run during a match.</p><div class="rows results"></div></div>
- <div class="page set" data-page="Settings"><div class="head">${svg("SETTINGS",48)}</div><p class="quiet">Changes are saved right away.</p>
-  <div class="rows">${SETS.map((s,i)=>`<div class="row"><div><b style="font-weight:600">${s[0]}</b><p class="quiet">${s[1]}</p></div><button class="flip" role="switch" data-set="${i}" aria-label="${s[0]}"></button></div>`).join("")}</div></div></div>
- <div class="frame rest" aria-hidden="true"><i><svg viewBox="0 0 11 11"><path d="M0 5.5h11"/></svg></i><i><svg viewBox="0 0 11 11"><path d="M.5.5h10v10H.5z"/></svg></i><i><svg viewBox="0 0 11 11"><path d="M.5.5l10 10m0-10l-10 10"/></svg></i></div>
- <button class="switch rest" aria-label="${on?"Turn on":"Turn off"}"><svg class="label" width="1050" height="680" aria-hidden="true"><g class="say"></g><path class="skip" fill-rule="evenodd" d="${D.shapes.S[1]}" style="display:none"/></svg><p></p></button></section>`}
-// .teal shows Skippr turned on, and its right end is the block that turns it on. .night is the other way round.
-const win=$("#window");win.innerHTML=scene(false)+scene(true);
-const night=$(".night"),teal=$(".teal");let on=false,page="Home",busy=false,began=0,wait=null,settings=SETS.map(s=>s[2]),results=TESTS.map(t=>null),hover=0;
-const say=(k,x,y,h)=>`<path transform="translate(${x} ${y}) scale(${h/100})" fill-rule="evenodd" d="${D.words[k][0]}"/>`;
-$(".say",teal).innerHTML=say("TURN",806,262,58)+say("ON",791,336,58);$(".say",night).innerHTML=say("TURN",806,262,58)+say("OFF",791,336,58);
-function note(where,title,text){$(".switch p",where).innerHTML=(title?`<b>${title}</b>`:"")+text}
-function edge(where,to,ms,ease="cubic-bezier(.77,0,.175,1)"){const from=getComputedStyle(where).getPropertyValue("--e")||to+"px",cut=e=>`polygon(${e+136}px 0,1300px 0,1300px 680px,${e}px 680px)`,a=parseFloat(from);where.style.setProperty("--e",to+"px");
- return ms?where.animate({clipPath:[cut(a),cut(to)]},{duration:ms,easing:ease}).finished:Promise.resolve()}
-function layers(upper,at){const lower=upper===teal?night:teal;upper.style.setProperty("--e",at+"px");upper.classList.add("top");lower.classList.remove("top");
- $(".left",upper).inert=true;$(".switch",upper).inert=false;$(".left",lower).inert=false;$(".switch",lower).inert=true}
-function show(){all("[data-page]").forEach(p=>p.hidden=p.dataset.page!==page);all("[data-go]").forEach(b=>b.dataset.go===page?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
- all("[data-set]").forEach(b=>b.setAttribute("aria-checked",settings[b.dataset.set]));
- all(".results").forEach(r=>r.innerHTML=TESTS.map((t,i)=>{const got=results[i];if(i==3&&r.closest(".night"))t=[t[0],"","","Skippr is off"];return `<div class="row"><b>${t[0]}</b><span>${got?t[1]:""}</span><span>${got?t[2]:""}</span><span class="${got?"":"quiet"}">${got?t[3]:got===false?"Measuring":"Not tested yet"}</span></div>`}).join(""))}
-// The movement of the letters, the same as in startup.py and lag.py.
-function put(p,w,at,[left,ground,size],s){if(!s){p.style.display="none";return}p.style.display="";const [high,k]=s,wide=1+(1-k)*.7;
- p.setAttribute("transform",`matrix(${size*wide} 0 ${-D.lean*k*size} ${size*k} ${left+size*(at+w/2*(1-wide)+D.lean*(100*k+high))} ${ground-size*(100*k+high)})`)}
-function clock(steps,t){let s=steps[0];for(const x of steps)if(x[0]<=t+1e-9)s=x;return [s[1]+(t-s[0])*s[2],s[2]]}
-function landing(t,f){if(t<0)return[0,1];if(t<.07)return[0,1-.13*f*Math.sin(t/.07*Math.PI)];const u=(t-.07)/.15;return u<1?[28*f*u*(1-u),1]:[0,1]}
-function falling(i,t){const s=t-.05-.02*i;return s<0?null:s<.4?[245*(1-(s/.4)**2),1]:landing(s-.4,1.15)}
-function skipping(t){const s=t%D.round;if(s<.09)return[0,1-.12*Math.sin(s/.09*Math.PI)];const u=(s-.09)/.38;return u<1?[232*u*(1-u),1]:landing(s-.47,.6)}
-function ease(x){x=Math.min(1,Math.max(0,x));let a=0,b=1;for(let i=0;i<24;i++){const m=(a+b)/2,X=3*m*(1-m)**2*.77+3*m*m*(1-m)*.175+m**3;X<x?a=m:b=m}const m=(a+b)/2;return 3*m*m*(1-m)+m**3}
-const BIG=[86.5,430,1.8],BAR=[38,47,.2],WIDTHS=[..."SKIPPR"].map(c=>D.shapes[c][0]),AT=WIDTHS.map((w,i)=>WIDTHS.slice(0,i).reduce((a,b)=>a+b+D.gap,0));
-function word(t){const [shown,speed]=clock(D.clock,t),go=ease((t-D.opens)/.55),size=BIG[2]*(BAR[2]/BIG[2])**go,f=(size-BIG[2])/(BAR[2]-BIG[2]),place=[BIG[0]+(BAR[0]-BIG[0])*f,BIG[1]+(BAR[1]-BIG[1])*f,size];
- all(".word").forEach(s=>[...s.children].forEach((p,i)=>{const m=t>3?[0,1]:falling(i,shown);put(p,WIDTHS[i],AT[i],place,m&&speed===0?[m[0],1]:m)}))}
-function step(now){const t=now/1000;
- if(win.classList.contains("starting")||began){const since=t-began;word(since);if(since>D.opens&&!step.open){step.open=true;night.dataset.seen=1;edge(teal,EDGE,MOVE).then(()=>{win.classList.remove("starting")})}if(since>3.1)began=0}
- if(wait!==null){const [shown,speed]=clock(D.load,(t-wait)%D.length),m=skipping(shown);put($(".skip",teal),76,0,[846,392,1.15],speed===0?[m[0],1]:m)}
- requestAnimationFrame(step)}
-function start(){on=false;busy=false;wait=null;page="Home";results=TESTS.map(t=>null);win.classList.add("starting");all(".scene").forEach(s=>s.getAnimations().forEach(a=>a.cancel()));layers(teal,FULL);rest();show();step.open=false;began=performance.now()/1000+.3}
-function rest(){$(".say",teal).style.display="";$(".skip",teal).style.display="none";note(teal,"","Every match then gets the faster way.");note(night,"",'<span class="live">Your game uses the two fastest ways.</span><span class="idle">Your next match gets the faster way.</span>');all(".switch").forEach(b=>b.disabled=false)}
-const pause=ms=>new Promise(r=>setTimeout(r,ms));
-async function press(){if(busy||win.classList.contains("starting"))return;busy=true;const upper=on?night:teal,lower=on?teal:night;$(".switch",upper).disabled=true;
- if(!on){$(".say",teal).style.display="none";note(teal,"Connecting","Finding the fastest routes.");wait=performance.now()/1000;await pause(D.length*1000);if(!busy)return;wait=null;$(".skip",teal).style.display="none"}
- $(".switch",upper).style.visibility="hidden";await edge(upper,FULL,MOVE);on=!on;layers(lower,GONE);rest();$(".switch",upper).style.visibility="";await edge(lower,EDGE,360,"cubic-bezier(.23,1,.32,1)");busy=false}
-win.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.matches(".switch"))press();else if(b.dataset.go){page=b.dataset.go;show()}else if(b.dataset.set){settings[b.dataset.set]=!settings[b.dataset.set];show()}else if(b.matches(".run"))test()});
-async function test(){all(".run").forEach(b=>b.disabled=true);results=TESTS.map(t=>false);show();for(let i=0;i<TESTS.length;i++){await pause(450);results[i]=true;show()}all(".run").forEach(b=>b.disabled=false)}
-win.addEventListener("input",e=>{if(!e.target.matches(".find"))return;const q=e.target.value.trim().toLowerCase(),p=e.target.closest(".page");let n=0;all(".find").forEach(f=>f.value=e.target.value);all(".games").forEach(g=>{n=0;all(".row",g).forEach(r=>{const ok=r.firstChild.textContent.toLowerCase().includes(q);r.style.display=ok?"":"none";n+=ok});$(".none",g).hidden=n>0})});
-// The block comes a little closer when the mouse is over it.
-all(".switch").forEach(b=>{const s=b.closest(".scene");b.onpointerenter=()=>{if(!busy&&!win.classList.contains("starting")&&s.classList.contains("top"))edge(s,EDGE-14,160,"cubic-bezier(.23,1,.32,1)")};b.onpointerleave=()=>{if(!busy&&!win.classList.contains("starting")&&s.classList.contains("top"))edge(s,EDGE,160,"cubic-bezier(.23,1,.32,1)")}});
-$("#again").onclick=start;
-$("#match").onclick=e=>{const none=win.classList.toggle("nomatch");e.target.textContent=none?"Show it in a match":"Show it without a match"};
+function lettering(text,h){let d="",at=0;for(const c of text){const [w,parts]=D.shapes[c];d+=parts.map(p=>"M"+p.map(([x,y])=>(at+x+D.lean*(100-y)).toFixed(1)+" "+y).join("L")+"Z").join("");at+=w+D.gap}const w=at-D.gap+100*D.lean;return `<svg role="img" aria-label="${text}" height="${h}" width="${w*h/100}" viewBox="0 0 ${w} 100"><path fill-rule="evenodd" d="${d}"/></svg>`}
+
+/* ---- The start: the letters drop in one after the other and the window opens in the same movement. Nothing waits. */
+const OPENS=.66,OPENING=.62,EASE="cubic-bezier(.45,0,.15,1)",BIG=[86.5,430,1.8],BAR=[40,47,.2];
+function ease(x){x=Math.min(1,Math.max(0,x));let a=0,b=1;for(let i=0;i<24;i++){const m=(a+b)/2,X=3*m*(1-m)**2*.45+3*m*m*(1-m)*.15+m**3;X<x?a=m:b=m}const m=(a+b)/2;return 3*m*m*(1-m)+m**3}
+function falling(i,t){const s=(t-.045*i)/.36;if(s<1)return[245*(1-.3*s-.7*s*s),1];const u=(s-1)*.36;if(u<.07)return[0,1-.1*Math.sin(u/.07*Math.PI)];const v=(u-.07)/.14;return v<1?[22*v*(1-v),1]:[0,1]}
+const LETTERS=[..."SKIPPR"].map(c=>D.shapes[c]),AT=LETTERS.map((l,i)=>LETTERS.slice(0,i).reduce((a,b)=>a+b[0]+D.gap,0));
+all(".word").forEach(s=>s.innerHTML=LETTERS.map(([w,parts])=>`<path fill-rule="evenodd" d="${parts.map(p=>"M"+p.join("L")+"Z").join("")}"/>`).join(""));
+function name(t){const go=ease((t-OPENS)/OPENING),size=BIG[2]*(BAR[2]/BIG[2])**go,f=(size-BIG[2])/(BAR[2]-BIG[2]),left=BIG[0]+(BAR[0]-BIG[0])*f,ground=BIG[1]+(BAR[1]-BIG[1])*f;
+ all(".word").forEach(s=>[...s.children].forEach((p,i)=>{const [high,k]=falling(i,t),w=LETTERS[i][0],wide=1+(1-k)*.7;
+  p.setAttribute("transform",`matrix(${size*wide} 0 ${-D.lean*k*size} ${size*k} ${left+size*(AT[i]+w/2*(1-wide)+D.lean*(100*k+high))} ${ground-size*(100*k+high)})`)}))}
+const right=e=>`polygon(${e+136}px 0,1400px 0,1400px 680px,${e}px 680px)`,left=e=>`polygon(-300px 0,${e+136}px 0,${e}px 680px,-300px 680px)`;
+let began=0;
+function start(){for(const a of document.getAnimations())a.cancel();clearTimeout(start.end);began=0;win.classList.add("starting");$("#cover").hidden=false;open("Home",true);connect(false,true);name(0);const id=start.id=(start.id||0)+1;
+ // It begins once the empty window has been drawn, so a slow first picture can't eat the first letters.
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{if(id!==start.id)return;began=now();
+  const leave=$("#cover").animate({clipPath:[right(-140),right(1060)]},{delay:OPENS*1000,duration:OPENING*1000,easing:EASE,fill:"both"});leave.finished.then(()=>{$("#cover").hidden=true;leave.cancel()},()=>{});
+  start.end=setTimeout(()=>win.classList.remove("starting"),(OPENS+OPENING-.2)*1000)}))}
+
+/* ---- Moving between pages: a slanted teal edge runs across and leaves the next page behind it. Forward from the right, back from the left. */
+let page="Home",finish=null;
+function open(next,atonce){if(finish)finish();const old=$("#"+page),fresh=$("#"+next),from=PAGES.indexOf(page),to=PAGES.indexOf(next);if(next===page&&!atonce)return;page=next;
+ win.classList.toggle("athome",next==="Home");all("nav button").forEach((b,i)=>{i===to?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});
+ const b=all("nav button")[to];$("#pill").style.cssText=`width:${b.offsetWidth}px;transform:translateX(${b.offsetLeft}px)`;
+ PAGES.forEach(p=>{const s=$("#"+p);if(s!==fresh&&s!==old)s.hidden=true;s.style.zIndex=""});fresh.hidden=false;if(atonce||old===fresh){PAGES.forEach(p=>$("#"+p).hidden=p!==next);return}
+ const ahead=to>from,home=next==="Home",top=home?old:fresh,time={duration:480,easing:EASE,fill:"both"},a=ahead?1075:-170,z=ahead?-170:1075;top.style.zIndex=3;
+ const runs=[top.animate({clipPath:home?[right(a),right(z)]:ahead?[right(a),right(z)]:[left(a),left(z)]},time),$("#strip").animate({transform:[`translateX(${a-14}px)`,`translateX(${z-14}px)`]},time),
+  fresh.firstElementChild.animate({transform:[`translateX(${ahead?90:-90}px)`,"none"]},time),old.firstElementChild.animate({transform:["none",`translateX(${ahead?-60:60}px)`]},time)];
+ if(next==="Games")all(".game").slice(0,12).forEach((g,i)=>g.animate({transform:["translateY(26px)","none"],opacity:[0,1]},{duration:320,delay:190+i*24,easing:"cubic-bezier(.23,1,.32,1)",fill:"backwards"}));
+ if(next==="Routes")all(".ways i").forEach((g,i)=>g.animate({transform:["skewX(-11.3deg) scaleY(0)","skewX(-11.3deg) scaleY(1)"]},{duration:380,delay:200+i*14,easing:"cubic-bezier(.23,1,.32,1)",fill:"backwards"}));
+ if(next==="Test"||next==="Settings")all("#"+next+" .row").forEach((g,i)=>g.animate({transform:["translateX("+(ahead?50:-50)+"px)","none"],opacity:[0,1]},{duration:320,delay:190+i*40,easing:"cubic-bezier(.23,1,.32,1)",fill:"backwards"}));
+ const done=finish=()=>{if(finish!==done)return;finish=null;old.hidden=true;top.style.zIndex="";runs.forEach(r=>r.cancel())};runs[0].finished.then(done,()=>{})}
+
+/* ---- The map. Blocks shaped like the I of the logo run along both ways; the faster way has the faster ones. */
+$(".land").setAttribute("d",D.land);
+const WAY={slow:road([[634,528],[640,400],D.paris]),fast:road([[652,528],D.brussels,D.paris])};
+function road(points){const far=[0];points.slice(1).forEach((p,i)=>far.push(far[i]+Math.hypot(p[0]-points[i][0],p[1]-points[i][1])));return{points,far,length:far[far.length-1]}}
+function spot(r,s){let i=1;while(i<r.far.length-1&&r.far[i]<s)i++;const f=(s-r.far[i-1])/(r.far[i]-r.far[i-1]),[a,b]=[r.points[i-1],r.points[i]];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}
+function piece(r,a,b,w){if(b<=a)return"";const line=[spot(r,a),...r.points.filter((_,i)=>r.far[i]>a&&r.far[i]<b),spot(r,b)],p=(q,d)=>(q[0]+d).toFixed(1)+" "+q[1].toFixed(1);return "M"+line.map(q=>p(q,-w/2)).concat(line.reverse().map(q=>p(q,w/2))).join("L")+"Z"}
+function blocks(r,w,long,gap,moved,end){let d="";for(let s=moved%(long+gap)-long-gap;s<end;s+=long+gap)d+=piece(r,Math.max(0,s),Math.min(end,s+long),w);return d}
+const tilt=([x,y],c,id,h=13)=>`<path id="${id}" class="spot" fill="${c}" stroke="#0E1F26" stroke-width="4" d="M${x-h+h*.2} ${y-h}h${h*2}l${-h*.4} ${h*2}h${-h*2}z"/>`;
+$("#spots").innerHTML=tilt(D.brussels,"#3A545D","mine")+tilt(D.paris,"#E8ECF5","goal")+`<text x="${D.brussels[0]+26}" y="${D.brussels[1]+6}" fill="#E8ECF5">Your server</text><text x="${D.paris[0]-26}" y="${D.paris[1]+6}" text-anchor="end" fill="#E8ECF5">Match server</text>`;
+let on=false,busy=0,grow={from:0,to:0,at:0,time:.7};
+const grown=t=>{const x=Math.min(1,Math.max(0,(t-grow.at)/grow.time));return grow.from+(grow.to-grow.from)*(1-(1-x)**3)};
+function frame(){const t=now();if(began){name(t-began);if(t-began>OPENS+OPENING+.3)began=0}
+ if(!$("#Home").hidden){const g=grown(t)*WAY.fast.length,idle=win.classList.contains("nomatch"),n=blocks(WAY.slow,11,15,22,idle?0:t*120,WAY.slow.length);$("#slow").setAttribute("d",n);$("#slow").setAttribute("fill",on?"#56717B":"#E8ECF5");
+  $("#bed").setAttribute("d",piece(WAY.fast,0,g,20));$("#fast").setAttribute("d",idle?piece(WAY.fast,0,g,20):blocks(WAY.fast,20,44,14,t*300,g))}
+ requestAnimationFrame(frame)}
+
+/* ---- The power button */
+const show=n=>{if(show.n!==n){show.n=n;$("#number").innerHTML=lettering(String(n),130)}};
+function count(to){const from=show.n||to,at=now(),id=count.id=(count.id||0)+1;(function go(){if(id!==count.id)return;const x=Math.min(1,(now()-at)/.6);show(Math.round(from+(to-from)*(1-(1-x)**3)));if(x<1)requestAnimationFrame(go)})()}
+function words(){const idle=win.classList.contains("nomatch"),wait=win.classList.contains("wait"),[a,b]=wait?["Connecting","Finding the fastest routes."]:on?[idle?"Ready":"Connected",idle?"Your next match gets the faster way.":"Your game uses the two fastest ways."]:["Connect","Every match then gets the faster way."];
+ $("#say b").textContent=a;$("#say p").textContent=b;$("#state").textContent=wait?"Connecting":on?(idle?"Ready":"Connected"):"Not connected"}
+function connect(to,atonce){busy++;on=to;win.classList.remove("wait");win.classList.toggle("on",to);win.classList.toggle("off",!to);$("#power").setAttribute("aria-checked",to);$("#mine").setAttribute("fill",to?"#12B5A5":"#3A545D");
+ const t=now();grow={from:atonce?0:grown(t),to:to?1:0,at:t,time:to?.8:.35};atonce?(count.id=(count.id||0)+1,show(to?89:129)):count(to?89:129);all("#past i").forEach((b,i)=>{b.style.transitionDelay=atonce?"":i*8+"ms";b.style.transform=`skewX(-11.3deg) scaleY(${(to?ON:OFF)[i]/150})`});words();results()}
+$("#power").onclick=async()=>{if(win.classList.contains("wait")){busy++;$("#round").getAnimations().forEach(a=>a.cancel());return connect(false)}if(on)return connect(false);
+ const id=++busy;win.classList.add("wait");words();const a=$("#round").animate({strokeDashoffset:[100,0]},{duration:1500,easing:"linear"});try{await a.finished}catch{return}if(id===busy)connect(true)};
+
+/* ---- The other pages */
+$("nav").insertAdjacentHTML("beforeend",PAGES.map(p=>`<button>${p}</button>`).join(""));all("nav button").forEach((b,i)=>b.onclick=()=>open(PAGES[i]));all("[data-word]").forEach(h=>h.innerHTML=lettering(h.dataset.word,44));
+$("#past").innerHTML="<i></i>".repeat(30);$(".ways").innerHTML=ROUTES.map((r,i)=>`<i class="${i<2?"used":""}" style="height:${r/180*230}px" title="${r} ms"></i>`).join("");
+$("#list").innerHTML=D.games.map(g=>`<article class="game cut${g.installed?"":" away"}"><div class="art"><img class="${g.icon?"icon":""}" src="${g.art}" alt="" draggable="false"></div><b>${g.name}</b><p${g.works?' class="yes"':""}>${g.works?"Works with Skippr":"Not added yet"}</p><p>${g.installed?"Installed":"Not installed"}</p></article>`).join("");
+$("#find").oninput=e=>{const q=e.target.value.trim().toLowerCase();let n=0;all(".game").forEach((g,i)=>{const ok=D.games[i].name.toLowerCase().includes(q);g.hidden=!ok;n+=ok});$("#none").hidden=n>0};
+let found=TESTS.map(()=>null);
+function results(){$("#results").innerHTML=TESTS.map((t,i)=>{const got=found[i],r=i===3&&!on&&got?["","","Skippr is off"]:got?t.slice(1):["","",got===false?"Measuring":"Not tested yet"];return `<div class="row"><b>${t[0]}</b><span>${r[0]}</span><span>${r[1]}</span><span class="${got?"":"quiet"}">${r[2]}</span></div>`}).join("")}
+$("#run").onclick=async()=>{$("#run").disabled=true;found=TESTS.map(()=>false);results();for(let i=0;i<TESTS.length;i++){await pause(450);found[i]=true;results()}$("#run").disabled=false};
+$("#sets").innerHTML=SETS.map(([a,b,c])=>`<div class="row"><div><b>${a}</b><p class="quiet">${b}</p></div><button class="flip" role="switch" aria-checked="${c}" aria-label="${a}"></button></div>`).join("");all(".flip").forEach(f=>f.onclick=()=>f.setAttribute("aria-checked",f.getAttribute("aria-checked")!=="true"));
+$("#again").onclick=start;$("#match").onclick=e=>{const none=win.classList.toggle("nomatch");e.target.textContent=none?"Show it in a match":"Show it without a match";words()};
 function fit(){const k=Math.min(1,$("#fit").clientWidth/1050);win.style.transform=`scale(${k})`;$("#fit").style.height=680*k+"px"}
-addEventListener("resize",fit);fit();start();requestAnimationFrame(step);
+addEventListener("resize",fit);fit();start();requestAnimationFrame(frame);setTimeout(()=>all(".art img").forEach(i=>i.decode().catch(()=>{})),1700);
 </script></html>
