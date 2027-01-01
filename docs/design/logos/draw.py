@@ -94,6 +94,9 @@ LOGOS = {"rope": ((100, 100), YELLOW, rope()), "rope-name": ((560, 204), YELLOW,
          "mudskipper": ((124, 124), TEAL, mudskipper_head()), "mudskipper-name": ((750, 196), TEAL, mudskipper_name()),
          "flags": ((223, 223), BLACK, flags()), "flags-name": ((620, 166), BLACK, flags_name()),
          "hop": ((92, 92), ICE, place(hop(), -12, -11)), "hop-name": ((470, 224), ICE, hop_name())}
+# What the page says about each one.
+TEXT = {"rope": ("1  Rope", "The S is a skipping rope."), "mudskipper": ("2  Mudskipper", "A real fish. When the water is blocked, it takes the land."),
+        "flags": ("3  Signal flags", "How ships spell a word. These six say S K I P P R."), "hop": ("4  Hop", "The dot of the i skips over both p's and lands on the r.")}
 
 def svg(size, shapes):
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size[0]} {size[1]}">']
@@ -109,9 +112,10 @@ def xaml(size, shapes):
         move = ' RenderTransform="%s"' % ",".join("%.5f" % v for v in s["m"]) if "m" in s else ""
         out.append(f"<Path {paint}{move}/>")
     return "\n".join(out) + "\n</Canvas>\n"
-if __name__ == "__main__":
-    work = sys.argv[1]
+def save(logos, work):
+    """Writes the SVG files next to this script, and the XAML files into the folder "work"."""
     os.makedirs(work, exist_ok=True)
-    for name, (size, _, shapes) in LOGOS.items():
+    for name, (size, _, shapes) in logos.items():
         open(os.path.join(HERE, name + ".svg"), "w", newline="\n").write(svg(size, shapes))
         open(os.path.join(work, name + ".xaml"), "w").write(xaml(size, shapes))
+if __name__ == "__main__": save(LOGOS, sys.argv[1])

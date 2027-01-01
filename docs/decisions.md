@@ -366,3 +366,5 @@
     orange. `render.ps1` and `sheet.py` make `logos.png` from them.
 147. **Each icon is checked at 16 pixels.** So the fish shows only its head there, and the flags only four of the six. The app keeps its current icon
     until the user picks one.
+148. **The user picked the lettering of Mudskipper, but not its fish.** That fish was round and the letters are cut, so `docs/design/logos/fish.py`
+    draws three new ones with straight cuts only: the S itself as the fish, a sailfish and a piranha. `fish.png` shows them.
