@@ -1,6 +1,6 @@
 """
 Puts the pictures that render.ps1 made on one page: every logo with its name, and its icon in the sizes that Windows uses.
-sheet.py <folder of the pictures> <draw or fish> <name of the page>
+sheet.py <folder of the pictures> <draw or word> <name of the page>
 """
 import importlib, os, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -21,8 +21,13 @@ page = Image.new("RGB", (across * (W + 20) + 20, len(TEXT) // across * (H + BAR 
 for i, (name, (title, idea)) in enumerate(TEXT.items()):
     x, y = 20 + i % across * (W + 20), 20 + i // across * (H + BAR + 20)
     pen.rectangle((x, y, x + W - 1, y + H - 1), LOGOS[name][1]); pen.rectangle((x, y + H, x + W - 1, y + H + BAR - 1), "#202020")
-    big = picture(name + "-name", min(810, round(300 * LOGOS[name + "-name"][0][0] / LOGOS[name + "-name"][0][1])))
-    page.paste(big, (x + (W - big.width) // 2, y + (H - big.height) // 2))
+    both = [n for n in (name + "-name", name + "-teal") if n in LOGOS]         # some are shown on two colours
+    for j, n in enumerate(both):
+        (w, h), paper, _ = LOGOS[n]
+        part = H // len(both)
+        big = picture(n, min(810, round(part * .74 * w / h)))
+        pen.rectangle((x, y + j * part, x + W - 1, y + (j + 1) * part - 1), paper)
+        page.paste(big, (x + (W - big.width) // 2, y + j * part + (part - big.height) // 2))
     pen.text((x + 30, y + H + 34), title, "#FFFFFF", font("seguisb.ttf", 32)); pen.text((x + 30, y + H + 84), idea, "#C4C4C4", font("segoeui.ttf", 21))
     at = x + W - 30
     for size in (72, 40, 24, 16):
