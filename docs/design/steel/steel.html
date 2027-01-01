@@ -169,50 +169,69 @@ const SLOT=[[7,0],[78,0],[78,29],[71,36],[0,36],[0,7]],THUMB=[[9,4],[38,4],[38,2
 $("#sets").innerHTML=SETS.map(([a,b,c])=>`<div class="row"><div><b>${a}</b><p class="quiet">${b}</p></div><button class="flip" role="switch" aria-checked="${c}" aria-label="${a}"><svg viewBox="0 0 78 36"><path d="${poly(SLOT)}" fill="#2C2F38" stroke="#6B7080" stroke-width="1.500"/><path class="on" d="${poly(SLOT)}" fill="#1A1AF5" stroke="#3350FF" stroke-width="1.500"/><g class="thumb"><path d="${poly(THUMB)}" fill="url(#silver)"/>${edges(THUMB,2,[92,97,109],[252,253,255])}</g></svg></button></div>`).join("");all(".flip").forEach(f=>f.onclick=()=>f.setAttribute("aria-checked",f.getAttribute("aria-checked")!=="true"));
 $("#match").onclick=e=>{const none=win.classList.toggle("nomatch");e.target.textContent=none?"Show it in a match":"Show it without a match";on?connect(true):ride(false)};
 
-/* ---- The start. A mark, rings that draw themselves, and while it installs a number that runs to 100. Then the rings tip over like a gyroscope
-   into one line, the name shoots up out of the line, and the line opens the app like a door. Something moves in every single picture. */
-const PLAN={install:{draw:[.1,1.15],count:[.55,3.4],tip:[3.1,4.55],line:[4.25,4.85],rise:[4.6,5.3],open:[5.15,5.9]},daily:{draw:[0,.5],tip:[.34,1.02],line:[.86,1.16],rise:[1.04,1.48],open:[1.38,2.03]}};
+/* ---- The start tells what Skippr does. First everything lags the way a game does: it slides on, snaps back, freezes and tears, all in white and grey.
+   Then Skippr kicks in, in blue, and the rest is there in a moment: the rings tip over into one line, the name shoots out of it and the line opens the app like a door.
+   lag: [from this second, progress at its start, at its end, how far it tears]. Where start and end are the same it hangs and keeps tearing. */
+const PLAN={
+ install:{count:true,lag:[[0,.04,.24,0],[.25,.1,.24,50],[.42,.24,.24,60],[.55,.48,.62,70],[.76,.36,.5,70],[.94,.5,.5,80],[1.07,.74,.88,80],[1.28,.56,.7,80],[1.44,.7,.7,100],[1.58,.92,.96,90],[1.66,.96,.96,150]],kick:[1.82,2.32],tip:[2.14,2.96],line:[2.8,3.14],rise:[3.04,3.5],tear:[3.2,3.43],open:[3.44,4.1]},
+ daily:{lag:[[0,.1,.4,0],[.13,.22,.44,70],[.24,.6,.7,80],[.35,.7,.7,140]],kick:[.46,.84],tip:[.64,1.2],line:[1.08,1.36],rise:[1.26,1.66],tear:[1.38,1.58],open:[1.59,2.2]}};
 const RINGS=[[178,1,.35,1,1],[166,3.5,.95,-1,-1],[152,1,.3,.7,1],[92,3.5,.8,1,-1],[80,1,.4,-1.2,1]],MID=[560,350],NAME=[36,36,.34],WORD=[..."SKIPPR"].map(c=>[D.shapes[c][0],new Path2D(shape(c))]),WIDE=WORD.reduce((a,w)=>a+w[0]+D.gap,-D.gap)+100*D.lean;
 const at=(t,[a,b])=>Math.min(1,Math.max(0,(t-a)/(b-a))),soft=x=>1-(1-x)**3,both=x=>x<.5?4*x**3:1-(-2*x+2)**3/2,ink=$("#intro").getContext("2d"),digits=Object.fromEntries([..."0123456789"].map(c=>[c,new Path2D(shape(c))]));
 const body=new Path2D(poly(BODY)),faceShape=new Path2D(poly(FACE));
 $(".name").innerHTML=`<g transform="translate(${NAME[0]} ${NAME[1]}) scale(${NAME[2]})">${WORD.map((w,i)=>`<path fill-rule="evenodd" transform="translate(${WORD.slice(0,i).reduce((a,b)=>a+b[0]+D.gap,0)} 0)" d="${shape("SKIPPR"[i])}"/>`).join("")}</g>`;
+// The same seed always gives the same pieces, so a picture can be drawn twice and looks the same.
+const chance=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
+function pieces(seed,force,top,height){const out=[];for(let y=0,i=0;y<height;i++){const h=Math.min(height-y,[10,20,30,50,70,100][Math.floor(chance(seed,i)*6)]),r=chance(seed+.37,i);out.push([top+y,h,r<.36?0:Math.round((chance(seed+.71,i)*2-1)*force/5)*5,r]);y+=h}return out}
+function lag(P,t){let i=0;while(i+1<P.lag.length&&t>=P.lag[i+1][0])i++;const[a,from,to,force]=P.lag[i],end=i+1<P.lag.length?P.lag[i+1][0]:P.kick[0];return{p:from+(to-from)*at(t,[a,end]),force:t<P.kick[0]&&(from===to||t-a<.075)?force:0,seed:i*7+Math.floor((t-a)/.05)}}
+const SIZE=1.12,SCENE=[190,10,740,700],scene=document.createElement("canvas");
 function door(o){const jog=[[-20,0],[330,0],[352,-22],[768,-22],[790,0],[1140,0]],top=new Path2D(poly([[-20,-20],[1140,-20],...[...jog].reverse().map(([x,y])=>[x,MID[1]+y-o])])),low=new Path2D(poly([...jog.map(([x,y])=>[x,MID[1]+y+o]),[1140,740],[-20,740]]));return[top,low,jog]}
 const intro={on:false,began:0,plan:null,
  cover(yes){win.classList.toggle("starting",yes);[...win.children].forEach(e=>{if(e.id!=="intro"&&e.id!=="dark")e.inert=yes});$("#intro").hidden=!yes},
- play(kind){intro.plan=PLAN[kind];intro.on=true;intro.began=0;intro.s=0;intro.fast=false;const c=$("#intro"),k=Math.min(2,devicePixelRatio||1);c.width=1120*k;c.height=716*k;intro.cover(true);connect(false,true);open("Home",true);intro.draw(0);
+ play(kind){intro.plan=PLAN[kind];intro.on=true;intro.began=0;intro.s=0;intro.fast=false;const c=$("#intro"),k=Math.min(2,devicePixelRatio||1);c.width=1120*k;c.height=716*k;scene.width=SCENE[2]*k;scene.height=SCENE[3]*k;intro.cover(true);connect(false,true);open("Home",true);intro.draw(0);
   // The first time, everything heavy is painted once behind a black cover. It begins when the pictures have come quickly for a while, so nothing can hold it up.
-  const id=intro.id=(intro.id||0)+1,first=!intro.ready,tries=[.8,2,3.7,4.2,4.9,5.5],from=now();let i=0,quick=0,last=from;intro.ready=true;$("#dark").hidden=!first;
+  const id=intro.id=(intro.id||0)+1,first=!intro.ready,P=intro.plan,tries=[P.lag[2][0]+.01,P.kick[0]+.1,(P.tip[0]+P.tip[1])/2,P.line[1]-.02,P.tear[0]+.05,P.open[0]+.3],from=now();let i=0,quick=0,last=from;intro.ready=true;$("#dark").hidden=!first;
   const settle=()=>{if(id!==intro.id)return;const t=now();quick=t-last<.034?quick+1:0;last=t;if(first&&i<=tries.length){if(i===1||i===5){win.classList.toggle("wait",i===1);words()}PAGES.forEach((p,n)=>$("#"+p).hidden=n!==(i+1)%5);intro.draw(tries[i++]||0)}else if(!first||quick>7||t-from>3){if(first){PAGES.forEach(p=>$("#"+p).hidden=p!==page);$("#dark").hidden=true}intro.began=intro.last=now();return}requestAnimationFrame(settle)};
   Promise.all(first?all(".art img").map(i=>i.decode().catch(()=>{})):[]).then(()=>requestAnimationFrame(settle))},
- step(t){if(!intro.began)return;intro.s+=Math.min(.05,Math.max(0,t-intro.last))*(intro.fast&&intro.s<intro.plan.rise[0]?8:1);intro.last=t;if(intro.s>=intro.plan.open[1]){intro.on=false;intro.cover(false);return}intro.draw(intro.s)},
+ step(t){if(!intro.began)return;if(intro.fast)intro.s=Math.max(intro.s,intro.plan.kick[0]);intro.s+=Math.min(.05,Math.max(0,t-intro.last))*(intro.fast&&intro.s<intro.plan.rise[0]?4:1);intro.last=t;if(intro.s>=intro.plan.open[1]){intro.on=false;intro.cover(false);return}intro.draw(intro.s)},
  skip(){if(intro.on){if(!intro.began){intro.id++;intro.began=intro.last=now()}intro.fast=true}},
  draw(t){const P=intro.plan,c=ink,k=$("#intro").width/1120,gone=both(at(t,P.open)),[X,Y]=MID;c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,1120,716);c.save();c.clip(body);
   const [top,low,jog]=door(gone*400);c.fillStyle="#06070B";if(gone){c.fill(top);c.fill(low)}else c.fillRect(0,0,1120,716);
-  const tip=at(t,P.tip),long=at(t,P.line);
-  if(tip<1){
-   // The rings: each draws itself, keeps turning, and tips over on its own axis until all of them lie flat.
-   RINGS.forEach(([r,w,light,turn,flip],i)=>{const drawn=soft(at(t-.07*i,P.draw)),x=both(Math.min(1,Math.max(0,tip*1.24-.06*i))),a=x*Math.PI/2,b=flip*x*Math.PI,from=turn*t*1.1-Math.PI/2+i,N=96,seen=new Path2D,back=new Path2D;let last=null;
-    for(let n=0;n<=N;n++){const e=from+Math.sign(turn)*drawn*(.88+.12*x)*Math.PI*2*n/N,px=r*Math.cos(e),py=r*Math.sin(e),x1=px*Math.cos(b),z1=-px*Math.sin(b),y2=py*Math.cos(a)-z1*Math.sin(a),z2=py*Math.sin(a)+z1*Math.cos(a),f=900/(900-z2),q=[X+x1*f,Y+y2*f,z2];if(last){const p=(last[2]+q[2]<-2)?back:seen;p.moveTo(last[0],last[1]);p.lineTo(q[0],q[1])}last=q}
-    c.lineWidth=w;c.strokeStyle=`rgba(241,243,249,${light})`;c.stroke(seen);c.globalAlpha=1-.55*Math.min(1,x*4);c.stroke(back);c.globalAlpha=1});
-   const flat=Math.max(0,1-2*both(Math.min(1,Math.max(0,tip*1.24-.18)))),spread=soft(at(t-.1,P.draw));
-   if(flat>0){const count=P.count?at(t,P.count):0,raw=P.count?.5*count+.5*both(count):0,n=Math.round(100*raw);
-    // Twenty nodes, one for each route. They light up as the number grows.
-    c.globalAlpha=flat;for(let i=0;i<20;i++){const e=i/20*Math.PI*2-Math.PI/2+t*.12,r=196+22*(1-spread)+(1-flat)*30,lit=P.count?n>=i*5+5:spread>i/20;c.fillStyle=lit?"#3350FF":"#4A4E5B";const s=(lit?3.6:2.4)*spread;c.fillRect(X+r*Math.cos(e)-s,Y+r*Math.sin(e)-s,s*2,s*2)}
-    c.strokeStyle="rgba(241,243,249,.5)";c.lineWidth=1;for(let i=0;i<4;i++){const e=Math.PI/4+i*Math.PI/2+t*.35,a=106,b=a+34*spread;c.beginPath();c.moveTo(X+a*Math.cos(e),Y+a*Math.sin(e));c.lineTo(X+b*Math.cos(e),Y+b*Math.sin(e));c.stroke()}
-    if(count>0){c.strokeStyle="#3350FF";c.lineWidth=6;c.beginPath();c.arc(X,Y,124,-Math.PI/2,-Math.PI/2+Math.PI*2*raw);c.stroke()}
-    c.globalAlpha=1;
-    // The middle: first the I of the logo, then the number. Both fall flat with the rings.
-    const swap=P.count?at(t,[P.count[0]-.1,P.count[0]+.12]):0,h=soft(at(t,[0,P.draw[0]+.35]));
-    if(swap<1){c.save();c.translate(X,Y);c.scale(.52*(1-swap),.52*h*flat);c.fillStyle="#F1F3F9";c.translate(-22.5,-50);c.fill(new Path2D(shape("I")));c.restore()}
-    if(swap>0){const text=String(n),w=[...text].reduce((a,d)=>a+D.shapes[d][0]+D.gap,-D.gap)+20;c.save();c.translate(X,Y);c.scale(.46*swap,.46*flat);c.fillStyle="#F1F3F9";c.translate(-w/2,-50);for(const d of text){c.fill(digits[d],"evenodd");c.translate(D.shapes[d][0]+D.gap,0)}c.restore();
-     c.globalAlpha=Math.min(swap,flat);c.fillStyle="#C4C8D2";c.font='400 17px Bahnschrift,"DIN Alternate","Segoe UI",sans-serif';c.textAlign="center";c.fillText("Installing",X,Y+252);c.globalAlpha=1}}}
+  const tip=at(t,P.tip),long=at(t,P.line),now=lag(P,t);
+  if(tip<1){if(now.force){
+    // Torn: the picture is drawn aside and put down in strips that slipped. A few squares got lost on the way.
+    const q=scene.getContext("2d"),[x,y,w,h]=SCENE;q.setTransform(k,0,0,k,-x*k,-y*k);q.clearRect(x,y,w,h);intro.rings(q,t,tip,now);
+    for(let i=0;i<7;i++)q.clearRect(X-210+Math.floor(chance(now.seed+.13,i)*21)*20,Y-210+Math.floor(chance(now.seed+.29,i)*42)*10,i%2?40:20,10);
+    for(const[a,b,dx]of pieces(now.seed,now.force,y,h))c.drawImage(scene,0,(a-y)*k,w*k,b*k,x+dx,a,w,b)}
+   else intro.rings(c,t,tip,now)}
   // The line: it grows out of the flat rings, turns blue and becomes the edge of the door.
-  if(long>0){const half=178+(620-178)*long*long*(3-2*long),m=at(t,P.rise);c.fillStyle=mix([241,243,249],[51,80,255],long);const bend=both(at(t,[P.open[0]-.3,P.open[0]]));if(!gone){c.strokeStyle=c.fillStyle;c.lineWidth=2+2*long;c.stroke(new Path2D(bend?"M"+jog.map(([x,y])=>x+" "+(Y+y*bend)).join("L"):`M${X-half} ${Y}H${X+half}`))}
+  if(long>0){const half=178*SIZE+(620-178*SIZE)*long*long*(3-2*long),m=at(t,P.rise);c.fillStyle=mix([241,243,249],[51,80,255],long);const bend=both(at(t,[P.open[0]-.3,P.open[0]]));if(!gone){c.strokeStyle=c.fillStyle;c.lineWidth=2+2*long;c.stroke(new Path2D(bend?"M"+jog.map(([x,y])=>x+" "+(Y+y*bend)).join("L"):`M${X-half} ${Y}H${X+half}`))}
    else{c.strokeStyle="#3350FF";c.lineWidth=4;for(const o of[-1,1])c.stroke(new Path2D("M"+jog.map(([x,y])=>x+" "+(Y+y+o*gone*400)).join("L")))}
-   // The name: every letter shoots up out of the line, taller than it is, and settles. Then it flies to its place on the plate.
+   // The name: every letter shoots up out of the line, taller than it is, tears once more and snaps together. Then it flies to its place on the plate.
    if(m>0){const fly=both(at(t,[P.open[0]-.02,P.open[1]])),big=1.9,size=big+(NAME[2]-big)*fly,left=X-WIDE*big/2,ground=Y-2-36*bend,x0=left+(NAME[0]-left)*fly,y0=ground+(NAME[1]+100*NAME[2]-ground)*fly;
-    const word=color=>{c.fillStyle=color;let a=0;WORD.forEach(([w,p],i)=>{const s=Math.min(1,Math.max(0,(t-P.rise[0]-i*.045*(P.count?1:.7))/((P.rise[1]-P.rise[0])*.72))),tall=soft(s)*(1+.7*Math.sin(Math.PI*Math.min(1,s))*(1-s));if(tall>0){c.save();c.translate(x0+a*size,y0);c.scale(size,size*tall);c.translate(0,-100);c.fill(p,"evenodd");c.restore()}a+=w+D.gap})};
-    word("#F1F3F9");if(gone){c.save();const open=new Path2D("M-20 -20H1140V740H-20Z");open.addPath(top);open.addPath(low);c.clip(faceShape);c.clip(open,"evenodd");word("#14161D");c.restore()}}}
+    const word=color=>{c.fillStyle=color;let a=0;WORD.forEach(([w,p],i)=>{const s=Math.min(1,Math.max(0,(t-P.rise[0])/(P.rise[1]-P.rise[0])-i*.056)/.72),tall=soft(s)*(1+.7*Math.sin(Math.PI*Math.min(1,s))*(1-s));if(tall>0){c.save();c.translate(x0+a*size,y0);c.scale(size,size*tall);c.translate(0,-100);c.fill(p,"evenodd");c.restore()}a+=w+D.gap})};
+    const torn=at(t,P.tear);
+    if(torn>0&&torn<1)for(const[a,b,dx,r]of pieces(3+Math.floor((t-P.tear[0])/.045),90*(1-torn)+10,Math.round(ground)-250,260)){c.save();c.beginPath();c.rect(0,a,1120,b+.6);c.clip();c.translate(dx,0);word(dx&&r>.8?"#3350FF":"#F1F3F9");c.restore()}
+    else word("#F1F3F9");
+    if(gone){c.save();const open=new Path2D("M-20 -20H1140V740H-20Z");open.addPath(top);open.addPath(low);c.clip(faceShape);c.clip(open,"evenodd");word("#14161D");c.restore()}}}
+  c.restore()},
+ // The rings with the number in the middle. While it lags only the slow route is there: white, dashed, in jumps. The kick turns everything blue and quick.
+ rings(c,t,tip,now){const P=intro.plan,[X,Y]=MID,g=at(t,P.kick),burst=soft(g),on=t>=P.kick[0],grow=(.22+.6*now.p)*(1-burst)+burst,angle=now.p*2.4+(on?4.2*burst+1.1*(t-P.kick[0]):0),flat=Math.max(0,1-2*both(Math.min(1,Math.max(0,tip*1.24-.18)))),big=on?.93+.07*burst+.07*Math.sin(Math.PI*g)*(1-g):.93;
+  c.save();c.translate(X,Y);c.scale(big*SIZE,big*SIZE);
+  // Each ring draws itself, turns, and tips over on its own axis until all of them lie flat.
+  RINGS.forEach(([r,w,light,turn,flip],i)=>{const drawn=Math.min(1,Math.max(0,grow*1.3-.075*i*(1-burst))),x=both(Math.min(1,Math.max(0,tip*1.24-.06*i))),a=x*Math.PI/2,b=flip*x*Math.PI,from=turn*angle-Math.PI/2+i,N=96,seen=new Path2D,back=new Path2D;let last=null;
+   for(let n=0;n<=N;n++){const e=from+Math.sign(turn)*drawn*(.88+.12*x)*Math.PI*2*n/N,px=r*Math.cos(e),py=r*Math.sin(e),x1=px*Math.cos(b),z1=-px*Math.sin(b),y2=py*Math.cos(a)-z1*Math.sin(a),z2=py*Math.sin(a)+z1*Math.cos(a),f=900/(900-z2),q=[x1*f,y2*f,z2];if(last){const p=(last[2]+q[2]<-2)?back:seen;p.moveTo(last[0],last[1]);p.lineTo(q[0],q[1])}last=q}
+   c.lineWidth=w;c.strokeStyle=`rgba(241,243,249,${light})`;c.stroke(seen);c.globalAlpha=1-.55*Math.min(1,x*4);c.stroke(back);c.globalAlpha=1});
+  if(flat>0){const raw=.23*now.p+(1-.23*now.p)*burst,n=Math.round(100*raw),spread=soft(at(t,[0,.25]));c.globalAlpha=flat;
+   // Twenty squares, one for each route. At the kick they shoot outwards and turn blue.
+   for(let i=0;i<20;i++){const e=i/20*Math.PI*2-Math.PI/2+angle*.1,cos=Math.cos(e),sin=Math.sin(e),far=Math.sin(Math.PI*Math.sqrt(g)),r=198+24*(1-spread)+(1-flat)*30+34*far,lit=on?burst>i/22:raw>=(i+1)/20,z=(lit?3.6:2.4)*spread;
+    c.fillStyle=on&&lit?"#3350FF":lit?"#F1F3F9":"#5B6070";c.fillRect(r*cos-z,r*sin-z,z*2,z*2);if(on&&lit&&far>.02){c.strokeStyle="#3350FF";c.lineWidth=3;c.beginPath();c.moveTo((r-74*far)*cos,(r-74*far)*sin);c.lineTo(r*cos,r*sin);c.stroke()}}
+   c.strokeStyle="rgba(241,243,249,.5)";c.lineWidth=1;for(let i=0;i<4;i++){const e=Math.PI/4+i*Math.PI/2+angle*.3,a=106,b=a+34*spread;c.beginPath();c.moveTo(a*Math.cos(e),a*Math.sin(e));c.lineTo(b*Math.cos(e),b*Math.sin(e));c.stroke()}
+   const dash=.23*now.p+.05;if(burst<1){c.strokeStyle="#F1F3F9";c.globalAlpha=flat*(1-burst);c.lineWidth=5;c.setLineDash([11,8]);c.beginPath();c.arc(0,0,124,-Math.PI/2,-Math.PI/2+Math.PI*2*(P.count?dash:now.p*.5));c.stroke();c.setLineDash([]);c.globalAlpha=flat}
+   if(on){c.strokeStyle="#3350FF";c.lineWidth=6+8*(1-burst);c.beginPath();c.arc(0,0,124,-Math.PI/2,-Math.PI/2+Math.PI*2*raw);c.stroke()}
+   // The middle: the number while it installs, otherwise the I of the logo. It falls flat with the rings.
+   const text=P.count?String(n):"I",shapes=P.count?digits:{I:WORD[2][1]},size=P.count?.56:.62,w=[...text].reduce((a,d)=>a+D.shapes[d][0]+D.gap,-D.gap)+20;
+   c.globalAlpha=1;c.save();c.scale(size,size*flat*soft(at(t,[0,.12])));c.fillStyle="#F1F3F9";c.translate(-w/2,-50);for(const d of text){c.fill(shapes[d],"evenodd");c.translate(D.shapes[d][0]+D.gap,0)}c.restore();
+   if(P.count){c.globalAlpha=flat;c.fillStyle="#C4C8D2";c.font='400 18px Bahnschrift,"DIN Alternate","Segoe UI",sans-serif';c.textAlign="center";c.fillText("Installing",0,284)}c.globalAlpha=1}
   c.restore()}};
 $("#intro").onclick=()=>intro.skip();addEventListener("keydown",e=>{if(intro.on&&(e.key==="Escape"||e.key==="Enter"||e.key===" ")){e.preventDefault();intro.skip()}});$("#install").onclick=()=>intro.play("install");$("#daily").onclick=()=>intro.play("daily");
 

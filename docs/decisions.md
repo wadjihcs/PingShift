@@ -409,6 +409,8 @@
     is the on/off button, and the plate with the dial and the ping stays on every page. The map's land, borders and city lights are real (Natural Earth); every route runs straight or at 45 degrees, like a circuit.
 163. **The ping display turns blue only when the match really uses Skippr.** A match begins on its normal route and Skippr takes over after about a minute, so pressing the dial first says "It takes over in about a minute" and
     keeps showing the normal ping; the preview shortens that minute. Without a match the display keeps the last match, whatever the dial does. Games that don't work with Skippr yet are grey and show their colours under the mouse.
-164. **The install animation follows the user's example, drawn new.** Example: the preloader of Cosmos Studio. Here a mark becomes rings, a number runs to 100 while twenty squares (one per route) light up, the rings tip over
-    into one line, SKIPPR rises out of the line, and the line opens the app like a door while the name flies to its place on the plate. It plays once after installing (6 seconds); every other start gets the same movement
-    without the number (2 seconds). A click or a key runs it faster. The parts overlap so that the picture never stands still, and everything heavy is painted once before it begins, so that nothing holds it up.
+164. **The start animation tells what Skippr does: it lags, Skippr kicks in, then it's fast.** It began as a new drawing after the user's example (the preloader of Cosmos Studio: rings, a number, a line, a door); the user then
+    asked for the app's own story in it. For 1.8 seconds the rings and the number lag the way a game does: they slide on, snap back, freeze and tear, only in white, with the dashed arc the map uses for the normal route. Then
+    the arc turns solid blue, twenty streaks shoot out (one per route) and the number runs from 22 to 100 in half a second. The rings tip over into a line, SKIPPR shoots out of it, tears once, snaps together, and the line opens
+    the app like a door. It plays once after installing (4.1 seconds); every other start gets a 2.2-second version without the number. A click skips the lag. The jerks are drawn, never left to the PC: everything heavy is
+    painted once before it begins. No red or blue ghost copies of the name, because the user finds them AI-made.
