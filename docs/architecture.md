@@ -33,16 +33,19 @@ desktop/src/
 | | `MatchServers`, `Networks` | Which servers the relay takes, and which addresses are Riot's |
 | | `MatchReadings`, `Statistics`, `Ways` | League's readings, what they add up to, and which of them went through Skippr |
 | | `Note` | One reading next to what Skippr measured at the same time, for the proof |
+| | `Notice` | What Skippr's maker tells every PC: the newest version, and whether Skippr has ended |
 | | `RelayServer`, `PathStatus`, `Route`, `RelayState`, `Finding`, `Grade`, `Game` | What the rest talks about |
 | UseCases | `RelaySwitch` | The power button, the change to the faster way, and switching off when something is wrong |
 | | `RelayConnection` | Relay first, then the tunnel to it; closing it again |
 | | `Overview` | One look every two seconds, and everything there is to show (`Status`) |
 | | `Proof` | Notes every reading, and asks for a look at the normal route in the first eight matches |
+| | `Updates` | When to look for a notice, when to offer an update, and when the app has to end |
 | | `NormalRoute`, `Announcer`, `Diagnosis` | The ping to compare with, the message when League opens, the lag test |
 | Infrastructure | `Service/` | The Windows service: install it, switch it, take and give back the address |
 | | `Relay/` | Runs pathrelay and reads its status line; the PC's end of the detour through Google |
 | | `League/`, `Games/` | Reads League's log and programs, and where Riot's client has installed them; finds installed games |
 | | `Files/` | Where the app's folder is; settings, notes for the proof, key, server address, and what is built into the program |
+| | `Updates/` | Reads the notice and checks who signed it (`Seal`); gets the update and starts it |
 | | `Network/`, `AutoStart`, `SystemClock`, `Versions` | Pings, other programs' tunnels, start with Windows, time, what runs here |
 | Presentation | `Theme` | Colours and the look of buttons, switches and text, once for all windows |
 | | `Wording` | Every sentence about a state, once for window and tray |
@@ -126,6 +129,8 @@ The database's rules (`server/detour-rules.json`) only open a place to somebody 
 | The messages between PC and server (`protocol.rs`, `session.rs`) | Update the server at the same time. A test compares them byte by byte with the version in use, and `tests/wire.py` speaks them without pathrelay's code, so it has to change too. |
 | pathrelay's status line (`client/report.rs`) | `Relay/StatusLine.cs` |
 | The names of the app's files (`desktop/build.ps1`) | `Get-SetupFiles` in `desktop/compiler.ps1`, `setup/Places.cs` |
+| The lines of the notice (`Updates/Seal.cs`), or where it and the update are | `release/release.ps1`. Versions that are out must still understand it, or they never update again |
+| The key that signs updates (`desktop/assets/release-key.xml`) | Nothing can: installed versions only believe the old one. They need the new installer by hand |
 | pathrelay's command line (`main.rs`) | `Relay/RelayProcess.cs`, `server/setup.sh` |
 | The detour's names, texts or number of lanes (`Relay/Detour.cs`, `Relay/DetourLane.cs`) | `server/detour.py`, `server/detour-rules.json`, and the server |
 | Riot's networks (`riot.txt`) | Nothing: app, service and server read this one file. Rebuild, raise `ServiceInstaller.Version`, update the server. |

@@ -123,6 +123,43 @@ namespace Skippr.Tests
             Questions.Add(question);
             return Answer;
         }
+
+        public bool Offer(string suggestion, string yes, string no) { return Ask(suggestion, yes, no); }
+    }
+
+    class FakeBoard : INoticeBoard
+    {
+        /// <summary>What hangs there, or null if it can't be reached.</summary>
+        public Notice There;
+        public int Asked;
+        public Notice Last { get; set; }
+
+        public Task<bool> Ask()
+        {
+            Asked++;
+            Last = There ?? Last;
+            return Task.FromResult(There != null);
+        }
+
+        public static Notice Says(string version, bool ended = false) { return new Notice(5, new Version(version), 100, "", ended); }
+    }
+
+    class FakeSetup : ISetup
+    {
+        public bool Offline, Blocked;
+        public int Fetched, Updated, Removed;
+        /// <summary>What happens while it fetches.</summary>
+        public Action Meanwhile = delegate { };
+
+        public Task<bool> Fetch(Notice notice)
+        {
+            Fetched++;
+            Meanwhile();
+            return Task.FromResult(!Offline);
+        }
+
+        public bool Update(Notice notice) { Updated++; return !Blocked; }
+        public void Remove() { Removed++; }
     }
 
     class FakeOthers : IOtherTunnels

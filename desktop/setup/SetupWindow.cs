@@ -65,7 +65,7 @@ namespace Skippr.Setup
         {
             if (installer.IsInstalled)
                 Say(Name + " is already installed", "Update it with this file, or remove it. An update keeps your key and your settings.",
-                    "Update", () => Work("Updating", "It takes a few seconds", Install, Updated, AskToInstall), "Remove", AskToRemove);
+                    "Update", Update, "Remove", AskToRemove);
             else
                 Say("Install " + Name, "It takes a few seconds. You can remove it any time in Windows' settings, under Installed apps.",
                     "Install", () => Work("Installing", "It takes a few seconds", Install, Installed, AskToInstall), "Cancel", Window.Close);
@@ -73,6 +73,9 @@ namespace Skippr.Setup
             Show(keyPart, true);
             Focus(key);
         }
+
+        /// <summary>Updates at once, for a user who has already said yes in the app.</summary>
+        public void Update() { if (installer.IsInstalled) Work("Updating", "It takes a few seconds", Install, Updated, AskToInstall); }
 
         public void AskToRemove()
         {

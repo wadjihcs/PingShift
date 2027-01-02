@@ -4,6 +4,8 @@ namespace Skippr.UseCases.Ports
     {
         /// <summary>Asks something that can be answered with yes or no.</summary>
         bool Ask(string question, string yes, string no);
+        /// <summary>Suggests something good for the user, who can still say no.</summary>
+        bool Offer(string suggestion, string yes, string no);
     }
 
     public interface INotifier

@@ -7,5 +7,8 @@ namespace Skippr.Infrastructure
 
         /// <summary>What Windows starts the installer with to remove the app.</summary>
         public const string Remove = "--remove";
+
+        /// <summary>What the app starts a new version's installer with.</summary>
+        public const string Update = "--update";
     }
 }

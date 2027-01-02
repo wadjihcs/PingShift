@@ -33,6 +33,7 @@ namespace Skippr.Setup
             var windows = new Application();
             SetupWindow window = Compose(places);
             if (args.Contains(CommandLine.Remove)) window.AskToRemove();
+            if (args.Contains(CommandLine.Update)) window.Window.Loaded += (o, e) => window.Update();
             windows.Run(window.Window);
         }
 

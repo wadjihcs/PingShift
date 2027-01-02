@@ -299,9 +299,49 @@ namespace Skippr.Tests.Window
         static MiniWindow Start(Screen s, Action ended)
         {
             var mini = new MiniWindow(Screen.Theme);
-            var app = new DesktopApp(s.Pc.Overview, s.Pc.Switch, s.Pc.Preferences, s.Pc.User, s.Pc.User, s.Main, mini, new TrayIcon(EmbeddedAssets.Program));
-            app.Ended += ended;
+            App(s, mini, new FakeBoard()).Ended += ended;
             return mini;
+        }
+
+        static DesktopApp App(Screen s, MiniWindow mini, FakeBoard board)
+        {
+            var updates = new Updates(board, new FakeSetup(), s.Pc.League, s.Pc.User, s.Pc.User, s.Pc.Clock, new Version("0.7.0"));
+            return new DesktopApp(s.Pc.Overview, s.Pc.Switch, updates, s.Pc.Preferences, s.Pc.User, s.Pc.User, s.Main, mini, new TrayIcon(EmbeddedAssets.Program));
+        }
+
+        public static void OnceEndedTheAppDoesNotStart()
+        {
+            foreach (bool open in new[] { true, false })
+                using (var s = new Screen())
+                {
+                    s.Main.Window.Hide();
+                    int ended = 0;
+                    DesktopApp app = App(s, new MiniWindow(Screen.Theme), new FakeBoard { Last = FakeBoard.Says("0.7.0", true) });
+                    app.Ended += () => ended++;
+                    app.Run(open);
+                    Screen.Pass(0.3);
+                    app.Open();
+                    Expect.True(ended == 1 && !s.Main.Window.IsVisible, "it ends without its window");
+                    Expect.Same(open ? 1 : 0, s.Pc.User.Questions.Count, "goodbyes, which nobody needs each time Windows starts");
+                    app.Leave();
+                }
+        }
+
+        public static void ARunningAppTurnsSkipprOffAndEnds()
+        {
+            using (var s = new Screen())
+            {
+                int ended = 0;
+                Screen.Wait(s.Pc.Switch.Press());
+                Expect.True(s.Pc.Switch.TurnedOn, "Skippr is on");
+                DesktopApp app = App(s, new MiniWindow(Screen.Theme), new FakeBoard { There = FakeBoard.Says("0.7.0", true) });
+                app.Ended += () => ended++;
+                app.Run(false);
+                Screen.Pass(0.6);
+                Expect.True(ended == 1 && !s.Pc.Switch.TurnedOn && !s.Main.Window.IsVisible && !s.Pc.Tunnel.IsUp, "it is off, and the window is gone");
+                Expect.SameList(new[] { "Skippr has ended. Thank you for using it. Your game keeps its normal route, so you can remove Skippr." }, s.Pc.User.Questions, "the only question");
+                app.Leave();
+            }
         }
 
         public static void WhoTurnsItOnFromTheTrayHearsWhyItDidNotWork()

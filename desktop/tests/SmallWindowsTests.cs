@@ -171,28 +171,37 @@ namespace Skippr.Tests.Window
             var prompt = new Prompt(Screen.Theme);
             const string Question = "Skippr is on. Turn it off and quit?";
             // The answer comes from inside the question's own window, which waits for it. Without an answer it is closed after a while.
-            Func<Action<System.Windows.Window>, bool> ask = answer =>
+            Func<Action<System.Windows.Window>, bool, bool> askOr = (answer, offer) =>
             {
                 var late = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
                 late.Tick += (o, e) => Newest().Close();
                 late.Start();
                 Dispatcher.CurrentDispatcher.BeginInvoke(new Action(() => answer(Newest())), DispatcherPriority.Loaded);
-                try { return prompt.Ask(Question, "Turn off and quit", "Keep it on"); }
+                try { return offer ? prompt.Offer("Skippr 9.0.0 is ready. It installs in a few seconds.", "Update now", "Later") : prompt.Ask(Question, "Turn off and quit", "Keep it on"); }
                 finally { late.Stop(); }
             };
+            Func<Action<System.Windows.Window>, bool> ask = answer => askOr(answer, false);
             Expect.True(!ask(w =>
             {
-                Expect.Same("Skippr is on | Turn it off and quit? | Turn off and quit | Keep it on", string.Join(" | ", Part<TextBlock>(w, "Title").Text, Part<TextBlock>(w, "Text").Text, Part<Button>(w, "Yes").Content, Part<Button>(w, "No").Content));
-                Expect.True(Part<Button>(w, "No").IsCancel && FocusManager.GetFocusedElement(w) == Part<Button>(w, "No"), "the safe answer is the one that Enter and Esc press");
+                Expect.Same("Skippr is on | Turn it off and quit? | Turn off and quit | Keep it on", string.Join(" | ", Part<TextBlock>(w, "Title").Text, Part<TextBlock>(w, "Text").Text, Part<Button>(w, "Left").Content, Part<Button>(w, "Blue").Content));
+                Expect.True(Part<Button>(w, "Blue").IsCancel && FocusManager.GetFocusedElement(w) == Part<Button>(w, "Blue"), "the safe answer is the one that Enter and Esc press");
                 // This only runs during the second question if that one waits for an answer too.
                 bool waits = false;
                 Dispatcher.CurrentDispatcher.BeginInvoke(new Action(() => waits = true), DispatcherPriority.Loaded);
                 Expect.True(!prompt.Ask(Question, "Turn off and quit", "Keep it on") && !waits && w.IsVisible, "there is only one question at a time");
-                Click(Part<Button>(w, "No"));
+                Click(Part<Button>(w, "Blue"));
                 Expect.True(!w.IsVisible, "the button closes it");
             }), "no");
             Expect.True(!ask(w => w.Close()), "closing it means no");
-            Expect.True(ask(w => Click(Part<Button>(w, "Yes"))), "yes");
+            Expect.True(ask(w => Click(Part<Button>(w, "Left"))), "yes");
+            // A suggestion has its "yes" on the blue button, but Esc still changes nothing.
+            Expect.True(askOr(w =>
+            {
+                Expect.Same("Skippr 9.0.0 is ready | It installs in a few seconds. | Later | Update now", string.Join(" | ", Part<TextBlock>(w, "Title").Text, Part<TextBlock>(w, "Text").Text, Part<Button>(w, "Left").Content, Part<Button>(w, "Blue").Content));
+                Expect.True(Part<Button>(w, "Left").IsCancel && !Part<Button>(w, "Blue").IsCancel && FocusManager.GetFocusedElement(w) == Part<Button>(w, "Blue"), "Esc means later, and Enter means now");
+                Click(Part<Button>(w, "Blue"));
+            }, true), "an offer that is taken");
+            Expect.True(!askOr(w => Click(Part<Button>(w, "Left")), true), "an offer for later");
         }
     }
 }

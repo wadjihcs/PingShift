@@ -33,7 +33,7 @@ function New-RelayPackage([string]$folder) {
 # Everything the program needs besides pathrelay.exe is built into it, under its own file name.
 function Get-Inside([string]$temporary) {
     $root = Split-Path $PSScriptRoot
-    $files = @(Get-ChildItem "$PSScriptRoot\src" -Filter *.xaml -Recurse | ForEach-Object { $_.FullName }) + "$PSScriptRoot\assets\map.txt", "$PSScriptRoot\assets\barcode.txt", "$root\pathrelay\src\domain\riot.txt", "$root\server\setup.sh"
+    $files = @(Get-ChildItem "$PSScriptRoot\src" -Filter *.xaml -Recurse | ForEach-Object { $_.FullName }) + "$PSScriptRoot\assets\map.txt", "$PSScriptRoot\assets\barcode.txt", "$PSScriptRoot\assets\release-key.xml", "$root\pathrelay\src\domain\riot.txt", "$root\server\setup.sh"
     $files | ForEach-Object { "/resource:$_,$(Split-Path $_ -Leaf)" }
     "/resource:$(New-RelayPackage $temporary),pathrelay.tgz"
 }

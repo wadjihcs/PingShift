@@ -238,10 +238,12 @@ server knows them by that name.
 - **Both server programs have no rights.** pathrelay and `detour.py` can't read other files or change anything outside their own folders. `detour.py` never sees a key, and there is no
   Google login on the server that could be stolen. There is no remote login (SSH); only UDP 51900 is open.
 - **The Windows service checks every order,** because any program of this user could start it. Its copy lies in a folder only administrators can change.
+- **Nobody else can send an update.** The notice about a new version is signed with a key that is only on the maker's PC (RSA, 3072 bits), and it names the file's SHA-256. The app starts no other file, and an old notice
+  never replaces a newer one.
 - **Google can't read anything.** Packets are encrypted before they get there. PC and server meet under a name of 64 characters that is a one-way hash of the key.
 
 **What is stored about players:** on the server no names, no matches and no addresses. The server's log only says when something starts or fails. Google's database keeps the last encrypted message of each path.
-As with any internet service, Microsoft and Google can see which addresses connect. The notes for the proof stay on the player's own PC.
+As with any internet service, Microsoft and Google can see which addresses connect, and so can GitHub, where Skippr looks for updates. The notes for the proof stay on the player's own PC.
 
 **Weak points, honestly:**
 
@@ -249,10 +251,11 @@ As with any internet service, Microsoft and Google can see which addresses conne
 - Whoever knows the database's address could use up its free 10 GB a month. They couldn't read or change a match.
 - Somebody who knows the server's address could flood it. With 120,000 false hellos a second a player's way got 6 ms slower in a test; a flood that fills the line would stop it. Then the normal route
   takes over.
-- The programs aren't signed, because a signature costs money. Windows warns about that on other PCs.
+- The programs have no signature that Windows knows, because that costs money. Windows warns about it on other PCs. An update that Skippr gets by itself brings no such warning.
+- Whoever steals the key that signs updates, and can also change this project on GitHub, could send a program of their own to every PC. Losing that key is less bad: then updates go out by hand again.
 
-**What never goes to GitHub:** keys, `server.txt` (the server's and the database's address), `server-setup.txt` (holds keys) and the installer in `dist/`
-(holds the addresses).
+**What never goes to GitHub:** keys, `server.txt` (the server's and the database's address), `server-setup.txt` (holds keys), the installer in `dist/`
+(holds the addresses), and the key that signs updates (`.skippr` in the user's folder). The update itself is on GitHub, and holds none of them.
 
 ## 9. The app
 
@@ -324,6 +327,7 @@ nobody knows the real course of the cables.
 | `%LOCALAPPDATA%\Skippr\keys.txt`, `relay.key` | This PC's key. **Don't delete it:** the server only knows this one |
 | `%LOCALAPPDATA%\Skippr\settings.txt` | The settings, the average of your normal route, and whether the long start animation was shown |
 | `%LOCALAPPDATA%\Skippr\proof-2027-01.csv`, one for each month | The notes for the proof: League's readings next to Skippr's. About 1 MB a month |
+| `%LOCALAPPDATA%\Skippr\notice.txt` | The newest notice from GitHub: which version is out, and whether Skippr has ended |
 | `C:\Program Files\Skippr\Skippr.exe` | The service's own copy |
 | Windows service `Skippr` | Only runs while a match goes through Skippr. "Stopped" is normal otherwise |
 
@@ -339,13 +343,21 @@ nobody knows the real course of the cables.
 
 ## 10. The installer
 
-`Skippr-Setup.exe` is one file of about 1 MB and a program of its own. The newest is version 0.6.0.
+`Skippr-Setup.exe` is one file of about 1 MB and a program of its own. The newest is version 0.7.0. From that version on, Skippr updates itself.
 
 - It installs for one user and needs no permission. Only the Windows service asks, the first time you turn Skippr on.
 - It is the same file for everybody. It holds the server's address but never a key.
 - On a new PC it asks for the key the server made for it, and doesn't install without one.
 - It closes the running app by itself, but never during a match.
 - Removing works from Windows' **Installed apps**. It keeps your key and settings unless you say otherwise, and asks once more before it deletes a key.
+
+**Updates.** Skippr reads `release/notice.txt` on GitHub when it starts, and every six hours while it runs, but never during a match. If there is a newer version, it gets the file first
+and then asks: **Update now** or **Later**, which means tomorrow. The update is the same installer without the server's address, so the one on the PC stays, like the key and the settings.
+
+**Ending Skippr.** The same notice can say that Skippr has ended. Then a running Skippr turns itself off and closes, after the match if there is one. From then on only a goodbye comes, with a button to remove it,
+even without internet. It can be taken back. This is no lock against somebody who changes the program: for that, take their key off the server.
+
+One command does each of these: `release\release.ps1 new`, `end` or `reopen`. See [docs/server.md](docs/server.md), part 7. **It only works while this project is public on GitHub.**
 
 **Giving Skippr to someone else:** get their key from the server (`pc1.txt` to `pc7.txt`), and send them the two lines privately together with the installer.
 Never send them your own key. The steps are in [docs/server.md](docs/server.md), also for a PC that lost its key.
@@ -428,6 +440,7 @@ The server can keep up: with 8 simulated players who all play through Google at 
 | `desktop/` | The app's code, its installer (`setup/`) and its tests (`tests/`) |
 | `pathrelay/` | The relay, for the PC and the server |
 | `server/` | Server setup, the way through Google, and a test lab in Docker |
+| `release/` | The notice for every PC, and the script that signs and publishes it |
 | `tools/` | Measuring scripts |
 | `docs/` | Guides, decisions, measurements and design previews |
 | `dist/` | The finished installer. Not on GitHub |
@@ -436,14 +449,15 @@ The server can keep up: with 8 simulated players who all play through Google at 
 
 | Part | Lines |
 |---|---|
-| App (C#, XAML) | 9,467 |
-| Installer | 583 |
-| App tests | 3,526 |
+| App (C#, XAML) | 9,865 |
+| Installer | 605 |
+| App tests | 4,018 |
 | pathrelay (Rust), with the tests inside its files | 2,341 |
 | pathrelay's tests with real connections | 615 |
 | pathrelay's checks by other programs (Python) | 273 |
 | Server scripts | 401 |
 | Measuring scripts | 552 |
+| Publishing script | 93 |
 
 ### How it is arranged
 
@@ -503,7 +517,8 @@ powershell -ExecutionPolicy Bypass -File desktop\setup\build.ps1
 
 | Tests | Result |
 |---|---|
-| App: rules, windows, start animation, pictures, start, real relay | 155 of 155 passed, and all layers stand on their own |
+| App: rules, windows, start animation, pictures, start, real relay | 171 of 171 passed, and all layers stand on their own |
+| App: a whole life with real programs under another name | Installed, updated from 0.7.0 to 0.7.1, ended, opened again and removed. Key and server address stayed |
 | pathrelay: inside its files | 32 of 32 passed |
 | pathrelay: simulated networks | 5 of 5 passed |
 | pathrelay: real server with players | 8 of 8 passed. Also in all 12 runs on an overloaded PC |
@@ -548,7 +563,7 @@ It is for the bad evenings.
 
 The app looks like one silver machine with a dial, a black screen, and one electric blue. It was first drawn as a clickable preview, `docs/design/steel/steel.html`. Before
 it the app was dark blue, with cyan and green. Another preview, `docs/design/app/app.html`, wasn't built. `docs/design/friend/friend.html` is a click-through of what a friend sees,
-from the installer to the first match. Its parts about automatic updates and ending Skippr aren't built yet.
+from the installer to the first match. It also shows an update, and how Skippr ends.
 
 - The dial turns Skippr on and off, and stays visible on every page. 20 small squares show the 20 routes.
 - The window has the shape of its metal: its corners are really cut off. Two blue plates come out behind it while Skippr is on.
@@ -589,7 +604,7 @@ All 215 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 | 29 Dec | The server in Brussels, our own encrypted tunnel, the first real match, the new structure, the name Skippr, the installer |
 | 31 Dec | A bad evening: Skippr now compares both ways, and has 4 paths through Google |
 | 1 Jan 2027 | Two evening matches where Skippr took over by itself. Logo, start animation and the silver design |
-| 2 Jan | This file. Two outside reviews were checked point by point against the code and new measurements. Skippr now looks back at the normal route. The silver design is built into the app. Skippr collects its own proof, and is ready for other PCs: League in any folder, lost keys, a report to send |
+| 2 Jan | This file. Two outside reviews were checked point by point against the code and new measurements. Skippr now looks back at the normal route. The silver design is built into the app. Skippr collects its own proof, and is ready for other PCs: League in any folder, lost keys, a report to send. From 0.7.0 on it updates itself, and can be ended for everybody |
 
 ## 19. Limits, risks and open points
 
@@ -612,6 +627,7 @@ All 215 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 - The proof from chapter 15. Skippr is collecting it.
 - The full text from `--server-update` hasn't run on a server since the way through Google was added. Only that part was installed by hand.
 - The secret keys should be replaced once, because they were shown in a chat during the work. Best before anyone else gets a key.
+- No real update has come from GitHub yet. The rehearsal used a page on this PC.
 - Two empty resource groups in Azure can be deleted.
 
 ## 20. What comes next

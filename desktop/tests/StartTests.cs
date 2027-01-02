@@ -25,7 +25,7 @@ namespace Skippr.Tests.Start
             if (new Claims(Some.Riot).Now.Count > 0) { Console.WriteLine("  the relay is on, so the app wasn't started"); return; }
             var windows = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             string data = Path.Combine(Run.Folder, "data");
-            DesktopApp app = Composition.App(Run.App, data);
+            DesktopApp app = Composition.App(Run.App, data, "http://127.0.0.1:9/nothing");
             System.Windows.Window w = windows.MainWindow;
             w.WindowStartupLocation = WindowStartupLocation.Manual;
             w.Left = -9000;
@@ -53,7 +53,7 @@ namespace Skippr.Tests.Start
             timer.Tick += (o, e) => steps.Dequeue()();
             windows.Startup += (o, e) =>
             {
-                app.Run();
+                app.Run(false);
                 w.Show();
                 timer.Start();
             };

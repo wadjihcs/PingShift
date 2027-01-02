@@ -518,3 +518,18 @@
 214. **A friend can send a report with one button.** After the lag test, **Copy report** puts one chat message on the clipboard: versions, state, ping, the four results, the routes and the last 30 readings. It holds no address, folder,
     name or key, and is under 2000 characters, which is what Discord takes. It is never sent by itself. The button only shows once there is a result, so nobody sends a report without the test.
 215. **Version 0.6.0:** the proof log, and what other PCs need: League in any folder, a key that can be had again, the report.
+216. **Skippr updates itself, from GitHub.** A friend's PC could only get a new version by hand. GitHub costs nothing and needs no card. Every Skippr reads one small text there, `release/notice.txt`, at its start and every six hours, and
+    after half an hour if that failed. The update is the installer without `server.txt`, because everybody can download it. It leaves the address, the key and the settings that are there.
+217. **Only the maker's signature counts.** The notice is signed with RSA (3072 bits, SHA-256), which .NET already has, so nothing new was written for it. It names the update's size and SHA-256, and a number that only goes up. So a page that
+    somebody took over can neither bring another program nor an older, weaker version. The key lies outside the project's folder, so that no copy of the folder holds it.
+218. **The update is there before the question.** It is about 1 MB. So "Update now" starts it at once, and no window has to show a download. Out of sight it only says once that there is an update, and "Later" means tomorrow.
+219. **A suggestion has its "yes" on the blue button,** unlike a question (197). Esc still changes nothing.
+220. **Ending Skippr is a polite ending, not a lock.** After the notice says so, a running Skippr turns itself off and closes, and from then on only a goodbye comes. It remembers that without internet, and asks again at each start, because it can
+    be taken back. Started by Windows it stays silent. Whoever changes the program can get around this, but not around a key that was taken off the server.
+221. **Nothing of this happens during a match.** Not the look for a notice, not the download, not the question, not the ending.
+222. **`release.ps1` publishes nothing that failed a test.** A version that can't start could never update itself again, so this matters more than speed. It also refuses if the update holds the server's address, if something isn't
+    committed or pushed, or if the key doesn't belong to the app.
+223. **It was rehearsed with real programs under another name** (`SkipprRehearsal`), so that this PC's Skippr stayed untouched: installed 0.7.0, updated to 0.7.1, ended, opened again, ended without internet, removed. 48 seconds.
+224. **Version 0.7.0.** It has to be installed by hand once more. All after it can come by themselves.
+225. **The first notice is there before the first update.** A PC with 0.7.0 already listens, so Skippr has to be able to end before a 0.7.1 exists. The notice names 0.7.0 itself. No PC asks GitHub for that file, because only 0.7.0 and
+    later can read a notice.

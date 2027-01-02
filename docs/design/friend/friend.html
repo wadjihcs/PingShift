@@ -113,13 +113,13 @@ const PARTS = [
     { title: 'Connecting', text: 'Skippr looks for the fastest routes to your server.', wait: 1800, shot: shot('app-connecting', 'wide') },
     { title: 'Ready', text: 'Nothing else to do. Your friend plays as always.', next: 'Start a match', shot: shot('app-ready', 'wide') },
     { title: 'During the match', text: 'Skippr uses its own route only while it is faster. These numbers are an example, your friend\'s will be different.', next: 'See updates', shot: shot('app-on', 'wide') } ] },
-  { name: 'Update', state: 'Not built yet', steps: [
+  { name: 'Update', state: 'New in 0.7.0', steps: [
     { title: 'You put out a new version', text: 'Skippr looks for it when it starts and shows this window. It never does this during a match.', next: 'Update now', shot: shot('ask-update', 'small', 'update', 'app-ready') },
     { title: 'Updating', text: 'It gets the file by itself and checks that it really comes from you.', wait: 1800, shot: shot('updating', 'setup') },
     { title: 'Skippr is updated', text: 'You don\'t send anything again, and your friend doesn\'t need the key again.', next: 'See the end', shot: shot('updated', 'setup', 'open') } ] },
-  { name: 'End', state: 'Partly built', steps: [
-    { title: 'Stop one friend (works today)', text: 'You take their key off your server. Skippr still opens, but it can\'t connect any more. Their game works as before, on its normal route.', next: 'Stop everybody', shot: shot('app-blocked', 'wide') },
-    { title: 'Stop everybody (not built yet)', text: 'The next time they open Skippr, only this window comes and the app doesn\'t start.', next: 'Start again', shot: shot('ended', 'small', 'close') } ] } ];
+  { name: 'End', state: 'New in 0.7.0', steps: [
+    { title: 'Stop one friend', text: 'You take their key off your server. Skippr still opens, but it can\'t connect any more. Their game works as before, on its normal route.', next: 'Stop everybody', shot: shot('app-blocked', 'wide') },
+    { title: 'Stop everybody', text: 'The next time they open Skippr, only this window comes and the app doesn\'t start. A Skippr that is open closes by itself, but never during a match.', next: 'Start again', shot: shot('ended', 'small', 'close') } ] } ];
 
 const $ = id => document.getElementById(id), make = (tag, cls, html) => Object.assign(document.createElement(tag), { className: cls || '', innerHTML: html || '' });
 let part = 0, step = 0, timer = 0;

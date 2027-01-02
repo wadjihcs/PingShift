@@ -67,11 +67,7 @@ namespace Skippr
                     windows.Shutdown();
                 };
                 one.Listen(() => windows.Dispatcher.BeginInvoke((Action)app.Open), () => windows.Dispatcher.BeginInvoke(quit));
-                windows.Startup += (o, e) =>
-                {
-                    app.Run();
-                    if (!inTray) app.Open();
-                };
+                windows.Startup += (o, e) => app.Run(!inTray);
                 windows.Run();
                 app.Leave();
             }

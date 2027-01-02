@@ -116,3 +116,31 @@ If Skippr was installed: Windows' settings, **Apps**, **Installed apps**, Skippr
 
 If it was started from the `app` folder: turn the relay off in the app, switch off "Open when Windows starts" in its settings, quit it, run `app\Skippr.exe --uninstall`, delete
 `%LOCALAPPDATA%\Skippr` and the desktop shortcut, and **destroy** the server.
+
+## 7. Updates, and ending Skippr
+
+From version 0.7.0 on, Skippr updates itself. Older ones need the installer once more by hand. The commands run in this project's folder, on the PC that holds the key that signs.
+
+**Put out a new version:** raise the number in `desktop\src\AssemblyInfo.cs`, commit and push, then:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File release\release.ps1 new
+```
+
+It runs all tests first, builds the update without your server's address, puts it on GitHub, and signs the notice. Each Skippr offers it when it starts, or within six hours while it runs.
+
+**End Skippr for everybody**, and take that back:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File release\release.ps1 end
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File release\release.ps1 reopen
+```
+
+GitHub shows a changed notice after about five minutes. To stop everybody at once, stop the server. To stop one person, take their key off the server (part 2).
+
+- **Keep the key that signs.** It is `.skippr\release-key.xml` in your user folder. Copy it to a USB stick, and never send it to anybody. Without it, no installed Skippr takes an update or an ending any more.
+- **Keep the project public on GitHub.** While it is private, no Skippr can see the notice. They go on working as they are.
+- **A new server needs the installer again.** An update never brings an address, because everybody can download it.

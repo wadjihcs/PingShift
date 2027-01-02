@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Skippr.Domain;
+using Skippr.Infrastructure.Updates;
 
 namespace Skippr.Setup
 {
@@ -18,7 +19,7 @@ namespace Skippr.Setup
         public string App { get { return Path.Combine(Program, Product.Name + ".exe"); } }
 
         /// <summary>The installer's own copy, which Windows starts to remove the app.</summary>
-        public string Setup { get { return Path.Combine(Program, Product.Name + "-Setup.exe"); } }
+        public string Setup { get { return SetupProgram.In(Program); } }
 
         public static Places OfThisUser()
         {
