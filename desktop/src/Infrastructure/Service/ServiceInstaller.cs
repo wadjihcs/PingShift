@@ -40,7 +40,7 @@ namespace Skippr.Infrastructure.Service
             return new[]
             {
                 "create " + Product.Name + " binPath= \"\\\"" + exe + "\\\" " + CommandLine.Service + "\" start= demand DisplayName= " + Product.Name,
-                "description " + Product.Name + " \"Sends League's match traffic through your own relay while " + Product.Name + " is on.\"",
+                "description " + Product.Name + " \"Sends League's match traffic through the Skippr server while " + Product.Name + " is on.\"",
                 "failure " + Product.Name + " reset= 60 actions= restart/500",
                 "sdset " + Product.Name + " " + Rights(sid)
             };

@@ -9,7 +9,7 @@ using Skippr.Infrastructure.Network;
 using Skippr.Infrastructure.Relay;
 using Skippr.Infrastructure.Service;
 using Skippr.Presentation;
-using Skippr.Presentation.Dashboard;
+using Skippr.Presentation.Home;
 using Skippr.Presentation.Pages;
 using Skippr.Presentation.Shell;
 using Skippr.Presentation.Tray;
@@ -31,7 +31,7 @@ namespace Skippr
 
         public static ServiceInstaller Installer() { return new ServiceInstaller(new Claims(Riot())); }
 
-        /// <summary>app: where pathrelay.exe, server.txt and the fonts are. data: where the key and the settings are kept.</summary>
+        /// <summary>app: where pathrelay.exe and server.txt are. data: where the key and the settings are kept.</summary>
         public static DesktopApp App(string app, string data)
         {
             var assets = new EmbeddedAssets();
@@ -44,8 +44,8 @@ namespace Skippr
             RelayServer server = ServerFile.Read(app);
             var relay = new RelayProcess(Path.Combine(app, "pathrelay.exe"), key.RelayFile, new Detour(server.Detour, key.Key));
 
-            var theme = new Theme(assets, app);
-            var prompt = new Prompt();
+            var theme = new Theme(assets);
+            var prompt = new Prompt(theme);
             var toasts = new Toasts(theme, league);
 
             var servers = new MatchServers(riot);
@@ -54,14 +54,11 @@ namespace Skippr
             var relaySwitch = new RelaySwitch(connection, normal, league, new OtherTunnels(), prompt, toasts, clock);
             var overview = new Overview(connection, relaySwitch, log, league, servers, normal, new Announcer(league, preferences, toasts), clock);
 
-            var dashboard = new DashboardPage(theme, assets);
-            var setup = new RelayPage(theme);
-            var window = new MainWindow(theme, dashboard, new GamesPage(theme, new GameFinder(new RiotGames(), new SteamGames())), setup,
-                new DiagnosticsPage(theme, new Diagnosis(new NetworkProbe(), relaySwitch, connection)), new SettingsPage(theme, preferences, new AutoStart(EmbeddedAssets.Program)));
+            var window = new MainWindow(theme, assets, new HomePage(theme, assets), new GamesPage(theme, new GameFinder(new RiotGames(), new SteamGames())), new RoutesPage(theme),
+                new TestPage(theme, new Diagnosis(new NetworkProbe(), relaySwitch, connection)), new SettingsPage(theme, preferences, new AutoStart(EmbeddedAssets.Program)));
             Application.Current.MainWindow = window.Window;
 
-            var desktop = new DesktopApp(overview, relaySwitch, preferences, prompt, toasts, window, setup, new MiniWindow(theme), new TrayIcon(EmbeddedAssets.Program));
-            dashboard.PowerPressed += desktop.Press;
+            var desktop = new DesktopApp(overview, relaySwitch, preferences, prompt, toasts, window, new MiniWindow(theme), new TrayIcon(EmbeddedAssets.Program));
             toasts.Clicked += desktop.Open;
             return desktop;
         }

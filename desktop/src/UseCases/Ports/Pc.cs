@@ -14,6 +14,8 @@ namespace Skippr.UseCases.Ports
         bool Notify { get; set; }
         /// <summary>League's average ping in the last match over the normal route, or 0 if none was seen yet.</summary>
         double Normal { get; set; }
+        /// <summary>Whether the start animation was shown in its long version, which is for a new installation.</summary>
+        bool Greeted { get; set; }
     }
 
     /// <summary>Whether Windows opens the app when it starts.</summary>

@@ -7,6 +7,7 @@
   <SolidColorBrush x:Key="Lit" Color="#3350FF"/><SolidColorBrush x:Key="BlueHover" Color="#3434FF"/>
 
   <Style x:Key="Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="-5" Stroke="{StaticResource White}" StrokeThickness="2"/></ControlTemplate></Setter.Value></Setter></Style>
+  <Style x:Key="MenuFocus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="2" Stroke="{StaticResource Lit}" StrokeThickness="2"/></ControlTemplate></Setter.Value></Setter></Style>
   <Style x:Key="InnerFocus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="3" Stroke="{StaticResource PureWhite}" StrokeThickness="2"/></ControlTemplate></Setter.Value></Setter></Style>
 
   <!-- Text: a heading, a text that explains something, and a smaller one. They keep the line height of the design -->
@@ -57,6 +58,26 @@
       </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="Second" TargetType="Button" BasedOn="{StaticResource Main}"><Setter Property="Background" Value="{StaticResource Gun}"/><Setter Property="BorderBrush" Value="{StaticResource Rest}"/></Style>
+
+  <!-- A word in the menu. The chosen one is dark, because the silver plate lies under it -->
+  <Style x:Key="MenuItem" TargetType="RadioButton">
+    <Setter Property="FocusVisualStyle" Value="{StaticResource MenuFocus}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Height" Value="30"/><Setter Property="FontSize" Value="16"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+      <Grid Background="Transparent"><Grid Margin="17,0" VerticalAlignment="Center">
+        <TextBlock x:Name="word" Text="{TemplateBinding Content}" Foreground="{StaticResource Silver}"/><TextBlock x:Name="hover" Text="{TemplateBinding Content}" Foreground="{StaticResource PureWhite}" Opacity="0"/>
+        <TextBlock x:Name="chosen" Text="{TemplateBinding Content}" Foreground="{StaticResource Dark}" FontWeight="SemiBold" Opacity="0"/></Grid></Grid>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+          <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+        </Trigger>
+        <Trigger Property="IsChecked" Value="True">
+          <Setter TargetName="hover" Property="Visibility" Value="Hidden"/>
+          <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="chosen" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"/><DoubleAnimation Storyboard.TargetName="word" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+          <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="chosen" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/><DoubleAnimation Storyboard.TargetName="word" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+        </Trigger>
+      </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  </Style>
 
   <!-- The buttons of a window. Tag is their sign -->
   <Style x:Key="Caption" TargetType="Button">

@@ -27,30 +27,47 @@ namespace Skippr.Tests.Fast
 {
     public static class WordingTests
     {
-        static string Say(Status s) { return string.Join(" | ", Wording.State(s), Wording.Why(s), Wording.Switch(s), Wording.Route(s), Wording.RouteNote(s), Wording.Way(s)); }
+        static readonly Access Ready = Some.Access(), Bare = Some.Access("");
+
+        static string Say(Status s) { return string.Join(" | ", Wording.Title(s), Wording.Line(s), Wording.Action(s) + (Wording.CanPress(s) ? "" : " (off)"), Wording.Way(s)); }
 
         public static void EveryStateHasItsWords()
         {
-            Access ready = Some.Access(), bare = Some.Access("");
-            Expect.Same("No server yet | The button works once a server is added. | No server yet | Normal | Your provider picks the route | On your normal route", Say(new Status { Access = bare }));
-            Expect.Same("Connect | Every match then gets the faster way, relay or normal. | Turn on relay | Normal | Your provider picks the route | On your normal route", Say(new Status { Access = ready }));
-            Expect.Same("ShadowPing is on | It carries your game right now. | No server yet | ShadowPing | Its server's place on the map is a guess | Through ShadowPing", Say(new Status { Access = bare, Other = "ShadowPing" }));
-            Expect.Same("ShadowPing is on | Turn it off to use your own relay. | Turn on relay | ShadowPing | Its server's place on the map is a guess | Through ShadowPing", Say(new Status { Access = ready, Other = "ShadowPing" }));
-            Expect.Same("Connected | Your game uses the fastest routes. | Turn off relay | Your relay | Routes at 31 and 61 ms | The relay is on", Say(new Status { Access = ready, State = RelayState.On, Paths = Some.Paths(31, 61) }));
-            Expect.Same("Connected | Your game uses the fastest routes. | Turn off relay | Your relay | Measuring the routes | The relay is on", Say(new Status { Access = ready, State = RelayState.On }));
+            Expect.Same("Skippr is off | No server is built in. Install Skippr again. | Turn on Skippr (off) | On your normal route", Say(new Status { Access = Bare }));
+            Expect.Same("Skippr is off | Turn it on for a lower ping in League | Turn on Skippr | On your normal route", Say(new Status { Access = Ready }));
+            Expect.Same("Skippr is off | ShadowPing is on. Close it to use Skippr. | Turn on Skippr | Through ShadowPing", Say(new Status { Access = Ready, Other = "ShadowPing" }));
+            Expect.Same("Connecting | Finding the fastest routes | Cancel connecting | On your normal route", Say(new Status { Access = Ready, State = RelayState.Starting }));
+            Expect.Same("Skippr is on | Ready for your next match | Turn off Skippr | On your normal route", Say(new Status { Access = Ready, State = RelayState.Standby, TurnedOn = true }));
+            Expect.Same("Skippr is on | On your normal route | Turn off Skippr | On your normal route", Say(new Status { Access = Ready, State = RelayState.Standby, TurnedOn = true, Live = true }));
+            Expect.Same("Skippr is on | Changing your route | Turn off Skippr (off) | On your normal route", Say(new Status { Access = Ready, State = RelayState.Starting, TurnedOn = true }));
+            Expect.Same("Skippr is on | Your game uses the two fastest routes | Turn off Skippr | With Skippr", Say(new Status { Access = Ready, State = RelayState.On, TurnedOn = true, Paths = Some.Paths(31, 61) }));
             var detoured = new PathStatus { InUse = new List<double?> { 83, 31 }, All = new List<double?> { 83, 31 }, Detoured = true };
-            Expect.Same("Routes at 83 and 31 ms, through Google", Wording.RouteNote(new Status { Access = ready, State = RelayState.On, Paths = detoured }));
-            Expect.Same("Ready | Your next match gets the faster way, relay or normal. | Turn off relay | Normal | Your provider picks the route | On your normal route", Say(new Status { Access = ready, State = RelayState.Standby }));
-            Expect.Same("Normal route | why | Turn off relay | Normal | Your provider picks the route | On your normal route", Say(new Status { Access = ready, State = RelayState.Standby, Live = true, Message = "why" }));
-            Expect.Same("Server not answering | why | Turn off relay | Your relay | No route answers | Your server isn't answering", Say(new Status { Access = ready, State = RelayState.NoReply, Message = "why" }));
-            Expect.Same("Connecting", Wording.State(new Status { Access = ready, State = RelayState.Starting }));
-            Expect.Same("Disconnecting", Wording.State(new Status { Access = ready, State = RelayState.Stopping }));
+            Expect.Same("Your game goes through Google now, because that is faster", Wording.Line(new Status { Access = Ready, State = RelayState.On, TurnedOn = true, Paths = detoured }));
+            Expect.Same("Skippr has a problem | why | Turn off Skippr | The Skippr server doesn't answer", Say(new Status { Access = Ready, State = RelayState.NoReply, TurnedOn = true, Message = "why." }));
+            Expect.Same("Turning off | Your normal route comes back | Turn off Skippr (off) | On your normal route", Say(new Status { Access = Ready, State = RelayState.Stopping }));
         }
 
-        public static void TheTimeSpanFitsTheReadings()
+        public static void ThePingSaysWhatItIsAndHowMuchWasWon()
+        {
+            Func<Status, string> ping = s => Wording.PingTitle(s) + " | " + (Wording.Ping(s) == null ? "none" : Wording.Ms(Wording.Ping(s).Value)) + " | " + Wording.PingNote(s);
+            MatchReadings match = Some.Match(DateTime.UtcNow, 30, i => 89);
+            Expect.Same("Your ping | none | It shows during a match", ping(new Status { Access = Ready, HasLog = true }));
+            Expect.Same("Your ping | none | League wasn't found on this PC", ping(new Status { Access = Ready }));
+            Expect.Same("Your ping right now | 89 ms | On your normal route", ping(new Status { Access = Ready, Match = match, Live = true }));
+            Func<double, string> won = normal => Wording.PingNote(new Status { Access = Ready, State = RelayState.On, TurnedOn = true, Match = match, Live = true, Normal = normal });
+            Expect.SameList(new[] { "40 ms faster", "4 ms slower than normal", "As fast as normal", "With Skippr" }, new[] { won(129), won(85), won(89.4), won(0) });
+            Func<bool?, string> after = carried => ping(new Status { Access = Ready, Match = match, Carried = Enumerable.Repeat(carried, 30).ToArray() });
+            Expect.SameList(new[] { "Your last match | 89 ms | With Skippr", "Your last match | 89 ms | On your normal route", "Your last match | 89 ms | Average of its end" }, new[] { after(true), after(false), after(null) });
+        }
+
+        public static void NumbersAreShortAndSmallOnesExact()
         {
             Func<int, bool, string> span = (count, live) => Wording.Span(new Status { Live = live, Match = Some.Match(DateTime.UtcNow, count, i => 50) });
-            Expect.SameList(new[] { "last minute", "last 2 min", "last 5 min", "last match" }, new[] { span(1, true), span(12, true), span(30, true), span(30, false) });
+            Expect.SameList(new[] { "Last minute", "Last 2 minutes", "Last 5 minutes", "Last match" }, new[] { span(1, true), span(12, true), span(30, true), span(30, false) });
+            Expect.SameList(new[] { "81 to 85 ms", "50 ms" }, new[] { Wording.Range(Some.Match(DateTime.UtcNow, 5, i => 80 + i)), Wording.Range(Some.Match(DateTime.UtcNow, 5, i => 50)) });
+            // Every reading covers 300 packets.
+            Func<double, string> lost = percent => Wording.Lost(Some.Match(DateTime.UtcNow, 10, i => 50, 2, i => percent * 3));
+            Expect.SameList(new[] { "0 %", "0.03 %", "0.1 %", "2.5 %", "12 %" }, new[] { lost(0), lost(0.03), lost(0.1), lost(2.5), lost(12) });
         }
     }
 }

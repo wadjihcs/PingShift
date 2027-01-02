@@ -1,78 +1,71 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Interop;
-using System.Windows.Shapes;
-using System.Windows.Shell;
+using System.Windows.Media;
 using Skippr.Domain;
+using Skippr.Presentation.Instruments;
+using Skippr.Presentation.Start;
 using Skippr.UseCases;
+using Skippr.UseCases.Ports;
 
 namespace Skippr.Presentation.Shell
 {
-    /// <summary>The window around the pages: the top bar and the menu.</summary>
+    /// <summary>The window: the metal, the menu, the screen with the pages, and the instruments.</summary>
     public class MainWindow
     {
-        const double BarHeight = 48, Height = 680;
-        readonly Dictionary<IPage, RadioButton> menu = new Dictionary<IPage, RadioButton>();
-        readonly TextBlock badge;
-        readonly Ellipse badgeDot;
-        readonly Theme theme;
+        readonly List<IPage> pages;
+        readonly Machine machine;
+        readonly Screen screen;
+        readonly Menu menu;
+        readonly InstrumentPanel instruments;
+        readonly StartAnimation start;
 
         public readonly Window Window;
 
-        /// <summary>The first page is shown first. The last one stands at the bottom of the menu.</summary>
-        public MainWindow(Theme theme, params IPage[] pages)
+        /// <summary>The dial was pressed.</summary>
+        public event Action PowerPressed = delegate { };
+
+        /// <summary>The first page is shown first.</summary>
+        public MainWindow(Theme theme, IAssets assets, params IPage[] pages)
         {
-            this.theme = theme;
+            this.pages = pages.ToList();
             View view = theme.Load("Window.xaml");
             Window = (Window)view.Root;
             Window.FontFamily = theme.Text;
-            Window.Title = view.Get<TextBlock>("Brand").Text = Product.Name;
-            badge = view.Get<TextBlock>("Badge");
-            badgeDot = view.Get<Ellipse>("BadgeDot");
-            foreach (IPage page in pages) Add(view, page, page == pages.Last());
-            MakeSearch(view.Get<TextBox>("Search"), view.Get<TextBlock>("SearchHint"));
+            Window.Title = Product.Name;
+            view.Get<Canvas>("Metal").Children.Add(machine = new Machine(assets));
+            view.Get<Canvas>("Screen").Children.Add(screen = new Screen(pages));
+            view.Get<Canvas>("Instruments").Children.Add((instruments = new InstrumentPanel(theme)).View);
+            view.Get<Grid>("Menu").Children.Add(menu = new Menu(theme, pages));
+            view.Get<Canvas>("Start").Children.Add((start = new StartAnimation(theme)).View);
+            instruments.Pressed += () => PowerPressed();
+            menu.Chosen += page => screen.Show(page, !IsSeen);
+            menu.Choose(pages[0]);
             MakeFrame(view);
-            Show(pages[0]);
-        }
-
-        void Add(View view, IPage page, bool last)
-        {
-            var button = new RadioButton { Style = theme.Find<Style>("Nav"), Tag = theme.Find<object>(page.Icon), Content = page.Title };
-            DockPanel.SetDock(button, last ? Dock.Bottom : Dock.Top);
-            button.Checked += (o, e) => Show(page);
-            page.View.ShowIf(false);
-            view.Get<DockPanel>("Menu").Children.Add(button);
-            view.Get<Grid>("Pages").Children.Add(page.View);
-            menu[page] = button;
-        }
-
-        void MakeSearch(TextBox box, TextBlock hint)
-        {
-            IPage page = menu.Keys.First(p => p is ISearchable);
-            box.TextChanged += (o, e) =>
-            {
-                hint.ShowIf(box.Text == "");
-                if (box.Text != "") Show(page);
-                ((ISearchable)page).Search(box.Text);
-            };
         }
 
         void MakeFrame(View view)
         {
-            var fit = view.Get<Viewbox>("Fit");
+            new WindowShape(Window, view.Get<Canvas>("All"));
+            // A small screen gets a smaller window.
+            double fits = Math.Min(1, 0.96 * Math.Min(SystemParameters.WorkArea.Width / Machine.Wide, SystemParameters.WorkArea.Height / Machine.High));
+            Window.Width = fits * Machine.Wide;
+            Window.Height = fits * Machine.High;
             view.Get<Button>("Minimize").Click += (o, e) => Window.WindowState = WindowState.Minimized;
             view.Get<Button>("Maximize").Click += (o, e) => Window.WindowState = Window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
             view.Get<Button>("Close").Click += (o, e) => Window.Close();
+            var fit = view.Get<Viewbox>("Fit");
             // A maximized window without a normal frame reaches a few pixels past the screen's edges.
-            Window.StateChanged += (o, e) => fit.Margin = new Thickness(Window.WindowState == WindowState.Maximized ? 7 : 0);
-            // The part that drags the window has to grow and shrink with the top bar, or it would cover the menu.
-            fit.SizeChanged += (o, e) => WindowChrome.GetWindowChrome(Window).CaptionHeight = BarHeight * fit.ActualHeight / Height;
-            Window.SourceInitialized += (o, e) => RoundCorners();
+            Window.StateChanged += (o, e) => { fit.Margin = new Thickness(Window.WindowState == WindowState.Maximized ? 7 : 0); Move(); };
+            Window.Activated += (o, e) => Move();
+            Window.Deactivated += (o, e) => Move();
+            Window.IsVisibleChanged += (o, e) => Move();
         }
+
+        // Things only move while the user looks at them. Otherwise the PC belongs to the game.
+        void Move() { screen.Moving = IsSeen && Window.IsActive; }
 
         /// <summary>Whether the user can see it.</summary>
         public bool IsSeen { get { return Window.IsVisible && Window.WindowState != WindowState.Minimized; } }
@@ -85,27 +78,16 @@ namespace Skippr.Presentation.Shell
             Window.Activate();
         }
 
-        public void Show(IPage page)
-        {
-            foreach (IPage p in menu.Keys) p.View.ShowIf(p == page);
-            menu[page].IsChecked = true;
-        }
+        /// <summary>Plays the start animation. first: the long one, for a new installation.</summary>
+        public void Greet(bool first) { start.Play(first); }
+
+        public void Show(IPage page) { menu.Choose(page); }
 
         public void Draw(Status status)
         {
-            badge.Text = Wording.Badge(status);
-            badgeDot.Fill = theme.Paint(status.Live ? Tone.Good : Tone.Rim);
-            foreach (IPage page in menu.Keys) page.Draw(status);
-        }
-
-        [DllImport("dwmapi.dll")]
-        static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
-
-        // Asks Windows 11 for rounded corners. Windows 10 ignores it, which is fine.
-        void RoundCorners()
-        {
-            int round = 2;
-            DwmSetWindowAttribute(new WindowInteropHelper(Window).Handle, 33, ref round, 4);
+            machine.On = status.TurnedOn && status.State != RelayState.NoReply;
+            instruments.Draw(status);
+            foreach (IPage page in pages) page.Draw(status);
         }
     }
 }

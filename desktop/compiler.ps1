@@ -30,10 +30,10 @@ function New-RelayPackage([string]$folder) {
     "$pack.tgz"
 }
 
-# Everything the program needs besides pathrelay.exe and the fonts is built into it, under its own file name.
+# Everything the program needs besides pathrelay.exe is built into it, under its own file name.
 function Get-Inside([string]$temporary) {
     $root = Split-Path $PSScriptRoot
-    $files = @(Get-ChildItem "$PSScriptRoot\src" -Filter *.xaml -Recurse | ForEach-Object { $_.FullName }) + "$PSScriptRoot\assets\dots.txt", "$root\pathrelay\src\domain\riot.txt", "$root\server\setup.sh"
+    $files = @(Get-ChildItem "$PSScriptRoot\src" -Filter *.xaml -Recurse | ForEach-Object { $_.FullName }) + "$PSScriptRoot\assets\map.txt", "$PSScriptRoot\assets\barcode.txt", "$root\pathrelay\src\domain\riot.txt", "$root\server\setup.sh"
     $files | ForEach-Object { "/resource:$_,$(Split-Path $_ -Leaf)" }
     "/resource:$(New-RelayPackage $temporary),pathrelay.tgz"
 }
@@ -41,7 +41,7 @@ function Get-Inside([string]$temporary) {
 # What the installer carries: its window, and the app's own files under the paths they get on the other PC.
 function Get-SetupFiles([string]$app) {
     "/resource:$PSScriptRoot\setup\Setup.xaml,Setup.xaml"
-    $files = @('Skippr.exe', 'pathrelay.exe') + (Get-ChildItem "$app\fonts" -File | ForEach-Object { "fonts/$($_.Name)" })
+    $files = 'Skippr.exe', 'pathrelay.exe'
     if (Test-Path "$app\server.txt") { $files += 'server.txt' }
-    $files | ForEach-Object { "/resource:$app\$($_.Replace('/', '\')),app/$_" }
+    $files | ForEach-Object { "/resource:$app\$_,app/$_" }
 }

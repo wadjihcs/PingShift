@@ -19,13 +19,11 @@ namespace Skippr.Presentation.Shell
         readonly IPrompt prompt;
         readonly INotifier notifier;
         readonly MainWindow window;
-        readonly IPage setup;
         readonly MiniWindow mini;
         readonly TrayIcon tray;
-        bool leaving, toldTray;
+        bool leaving, toldTray, greeted;
 
-        /// <summary>setup: the page that says what is missing when the relay can't be turned on.</summary>
-        public DesktopApp(Overview overview, RelaySwitch relaySwitch, IPreferences preferences, IPrompt prompt, INotifier notifier, MainWindow window, IPage setup, MiniWindow mini, TrayIcon tray)
+        public DesktopApp(Overview overview, RelaySwitch relaySwitch, IPreferences preferences, IPrompt prompt, INotifier notifier, MainWindow window, MiniWindow mini, TrayIcon tray)
         {
             this.overview = overview;
             this.relaySwitch = relaySwitch;
@@ -33,10 +31,10 @@ namespace Skippr.Presentation.Shell
             this.prompt = prompt;
             this.notifier = notifier;
             this.window = window;
-            this.setup = setup;
             this.mini = mini;
             this.tray = tray;
             relaySwitch.Changed += Draw;
+            window.PowerPressed += Press;
             window.Window.Closing += OnClosing;
             mini.PowerPressed += Press;
             mini.OpenPressed += Open;
@@ -46,7 +44,7 @@ namespace Skippr.Presentation.Shell
             Draw();
         }
 
-        /// <summary>Starts the refresh, and picks up a relay that was left on.</summary>
+        /// <summary>Starts the refresh, and picks up Skippr if it was left on.</summary>
         public async void Run()
         {
             tray.Show();
@@ -58,9 +56,13 @@ namespace Skippr.Presentation.Shell
             await resumed;
         }
 
+        /// <summary>Shows the window. The first time it begins with the start animation.</summary>
         public void Open()
         {
+            if (!greeted) window.Greet(!preferences.Greeted);
             window.Open();
+            if (!greeted) preferences.Greeted = true;
+            greeted = true;
             Refresh();
         }
 
@@ -74,13 +76,8 @@ namespace Skippr.Presentation.Shell
             tray.Draw(now);
         }
 
-        /// <summary>The power button. Without a server it opens the page that says so.</summary>
-        public async void Press()
-        {
-            if (relaySwitch.State != RelayState.Off || overview.Now.Ready) { await relaySwitch.Press(); return; }
-            Open();
-            window.Show(setup);
-        }
+        // The dial, or the button of the small window.
+        async void Press() { if (Wording.CanPress(overview.Now)) await relaySwitch.Press(); }
 
         void OnClosing(object sender, CancelEventArgs e)
         {
@@ -92,12 +89,12 @@ namespace Skippr.Presentation.Shell
             toldTray = true;
         }
 
-        /// <summary>Closes the app, after turning the relay off if the user agrees.</summary>
+        /// <summary>Closes the app, after turning Skippr off if the user agrees.</summary>
         async void Quit()
         {
             await Task.Yield();                          // a window cannot be closed again from inside its closing event
             if (relaySwitch.State.IsWaiting()) return;
-            if (relaySwitch.State != RelayState.Off && ((relaySwitch.State.Carries() && !prompt.Ask("The relay is on. Turn it off and quit?")) || !await relaySwitch.TurnOff(false))) return;
+            if (relaySwitch.State != RelayState.Off && ((relaySwitch.State.Carries() && !prompt.Ask(Product.Name + " is on. Turn it off and quit?")) || !await relaySwitch.TurnOff(false))) return;
             leaving = true;
             Application.Current.Shutdown();
         }

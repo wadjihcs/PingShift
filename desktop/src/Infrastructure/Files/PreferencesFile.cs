@@ -9,7 +9,7 @@ namespace Skippr.Infrastructure.Files
     {
         readonly string file;
         string installed = "";
-        bool tray = true, notify = true;
+        bool tray = true, notify = true, greeted;
         double normal;
 
         public PreferencesFile(string folder)
@@ -20,6 +20,7 @@ namespace Skippr.Infrastructure.Files
             installed = saved["installed"];
             tray = saved["tray"] != "no";
             notify = saved["notify"] != "no";
+            greeted = saved["greeted"] == "yes";
             double.TryParse(saved["normal"], NumberStyles.Float, CultureInfo.InvariantCulture, out normal);
         }
 
@@ -28,11 +29,15 @@ namespace Skippr.Infrastructure.Files
         public bool Tray { get { return tray; } set { tray = value; Save(); } }
         public bool Notify { get { return notify; } set { notify = value; Save(); } }
         public double Normal { get { return normal; } set { normal = value; Save(); } }
+        public bool Greeted { get { return greeted; } set { greeted = value; Save(); } }
 
         // If it can't be saved, the choice still counts until the app closes.
         void Save()
         {
-            SafeFiles.Try(() => File.WriteAllLines(file, new[] { "installed=" + installed, "tray=" + Word(tray), "notify=" + Word(notify), "normal=" + normal.ToString("0.0", CultureInfo.InvariantCulture) }));
+            SafeFiles.Try(() => File.WriteAllLines(file, new[]
+            {
+                "installed=" + installed, "tray=" + Word(tray), "notify=" + Word(notify), "normal=" + normal.ToString("0.0", CultureInfo.InvariantCulture), "greeted=" + Word(greeted)
+            }));
         }
 
         static string Word(bool on) { return on ? "yes" : "no"; }

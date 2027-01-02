@@ -136,6 +136,7 @@ namespace Skippr.Tests
         public bool Tray { get; set; }
         public bool Notify { get; set; }
         public double Normal { get; set; }
+        public bool Greeted { get; set; }
         public FakePreferences() { Tray = Notify = true; }
     }
 

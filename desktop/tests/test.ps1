@@ -26,9 +26,8 @@ if ($reaching) { throw "The inner layers reach for this PC: $reaching" }
 
 # The installer in the tests carries a server that doesn't exist, whatever this PC's app has.
 $packed = "$Out\packed"
-New-Item -ItemType Directory -Force "$packed\fonts" | Out-Null
+New-Item -ItemType Directory -Force $packed | Out-Null
 Copy-Item "$App\Skippr.exe", "$App\pathrelay.exe" $packed
-Copy-Item "$App\fonts\*" "$packed\fonts"
 Set-Content "$packed\server.txt" '203.0.113.7 Nowhere'
 
 $inside = (Get-Inside $Out) + (Get-SetupFiles $packed)

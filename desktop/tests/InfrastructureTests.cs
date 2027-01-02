@@ -28,13 +28,14 @@ namespace Skippr.Tests.Fast
         {
             string folder = New("preferences");
             var first = new PreferencesFile(folder);
-            Expect.True(first.Tray && first.Notify && first.Normal == 0 && first.Installed == "", "the defaults");
+            Expect.True(first.Tray && first.Notify && first.Normal == 0 && !first.Greeted && first.Installed == "", "the defaults");
             first.Installed = "ABC";
             first.Tray = false;
             first.Normal = 146.2;
+            first.Greeted = true;
             var again = new PreferencesFile(folder);
-            Expect.True(again.Installed == "ABC" && !again.Tray && again.Notify && again.Normal == 146.2, "what was saved");
-            Expect.Same("installed=ABC\r\ntray=no\r\nnotify=yes\r\nnormal=146.2\r\n", File.ReadAllText(Path.Combine(folder, "settings.txt")), "the file that older versions know");
+            Expect.True(again.Installed == "ABC" && !again.Tray && again.Notify && again.Normal == 146.2 && again.Greeted, "what was saved");
+            Expect.Same("installed=ABC\r\ntray=no\r\nnotify=yes\r\nnormal=146.2\r\ngreeted=yes\r\n", File.ReadAllText(Path.Combine(folder, "settings.txt")), "the file that older versions know");
         }
 
         public static void TheServerFileIsRead()
