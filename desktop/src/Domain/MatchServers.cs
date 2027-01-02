@@ -19,8 +19,8 @@ namespace Skippr.Domain
         public string[] All { get { return new[] { Usual }.Concat(learned).ToArray(); } }
 
         /// <summary>
-        /// Remembers the running match's server, if it is another one of Riot's. It counts the next time the relay is turned on,
-        /// because moving a running match to another route cuts it off for a moment.
+        /// Remembers the running match's server, if it is another one of Riot's. It counts from the next time the relay starts, which
+        /// is in the same match: each one begins on its normal route, and the relay starts anew for a server it doesn't take yet.
         /// </summary>
         public void Learn(string address)
         {

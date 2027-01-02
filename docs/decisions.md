@@ -444,3 +444,17 @@
     choose the server first and the paths second, and `server.txt` has to hold more than one.
 173. **The repo is public again.** The user asked for it on 2027-01-02. Before that, every version of every file was searched for the keys (as hex, base64 and raw bytes), the server's and the database's address, and mail addresses. None was
     there, and every commit carries GitHub's own no-reply address. The installer stays off GitHub, because it holds both addresses. The older repo with the first history stays private.
+174. **A second review, this time of the code, was checked the same way (2027-01-02).** It was cut off again, at "Threads". Of its points about the program none was a fault that a player could meet. Already there: 2 GB of swap while the
+    server builds (57), `rust-version = "1.75"` (clippy finds nothing newer in the code, and does when it is planted), a restart of the service half a second after a crash, no rights for `detour.py`, threads of its own for the way through
+    Google. Wrong: that `net::receive` still loses packets (0 of 2016, see 167), that one slow answer counts as the path's time (a 40 ms path with one answer of 300 is taken for 72, 68 and 65 ms, then for 40 again), that the door can
+    fail unseen (20 silent seconds switch the relay off with a message), and that numbers run out after a minute (2^32 of them last over a year, and there are 2^64). Not needed: a firewall rule. Windows has none for Skippr or
+    pathrelay, and matches ran through it.
+175. **A port for each socket stays.** The review feared a limit of 1024 sockets for one wait on Windows and wanted one socket for each range of ports. Tried with pathrelay's own `poll::wait`: a packet for the last of 6000 sockets was found
+    200 of 200 times. `FD_SETSIZE` only belongs to `select`. What does grow is the time: 0.2 ms with the 501 sockets each door has, 0.6 with 1002, 15 with 6000, so more ports should mean more doors. And one socket can't stand for many
+    ports: a packet for the next port doesn't reach it, and `IN_PKTINFO` tells the address and the card, not the port.
+176. **No limit for hellos.** A server with 8 keys and one player with 16 paths on the same PC, 5 seconds each: 0.20 ms without false hellos and with 10,000 a second, 0.25 with 30,000, 0.29 with 60,000, 5.9 with 120,000, and no probe lost.
+    The review's cookie would save a part of the 4 microseconds each one costs, but not the time to take it in, and a flood that fills the line can't be stopped on the server at all. With 8 places a table for looking up connections
+    gains nothing either.
+177. **What the reviews found was mostly in the documents.** `PROJECT.md` said that another match server counts from the next match, but since decision 138 each match starts on its normal route, and the relay takes the new server in the same
+    match (test `ANewMatchServerIsTakenToo`). It read as if all PCs had one key, and didn't say what the service does after a crash or what is stored about players. One point is right and still open: while Skippr carries a match, it
+    compares with the normal ping from before. Going back for 20 seconds every 3 minutes, as suggested, would put a ninth of a bad evening on the bad route. A short look every 10 minutes, and only if there is much to win, would do.

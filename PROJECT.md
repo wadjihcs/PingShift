@@ -58,6 +58,8 @@ crowded links outside. So the first step was measuring, before anything was buil
 | Night, 21-01 | 4 | 63 ms | 2 |
 | After 01 | 1 | 49 ms | 0 |
 
+League's log also says how the PC was connected. Two of the evening matches used a cable, all others Wi-Fi.
+
 **Two lags caught live on 26 December**
 
 | Place | During the lag |
@@ -107,14 +109,16 @@ There is also a picture: [docs/parts.svg](docs/parts.svg).
 6. **The match ends.** The paths close and the app is "Ready" again.
 
 **If something breaks, you are back on your normal route.** pathrelay ends after 10 silent seconds, and the Windows service gives the address back as soon as
-pathrelay ends. That covers a dead server, a crash and a killed app.
+pathrelay ends. That covers a dead server, a crash and a killed app. If the service itself crashes, Windows starts it again after half a second, and the first thing it
+does is give the address back.
 
 ### How Windows hands the game's packets to Skippr
 
 Riot's match server has the address 162.249.72.5. While Skippr carries the match, its Windows service gives **your own PC** that address, on the network
 card that only exists inside Windows (loopback). Windows then delivers the game's packets to the program that listens there: pathrelay.
 
-So there is no driver, no capturing of packets and nothing inside the game. The address is never saved, so a restart of Windows clears it.
+So there is no driver, no capturing of packets and nothing inside the game. Windows' firewall needs no rule, because these packets never
+leave the PC. The address is never saved, so a restart of Windows clears it.
 
 ## 5. The parts
 
@@ -173,13 +177,15 @@ So there is no driver, no capturing of packets and nothing inside the game. The 
 
 ## 7. The messages between PC and server
 
-Everything is UDP. The PC and the server share one secret key of 32 bytes, which is never sent.
+Everything is UDP. **Each PC has its own secret key** of 32 bytes. Only that PC and the server have it, and it is never sent.
 
 | Packet | Contents | Size |
 |---|---|---|
 | Hello, from the PC | kind, 16 random bytes, tag | 33 bytes |
 | Welcome, from the server | kind, first 8 of those bytes, 16 random bytes of its own, tag | 41 bytes |
 | Data | kind, connection (8), number (8), encrypted message, tag (16) | 33 bytes + message |
+
+All 32 random bytes go into the keys of the new connection. The PC's first 8 are also the connection's name, so the server knows whose packet it is.
 
 There are three kinds of message inside a data packet:
 
@@ -199,7 +205,7 @@ So a game packet grows by 42 bytes: 33 for the data packet around it, and 9 that
 | A number never stands for two different packets | It counts up from 1, and each connection and each direction has its own key. The second copy is the same packet byte for byte |
 | Each number is accepted once | That drops the second copy, and also stops anyone who recorded packets and sends them again. A late packet counts up to 1,984 numbers back, about 18 seconds |
 | A forged packet can't shut out a real one | A number only counts as used after the tag was checked |
-| Strangers get no answer | Without a key there is only silence. Turning one away costs the server about 4 millionths of a second, even with 8 keys to try |
+| Strangers get no answer | Without a key there is only silence. Turning one away costs the server about 4 millionths of a second, even with 8 keys to try. In a test, 60,000 false hellos a second made a player's way 0.1 ms slower |
 | The keys don't wear out | They are new for every match, and after any second of silence. A match uses about 300,000 numbers, and there are 2^64 |
 | A new version can't be mixed up with the old one | There is no version number. A new format gets a new kind or new labels, and each side ignores what it doesn't know |
 
@@ -216,14 +222,20 @@ server knows them by that name.
 - **A key for each PC.** One PC can't see or disturb another one's match.
 - **Only Riot can be reached.** The server and the Windows service both accept only Riot's 12 networks (`riot.txt`). A stolen key could play through the server
   and do nothing else.
-- **The server program has no rights.** It can't read other files or change anything outside its own folder. There is no remote login (SSH); only UDP 51900 is open.
+- **Both server programs have no rights.** pathrelay and `detour.py` can't read other files or change anything outside their own folders. `detour.py` never sees a key, and there is no
+  Google login on the server that could be stolen. There is no remote login (SSH); only UDP 51900 is open.
 - **The Windows service checks every order,** because any program of this user could start it. Its copy lies in a folder only administrators can change.
 - **Google can't read anything.** Packets are encrypted before they get there. PC and server meet under a name of 64 characters that is a one-way hash of the key.
+
+**What is stored about players:** no names, no matches and no addresses. The server's log only says when something starts or fails. Google's database keeps the last encrypted message of each path.
+As with any internet service, Microsoft and Google can see which addresses connect.
 
 **Weak points, honestly:**
 
 - If a PC's key is stolen, traffic recorded earlier can be decrypted. League encrypts its own traffic as well.
 - Whoever knows the database's address could use up its free 10 GB a month. They couldn't read or change a match.
+- Somebody who knows the server's address could flood it. With 120,000 false hellos a second a player's way got 6 ms slower in a test; a flood that fills the line would stop it. Then the normal route
+  takes over.
 - The programs aren't signed, because a signature costs money. Windows warns about that on other PCs.
 
 **What never goes to GitHub:** keys, `server.txt` (the server's and the database's address), `server-setup.txt` (holds keys) and the installer in `dist/`
@@ -346,7 +358,7 @@ systemctl restart skippr-detour   also needed after that change
 ```
 
 The whole setup is one script, `server/setup.sh`. It compiles pathrelay on the server itself, so nothing ready-made is downloaded except Rust from
-Ubuntu. An update is a gap of about 1.3 seconds for a running match.
+Ubuntu. For that it makes 2 GB of extra memory on the disk (swap) and removes it again afterwards. An update is a gap of about 1.3 seconds for a running match.
 
 **There is only this one server.** All 20 paths end there, also the ones through Google. If it fails, nobody is left in a dead match: the normal route comes back after about
 10 seconds, but without Skippr's help. A second server would have to be free, without a card, and **not reached through Microsoft's network**. Another city at Azure
@@ -537,7 +549,7 @@ The installed app still has its first look: dark blue, with cyan and green. Two 
 | Only one copy through Google | Half the data, but the worst moments go from 135 to over 226 ms |
 | A shorter packet | Saves a few bytes of about 209, and every PC and the server would have to change on the same day |
 
-All 173 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
+All 177 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 ## 18. History
 
@@ -556,7 +568,7 @@ All 173 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 - Skippr fixes a bad route. It doesn't fix a slow PC, short freezes or a far-away server.
 - While Skippr carries a match, it can't measure the normal route. If that one recovers, Skippr only notices when its own way gets slower or in the next match.
-- It knows one match server by itself. Others of Riot's are learned during a match and count from the next time.
+- It knows one match server by itself. If a match uses another one of Riot's, Skippr reads that in League's log and takes it in the same match, after its usual minute of measuring.
 - League only. What other games would need is in [docs/other-games.md](docs/other-games.md).
 
 **Risks**
@@ -569,7 +581,7 @@ All 173 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 - The fair evening comparison from chapter 15.
 - The full text from `--server-update` hasn't run on a server since the way through Google was added. Only that part was installed by hand.
-- The secret keys should be replaced once, because they were shown in a chat during the work.
+- The secret keys should be replaced once, because they were shown in a chat during the work. Best before anyone else gets a key.
 - Two empty resource groups in Azure can be deleted.
 
 ## 20. What comes next
@@ -577,9 +589,11 @@ All 173 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 1. Pick a design: the silver one with the small details, the plain one, or something in between.
 2. Build it into the real app, with the start animation, the missing states, the tray window and the installer.
 3. Run all tests, build a new installer and try it in a match.
-4. Do the fair comparison on a bad evening.
-5. Before friends play with it regularly: let the paths through Google use less, for example two instead of four while they aren't needed.
-6. Later: more games, starting with Teamfight Tactics. A second server only if it costs nothing and isn't reached through Microsoft's network.
+4. Do the fair comparison on the next bad evening. It doesn't have to wait for the design.
+5. Look back at the normal route now and then while Skippr carries a match, so that a recovery is noticed. It is the biggest gap left in the rules. A look has to be short and rare,
+   because on a bad evening it means some seconds of lag.
+6. Before friends play with it regularly: let the paths through Google use less, for example two instead of four while they aren't needed.
+7. Later: more games, starting with Teamfight Tactics. A second server only if it costs nothing and isn't reached through Microsoft's network.
 
 ## 21. Words used here
 
