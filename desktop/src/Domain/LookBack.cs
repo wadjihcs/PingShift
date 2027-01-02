@@ -18,6 +18,7 @@ namespace Skippr.Domain
         static readonly TimeSpan First = TimeSpan.FromMinutes(2), Later = TimeSpan.FromMinutes(20), Longest = TimeSpan.FromSeconds(30);
 
         bool had;               // the relay has had this match before
+        bool first;             // it has it for the first time now
         DateTime next, seen;    // "seen" is when League wrote the newest reading that was looked at
         DateTime? begun;
         double relay;           // the ping through the relay before the look, in ms, or 0 if there was no look
@@ -37,16 +38,20 @@ namespace Skippr.Domain
         /// <summary>The relay got the match, for the first time or again.</summary>
         public void Carried(DateTime now)
         {
+            first = !had;
             next = now + (had ? Later : First);
             Reset();
             had = true;
         }
 
+        /// <summary>Whether this is the first look of the match, or would be.</summary>
+        public bool IsFirst { get { return first; } }
+
         /// <summary>
         /// Whether to look now. Only if there is something to win, and right after a reading, because then the next one is almost all
-        /// about the normal route.
+        /// about the normal route. "proving" is whether the first look of a match is wanted in any case.
         /// </summary>
-        public bool IsDue(MatchReadings match, DateTime now) { return IsNew(match) && now >= next && match.Average(6) >= Worth; }
+        public bool IsDue(MatchReadings match, DateTime now, bool proving) { return IsNew(match) && now >= next && (match.Average(6) >= Worth || proving && first); }
 
         /// <summary>The match is about to go to its normal route.</summary>
         public void Begin(MatchReadings match, DateTime now)

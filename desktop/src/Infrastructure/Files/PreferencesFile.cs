@@ -11,6 +11,7 @@ namespace Skippr.Infrastructure.Files
         string installed = "";
         bool tray = true, notify = true, greeted;
         double normal;
+        int looks;
 
         public PreferencesFile(string folder)
         {
@@ -22,6 +23,7 @@ namespace Skippr.Infrastructure.Files
             notify = saved["notify"] != "no";
             greeted = saved["greeted"] == "yes";
             double.TryParse(saved["normal"], NumberStyles.Float, CultureInfo.InvariantCulture, out normal);
+            int.TryParse(saved["looks"], out looks);
         }
 
         /// <summary>Which version of the service is installed in Windows, or empty.</summary>
@@ -30,13 +32,14 @@ namespace Skippr.Infrastructure.Files
         public bool Notify { get { return notify; } set { notify = value; Save(); } }
         public double Normal { get { return normal; } set { normal = value; Save(); } }
         public bool Greeted { get { return greeted; } set { greeted = value; Save(); } }
+        public int Looks { get { return looks; } set { looks = value; Save(); } }
 
         // If it can't be saved, the choice still counts until the app closes.
         void Save()
         {
             SafeFiles.Try(() => File.WriteAllLines(file, new[]
             {
-                "installed=" + installed, "tray=" + Word(tray), "notify=" + Word(notify), "normal=" + normal.ToString("0.0", CultureInfo.InvariantCulture), "greeted=" + Word(greeted)
+                "installed=" + installed, "tray=" + Word(tray), "notify=" + Word(notify), "normal=" + normal.ToString("0.0", CultureInfo.InvariantCulture), "greeted=" + Word(greeted), "looks=" + looks
             }));
         }
 

@@ -137,7 +137,15 @@ namespace Skippr.Tests
         public bool Notify { get; set; }
         public double Normal { get; set; }
         public bool Greeted { get; set; }
-        public FakePreferences() { Tray = Notify = true; }
+        public int Looks { get; set; }
+        /// <summary>The proof is complete, so that only its own tests see its looks.</summary>
+        public FakePreferences() { Tray = Notify = true; Looks = 8; }
+    }
+
+    class FakeNotes : INotes
+    {
+        public readonly List<Note> All = new List<Note>();
+        public void Add(Note note) { All.Add(note); }
     }
 
     class FakeAutoStart : IAutoStart { public bool On { get; set; } }
@@ -183,6 +191,7 @@ namespace Skippr.Tests
         public readonly FakeUser User = new FakeUser();
         public readonly FakeOthers Others = new FakeOthers();
         public readonly FakePreferences Preferences = new FakePreferences();
+        public readonly FakeNotes Notes = new FakeNotes();
         public readonly MatchServers Servers = new MatchServers(Some.Riot);
         public readonly RelayConnection Connection;
         public readonly RelaySwitch Switch;
@@ -194,9 +203,10 @@ namespace Skippr.Tests
         {
             Connection = new RelayConnection(Relay, Tunnel, Clock, Servers, access ?? Some.Access());
             var normal = new NormalRoute(Preferences);
-            Switch = new RelaySwitch(Connection, normal, League, Others, User, User, Clock);
+            var proof = new Proof(Preferences, Notes);
+            Switch = new RelaySwitch(Connection, normal, proof, League, Others, User, User, Clock);
             Switch.Changed += () => Seen.Add(Now);
-            Overview = new Overview(Connection, Switch, League, League, Servers, normal, new Announcer(League, Preferences, User), Clock);
+            Overview = new Overview(Connection, Switch, League, League, Servers, normal, proof, new Announcer(League, Preferences, User), Clock);
         }
 
         public string Now { get { return Switch.State + ": " + Switch.Message; } }

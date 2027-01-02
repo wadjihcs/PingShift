@@ -16,6 +16,7 @@ namespace Skippr.UseCases
         readonly ILeague league;
         readonly MatchServers servers;
         readonly NormalRoute normal;
+        readonly Proof proof;
         readonly Announcer announcer;
         readonly IClock clock;
         readonly Ways ways = new Ways();
@@ -23,7 +24,7 @@ namespace Skippr.UseCases
         bool busy, playing;
         int looks;
 
-        public Overview(RelayConnection connection, RelaySwitch relaySwitch, ILeagueLog log, ILeague league, MatchServers servers, NormalRoute normal, Announcer announcer, IClock clock)
+        public Overview(RelayConnection connection, RelaySwitch relaySwitch, ILeagueLog log, ILeague league, MatchServers servers, NormalRoute normal, Proof proof, Announcer announcer, IClock clock)
         {
             this.connection = connection;
             this.relaySwitch = relaySwitch;
@@ -31,6 +32,7 @@ namespace Skippr.UseCases
             this.league = league;
             this.servers = servers;
             this.normal = normal;
+            this.proof = proof;
             this.announcer = announcer;
             this.clock = clock;
         }
@@ -49,9 +51,14 @@ namespace Skippr.UseCases
                 string server = playing ? await Task.Run(() => log.MatchServer()) : null;
                 if (server != null) servers.Learn(server);
                 normal.Look(match, !relaySwitch.State.Carries() && !relaySwitch.State.IsWaiting() && relaySwitch.Other == null, clock.Now);
-                if (match != null && match.IsLive(clock.Now)) ways.Look(match, relaySwitch.State.Carries() && !relaySwitch.Silent);
+                MatchReadings running = match != null && match.IsLive(clock.Now) ? match : null;
+                if (running != null)
+                {
+                    ways.Look(running, relaySwitch.Way == Way.Skippr);
+                    proof.Look(running, relaySwitch.Way, connection.Relay.Status, clock.Now);
+                }
                 announcer.Look(relaySwitch.State, relaySwitch.Other, connection.Access.Ready);
-                await relaySwitch.Watch(playing, server, match != null && match.IsLive(clock.Now) ? match : null);
+                await relaySwitch.Watch(playing, server, running);
                 return true;
             }
             finally { busy = false; }

@@ -16,7 +16,12 @@ namespace Skippr.UseCases.Ports
         double Normal { get; set; }
         /// <summary>Whether the start animation was shown in its long version, which is for a new installation.</summary>
         bool Greeted { get; set; }
+        /// <summary>How many matches had a look at the normal route for the proof that Skippr helps.</summary>
+        int Looks { get; set; }
     }
+
+    /// <summary>Keeps the notes about each match on this PC. One that can't be kept is no reason to stop.</summary>
+    public interface INotes { void Add(Note note); }
 
     /// <summary>Whether Windows opens the app when it starts.</summary>
     public interface IAutoStart { bool On { get; set; } }

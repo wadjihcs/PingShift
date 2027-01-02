@@ -4,6 +4,9 @@ using System.Linq;
 
 namespace Skippr.Domain
 {
+    /// <summary>What carries the match: nothing but the provider, Skippr, or another program.</summary>
+    public enum Way { Normal, Skippr, Other }
+
     /// <summary>Remembers which of League's readings were made through the relay, because League's log doesn't say that.</summary>
     public class Ways
     {

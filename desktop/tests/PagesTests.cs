@@ -146,7 +146,7 @@ namespace Skippr.Tests.Window
     public static class PagesTests
     {
         class Finder : IGameFinder { public Func<List<Game>> Of; public List<Game> Find() { return Of(); } }
-        class Choices : IPreferences { public bool Tray { get; set; } public bool Notify { get; set; } public double Normal { get; set; } public bool Greeted { get; set; } }
+        class Choices : IPreferences { public bool Tray { get; set; } public bool Notify { get; set; } public double Normal { get; set; } public bool Greeted { get; set; } public int Looks { get; set; } }
 
         class Startup : IAutoStart
         {

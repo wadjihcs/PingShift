@@ -33,9 +33,25 @@ namespace Skippr.Tests.Fast
             first.Tray = false;
             first.Normal = 146.2;
             first.Greeted = true;
+            first.Looks = 3;
             var again = new PreferencesFile(folder);
-            Expect.True(again.Installed == "ABC" && !again.Tray && again.Notify && again.Normal == 146.2 && again.Greeted, "what was saved");
-            Expect.Same("installed=ABC\r\ntray=no\r\nnotify=yes\r\nnormal=146.2\r\ngreeted=yes\r\n", File.ReadAllText(Path.Combine(folder, "settings.txt")), "the file that older versions know");
+            Expect.True(again.Installed == "ABC" && !again.Tray && again.Notify && again.Normal == 146.2 && again.Greeted && again.Looks == 3, "what was saved");
+            Expect.Same("installed=ABC\r\ntray=no\r\nnotify=yes\r\nnormal=146.2\r\ngreeted=yes\r\nlooks=3\r\n", File.ReadAllText(Path.Combine(folder, "settings.txt")), "the file that older versions know");
+        }
+
+        public static void TheNotesOfAMonthAreInOneFile()
+        {
+            string folder = Path.Combine(Run.Folder, "notes");
+            var notes = new NotesFile(folder);
+            var january = new DateTime(2027, 1, 31, 21, 5, 7, DateTimeKind.Utc);
+            var reading = new Sample { Ping = 89.44, Jitter = 2, Lost = 1, Sent = 300 };
+            notes.Add(new Note { Written = january, Way = Way.Skippr, Since = 70, Reading = reading, First = 78.25, Second = 81, Direct = 140, Google = 78.25, ThroughGoogle = 2 });
+            notes.Add(new Note { Written = january.AddSeconds(10), Way = Way.Normal, Since = 9.6, Reading = reading });
+            new NotesFile(folder).Add(new Note { Written = january.AddDays(1), Way = Way.Other, Reading = reading });
+            const string Head = "time,way,since,ping,jitter,lost,sent,first,second,direct,google,through_google\r\n";
+            Expect.Same(Head + "2027-01-31T21:05:07Z,Skippr,70.0,89.4,2.0,1,300,78.3,81.0,140.0,78.3,2\r\n2027-01-31T21:05:17Z,Normal,9.6,89.4,2.0,1,300,,,,,0\r\n", File.ReadAllText(Path.Combine(folder, "proof-2027-01.csv")));
+            Expect.Same(Head + "2027-02-01T21:05:07Z,Other,0.0,89.4,2.0,1,300,,,,,0\r\n", File.ReadAllText(Path.Combine(folder, "proof-2027-02.csv")));
+            using (File.OpenRead(Path.Combine(folder, "proof-2027-01.csv"))) notes.Add(new Note { Written = january, Reading = reading });    // opened in Excel: that costs a line, not the match
         }
 
         public static void TheServerFileIsRead()

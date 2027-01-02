@@ -51,8 +51,9 @@ namespace Skippr
             var servers = new MatchServers(riot);
             var connection = new RelayConnection(relay, new ServiceTunnel(new Claims(riot), preferences, EmbeddedAssets.Program), clock, servers, new Access(server, key.Error));
             var normal = new NormalRoute(preferences);
-            var relaySwitch = new RelaySwitch(connection, normal, league, new OtherTunnels(), prompt, toasts, clock);
-            var overview = new Overview(connection, relaySwitch, log, league, servers, normal, new Announcer(league, preferences, toasts), clock);
+            var proof = new Proof(preferences, new NotesFile(data));
+            var relaySwitch = new RelaySwitch(connection, normal, proof, league, new OtherTunnels(), prompt, toasts, clock);
+            var overview = new Overview(connection, relaySwitch, log, league, servers, normal, proof, new Announcer(league, preferences, toasts), clock);
 
             var window = new MainWindow(theme, assets, new HomePage(theme, assets), new GamesPage(theme, new GameFinder(new RiotGames(), new SteamGames())), new RoutesPage(theme),
                 new TestPage(theme, new Diagnosis(new NetworkProbe(), relaySwitch, connection)), new SettingsPage(theme, preferences, new AutoStart(EmbeddedAssets.Program)));

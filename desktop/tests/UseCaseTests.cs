@@ -489,6 +489,103 @@ namespace Skippr.Tests.Fast
         }
     }
 
+    /// <summary>What it takes to say later whether Skippr helps: both ways' ping at every reading, and a look at the normal route.</summary>
+    public static class ProofTests
+    {
+        // A match that Skippr takes over, and in which it has the better ping the whole time.
+        static async Task<FakePc> Match(int looks)
+        {
+            var pc = new FakePc();
+            pc.Preferences.Looks = looks;
+            await pc.Switch.Press();
+            await pc.Measured(90, 113, 57);
+            Expect.Same("On: ", pc.Now, "the relay is faster");
+            return pc;
+        }
+
+        public static async Task EveryReadingIsNotedWithBothWays()
+        {
+            FakePc pc = await Match(8);
+            await pc.Measured(60, 113, 57);
+            Expect.Same(15, pc.Notes.All.Count, "notes, one for each of League's readings");
+            Expect.SameList(pc.Notes.All.Select(n => n.Written).Distinct(), pc.Notes.All.Select(n => n.Written), "no reading is noted twice");
+            Note first = pc.Notes.All[2], last = pc.Notes.All.Last();
+            Expect.Same("Normal 113 40 45", first.Way + " " + first.Reading.Ping + " " + first.First + " " + first.Second, "on the normal route, with what Skippr would take to its server");
+            Expect.Same("Skippr 57 40 45", last.Way + " " + last.Reading.Ping + " " + last.First + " " + last.Second);
+            Note changed = pc.Notes.All.First(n => n.Way == Way.Skippr);
+            Expect.True(changed.Since <= 10 && last.Since > 50, "it says how long the match has taken that way: " + changed.Since + ", " + last.Since);
+        }
+
+        public static async Task ThePathsAreTheAverageOfTheTimeBetweenTwoReadings()
+        {
+            var pc = new FakePc();
+            await pc.Switch.Press();
+            await pc.Measured(20, 50, 50);
+            Action<double?[], double?[], bool[]> say = (used, all, google) => pc.Relay.Status = new PathStatus { InUse = used.ToList(), All = all.ToList(), Detours = google, Open = 1002 };
+            double?[] direct = Enumerable.Repeat((double?)130, 15).ToArray();
+            say(new double?[] { 80, 120 }, direct.Concat(new double?[] { 120, 80, null }).ToArray(), new[] { true, false });
+            await pc.Measured(4, 50, 50);
+            say(new double?[] { 90, null }, direct.Concat(new double?[] { null, 90, null }).ToArray(), new[] { true, false });
+            await pc.Measured(6, 50, 50);
+            Note n = pc.Notes.All.Last();
+            Expect.Same("86 120 126 86 1", n.First + " " + n.Second + " " + n.Direct + " " + n.Google + " " + n.ThroughGoogle, "two looks at 80 and three at 90");
+        }
+
+        public static async Task OnePathAloneIsNoSecondOne()
+        {
+            var pc = new FakePc();
+            pc.Relay.Times = new double?[] { 40 };
+            await pc.Switch.Press();
+            await pc.Measured(20, 50, 50);
+            Expect.Same("40 ", pc.Notes.All.Last().First + " " + pc.Notes.All.Last().Second);
+        }
+
+        public static async Task WithoutTheRelayOnlyLeaguesPingIsNoted()
+        {
+            var pc = new FakePc();
+            await pc.Measured(40, 50, 50);
+            Expect.True(pc.Notes.All.Count == 4 && pc.Notes.All.All(n => n.Way == Way.Normal && n.First == null), "Skippr is off");
+            pc.Others.Name = "ShadowPing";
+            await pc.Measured(20, 50, 50);
+            Expect.Same(Way.Other, pc.Notes.All.Last().Way);
+        }
+
+        public static async Task AFirstLookComesEvenWithNothingToWin()
+        {
+            FakePc pc = await Match(3);
+            await pc.Measured(40 * 60, 113, 57);
+            Expect.Same(1, pc.Tunnel.Downs, "looks: only the first one is for the proof");
+            Expect.Same(4, pc.Preferences.Looks, "counted");
+            Expect.True(pc.OnNormal <= 90 + 12, "on the slow route for " + pc.OnNormal + " s, and it began with up to 90");
+            Note look = pc.Notes.All.SkipWhile(n => n.Way == Way.Normal).First(n => n.Way == Way.Normal);
+            Expect.True(look.Since >= 7 && look.Reading.Ping > 100, "nearly all of its ten seconds belong to the normal route: " + look.Since + " s, " + look.Reading.Ping + " ms");
+        }
+
+        public static async Task AfterEightLooksThereAreNoMoreOfThem()
+        {
+            FakePc pc = await Match(7);
+            await pc.Measured(5 * 60, 113, 57);
+            Expect.Same(8, pc.Preferences.Looks);
+            pc = await Match(8);
+            await pc.Measured(40 * 60, 113, 57);
+            Expect.Same(0, pc.Tunnel.Downs, "looks");
+        }
+
+        public static async Task ALookWithoutAReadingProvesNothing()
+        {
+            FakePc pc = await Match(3);
+            for (int i = 0; i < 100 && pc.Tunnel.IsUp; i++) await pc.Measured(2, 113, 57);
+            pc.League.Match = null;
+            for (int i = 0; i < 40 && !pc.Tunnel.IsUp; i++)
+            {
+                pc.Clock.Pass(2);
+                await pc.Overview.Refresh(true);
+            }
+            Expect.True(pc.Tunnel.IsUp, "the relay has it again");
+            Expect.Same(3, pc.Preferences.Looks);
+        }
+    }
+
     public static class OverviewTests
     {
         public static async Task ItLooksLessOftenOutOfSight()

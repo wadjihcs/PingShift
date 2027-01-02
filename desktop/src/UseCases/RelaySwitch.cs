@@ -15,6 +15,7 @@ namespace Skippr.UseCases
         const string NormalAgain = ". Your normal route is back.";
         readonly RelayConnection connection;
         readonly NormalRoute normal;
+        readonly Proof proof;
         readonly ILeague league;
         readonly IOtherTunnels others;
         readonly IPrompt prompt;
@@ -34,6 +35,8 @@ namespace Skippr.UseCases
         public string Message { get; private set; }
         /// <summary>Another program that carries League's traffic, or null.</summary>
         public string Other { get; private set; }
+        /// <summary>The way the match takes, or would take.</summary>
+        public Way Way { get { return State.Carries() && !Silent ? Way.Skippr : Other != null ? Way.Other : Way.Normal; } }
         /// <summary>Whether the user has it turned on. That doesn't change while the match changes its way, but State does.</summary>
         public bool TurnedOn { get; private set; }
         /// <summary>A match runs, but its traffic doesn't come through the relay.</summary>
@@ -42,10 +45,11 @@ namespace Skippr.UseCases
         public bool NoAnswer { get { return State == RelayState.Standby && clock.Now - answered > Patience; } }
         public event Action Changed = delegate { };
 
-        public RelaySwitch(RelayConnection connection, NormalRoute normal, ILeague league, IOtherTunnels others, IPrompt prompt, INotifier notifier, IClock clock)
+        public RelaySwitch(RelayConnection connection, NormalRoute normal, Proof proof, ILeague league, IOtherTunnels others, IPrompt prompt, INotifier notifier, IClock clock)
         {
             this.connection = connection;
             this.normal = normal;
+            this.proof = proof;
             this.league = league;
             this.others = others;
             this.prompt = prompt;
@@ -197,7 +201,9 @@ namespace Skippr.UseCases
         /// <summary>The match is on its normal route for a look. It stays there if that is the better one again.</summary>
         async Task EndLook(MatchReadings readings)
         {
-            if (look.Judge(readings, clock.Now) != false) return;
+            bool? better = look.Judge(readings, clock.Now);
+            if (better != null && look.IsFirst && readings != null) proof.Looked();
+            if (better != false) return;
             if (!connection.Relay.Answering) { look.Reset(); return; }
             // One reading can be a bad moment, so it doesn't raise what the relay has to beat.
             double before = speed.Normal, found = readings == null ? before : readings.Last.Ping;
@@ -225,7 +231,7 @@ namespace Skippr.UseCases
             string problem = health.Look(relay.Running, relay.Answering, status == null ? (long?)null : status.Received, true, taken, clock.Now);
             Set(RelayState.On, health.Silent ? "Your match isn't using Skippr yet." : null);
             if (problem == null && slow != null) await Rest(slow + ". Your normal route took over.");
-            else if (problem == null && taken && !asking && readings != null && look.IsDue(readings, clock.Now)) await BeginLook(readings);
+            else if (problem == null && taken && !asking && readings != null && look.IsDue(readings, clock.Now, proof.NeedsLook)) await BeginLook(readings);
             if (problem == null) return;
             if (await TurnOff(false))
             {

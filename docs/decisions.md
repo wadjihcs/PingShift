@@ -503,3 +503,10 @@
     closes it, opens it again and takes pictures of it, and another one opens the installer's window.
 206. **The app's tests run in six groups at the same time.** One group had grown to over 80 seconds, mostly for the pictures. All together now take about 45.
 207. **Version 0.5.0.** The new app and the one before both said 0.4.0, so nobody could see which one is installed.
+208. **Skippr keeps its own proof.** An outside review was right that two good matches prove nothing. During every match it now notes each of League's readings next to what Skippr measured in the same ten seconds: the two paths in use, the
+    fastest direct one and the fastest one through Google. That is a file a month on this PC (`proof-2027-01.csv`, about 1 MB), without any address. `tools/proof.py` draws the conclusion.
+209. **The first look of a match comes in any case until there are eight.** What the normal route took before Skippr took over flatters Skippr, because it only takes over in a bad moment: replayed on 12 matches with Skippr at a steady 89 ms, that
+    promised 27 ms and the rest of the match gave 11. One reading of the normal route two minutes later had the right sign in 11 of 12. So the first eight matches that Skippr takes over get their look even below 70 ms (see 179). Each costs about
+    ten seconds on the normal route and about four packets. The review's own test, changing every two minutes, would have made the good matches worse: 53 to 68 ms on average.
+210. **What counts as proof was fixed before there was any.** In the first 8 looks, from at least 4 evenings, the normal route has to be 5 ms slower in at least 7. Luck does that in 3.5 % of all tries. A tie counts against Skippr. With three or four
+    bad matches a week this takes three to five weeks.
