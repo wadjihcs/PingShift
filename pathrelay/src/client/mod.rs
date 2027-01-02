@@ -32,6 +32,8 @@ pub struct Config {
     pub paths: usize,
     /// How many of them carry each packet.
     pub copies: usize,
+    /// How long a port is measured before it can be traded for a new one.
+    pub trial: Duration,
     /// Where the game's packets come in.
     pub doors: Vec<Door>,
 }

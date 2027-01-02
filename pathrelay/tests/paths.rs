@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{one, serve, socket, HOME};
+use common::{one, serve, socket, HOME, TRIAL};
 use pathrelay::client::door::Door;
 use pathrelay::client::{Client, Config};
 use std::cmp::Reverse;
@@ -102,11 +102,18 @@ fn network(server: SocketAddr, plan: Plan, stop: Arc<AtomicBool>) -> SocketAddr 
 
 /// Plays a game at 50 packets a second and returns (time sent, round trip in ms or None if lost).
 fn play(plan: Plan, paths: usize, copies: usize, seconds: u64) -> Vec<(f64, Option<f64>)> {
-    play_with(plan, &[], paths, copies, seconds)
+    play_with(plan, &[], paths, copies, TRIAL, seconds)
 }
 
-/// The same with detours, each through a network of its own.
-fn play_with(plan: Plan, detours: &[Plan], paths: usize, copies: usize, seconds: u64) -> Vec<(f64, Option<f64>)> {
+/// The same with detours, each through a network of its own, and with the time a port has before it can be traded.
+fn play_with(
+    plan: Plan,
+    detours: &[Plan],
+    paths: usize,
+    copies: usize,
+    trial: Duration,
+    seconds: u64,
+) -> Vec<(f64, Option<f64>)> {
     let stop = Arc::new(AtomicBool::new(false));
     // Riot's match server: sends everything back, and never sees a packet twice.
     let riot = patient();
@@ -129,7 +136,7 @@ fn play_with(plan: Plan, detours: &[Plan], paths: usize, copies: usize, seconds:
     static NEXT: AtomicU8 = AtomicU8::new(1);
     let at = Ipv4Addr::new(127, 0, 78, NEXT.fetch_add(1, Ordering::Relaxed));
     let doors = vec![Door { at, server: HOME, ports: one(port) }];
-    let client = Client::start(Config { server: net, detours, key: KEY, paths, copies, doors }).unwrap();
+    let client = Client::start(Config { server: net, detours, key: KEY, paths, copies, trial, doors }).unwrap();
     thread::sleep(Duration::from_millis(500));
 
     let game = Arc::new(patient());
@@ -199,6 +206,11 @@ fn dying(i: usize, t: Duration) -> (u64, u64) {
     }
 }
 
+/// A bad hand: the first 4 ports are all slow, the last far slower than the best, and only a new one is fast.
+fn bad_hand(i: usize, _: Duration) -> (u64, u64) {
+    (if i < 4 { 75 + i as u64 * 20 } else { 20 }, 0)
+}
+
 /// The evening this was made for: every direct path takes the long way round, and recovers after 6 s.
 fn long_way_round(i: usize, t: Duration) -> (u64, u64) {
     (if t < Duration::from_secs(6) { 140 } else { 15 + i as u64 % 3 }, 0)
@@ -211,7 +223,7 @@ fn steady(_: usize, _: Duration) -> (u64, u64) {
 
 #[test]
 fn takes_a_detour_only_while_it_is_faster() {
-    let run = play_with(long_way_round, &[steady, steady], 16, 2, 12);
+    let run = play_with(long_way_round, &[steady, steady], 16, 2, TRIAL, 12);
     let (during, after) = (summary(&run, 1.0, 5.5), summary(&run, 8.5, 12.0));
     println!("while the direct way is slow {during:?}, after it recovered {after:?}");
     assert!(during.1 < 110.0);
@@ -240,6 +252,18 @@ fn recovers_when_paths_jump() {
 }
 
 #[test]
+fn trades_a_slow_port_for_a_new_one() {
+    let patient = thread::spawn(|| play_with(bad_hand, &[], 4, 2, TRIAL, 9));
+    let run = play_with(bad_hand, &[], 4, 2, Duration::from_secs(1), 9);
+    let (before, after) = (summary(&run, 1.0, 4.0), summary(&run, 7.5, 9.0));
+    let kept = summary(&patient.join().unwrap(), 7.5, 9.0);
+    println!("before the first trade {before:?}, after it {after:?}, without one {kept:?}");
+    assert!(before.0 > 145.0 && after.1 < 60.0);
+    assert_eq!(summary(&run, 1.0, 9.0).2, 0.0, "the trade cost the game a packet");
+    assert!(kept.0 > 145.0, "a port was traded before its time");
+}
+
+#[test]
 fn survives_dead_paths() {
     let run = play(dying, 16, 2, 12);
     let gap = run.iter().filter(|(t, r)| *t > 5.0 && r.is_none()).count() as f64 / 50.0;
@@ -251,7 +275,9 @@ fn survives_dead_paths() {
 #[test]
 fn reports_no_ping_once_the_server_is_gone() {
     let server = serve(&[KEY]);
-    let client = Client::start(Config { server: server.at, detours: vec![], key: KEY, paths: 4, copies: 2, doors: vec![] }).unwrap();
+    let client =
+        Client::start(Config { server: server.at, detours: vec![], key: KEY, paths: 4, copies: 2, trial: TRIAL, doors: vec![] })
+            .unwrap();
     thread::sleep(Duration::from_secs(1));
     assert!(client.all().iter().all(|s| s.rtt.is_some()));
     drop(server);

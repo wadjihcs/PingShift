@@ -4,6 +4,8 @@ use std::time::{Duration, Instant};
 
 /// How long another path must stay better before it replaces a working one.
 pub const SWITCH_AFTER: Duration = Duration::from_millis(750);
+/// So many times the best score, and a spare path is not worth keeping.
+const FAR_SLOWER: f64 = 1.5;
 
 /// Keeps the list of paths in use.
 #[derive(Debug)]
@@ -62,6 +64,18 @@ impl Selector {
         self.active != before
     }
 
+    /// The path worth trading for a new one: the slowest of those that are far slower than the best. It is never one in use, nor one
+    /// that hasn't been `tried` for long enough. None if nothing at all is alive, because then the line is at fault and not the port.
+    pub fn hopeless(&self, scores: &[Option<f64>], tried: &[bool]) -> Option<usize> {
+        let best = scores.iter().flatten().copied().min_by(f64::total_cmp)?;
+        let spare = scores.iter().zip(tried).enumerate().filter(|(i, (_, tried))| **tried && !self.active.contains(i));
+        spare
+            .map(|(i, (score, _))| (i, score.unwrap_or(f64::INFINITY)))
+            .filter(|(_, score)| *score > best * FAR_SLOWER)
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(i, _)| i)
+    }
+
     /// Forgets a path whose port was replaced.
     pub fn forget(&mut self, index: usize) {
         self.active.retain(|i| *i != index);
@@ -92,5 +106,29 @@ mod tests {
         assert!(s.update(&[None, Some(60.0)], t));
         assert_eq!(s.active(), &[1]);
         assert!(!s.update(&[None, None], t));
+    }
+
+    #[test]
+    fn trades_the_slowest_spare_that_had_its_chance() {
+        let mut s = Selector::new(2);
+        let scores = [Some(40.0), Some(41.0), Some(59.0), Some(90.0), Some(80.0)];
+        s.update(&scores, Instant::now());
+        assert_eq!(s.hopeless(&scores, &[true; 5]), Some(3));
+        assert_eq!(s.hopeless(&scores, &[true, true, true, false, true]), Some(4), "the slowest is too new");
+        assert_eq!(s.hopeless(&scores, &[true, true, true, false, false]), None, "59 is less than one and a half times 40");
+        assert_eq!(
+            s.hopeless(&[Some(40.0), Some(41.0), Some(90.0), None, Some(80.0)], &[true; 5]),
+            Some(3),
+            "a dead one is the slowest"
+        );
+    }
+
+    #[test]
+    fn never_trades_a_path_in_use_or_all_of_them() {
+        let (mut s, t) = (Selector::new(2), Instant::now());
+        s.update(&[Some(40.0), Some(41.0), Some(50.0)], t);
+        assert_eq!(s.active(), &[0, 1]);
+        assert_eq!(s.hopeless(&[Some(200.0), Some(41.0), Some(50.0)], &[true; 3]), None, "the game still goes over it");
+        assert_eq!(s.hopeless(&[None, None, None], &[true; 3]), None, "nothing is alive");
     }
 }

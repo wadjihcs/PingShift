@@ -23,6 +23,7 @@ that passes every packet on to the same server and back; each one is measured an
 
 const PATHS: usize = 16;
 const COPIES: usize = 2;
+const TRIAL: Duration = Duration::from_secs(30);
 /// With the client gone, the service takes the addresses back, and the game's normal route works again.
 const GIVE_UP_AFTER: Duration = Duration::from_secs(10);
 
@@ -68,7 +69,8 @@ fn client(server: &str, key: &str, games: &[&str], lines: bool) -> Result<(), St
     let mut ways = server.split(',').map(address);
     let server = ways.next().unwrap_or_else(|| address(server))?;
     let detours = ways.collect::<Result<_, _>>()?;
-    let config = Config { server, detours, key: key::parse(&read(key)?)?, paths: PATHS, copies: COPIES, doors: list };
+    let config =
+        Config { server, detours, key: key::parse(&read(key)?)?, paths: PATHS, copies: COPIES, trial: TRIAL, doors: list };
     let client = Client::start(config).map_err(|e| e.to_string())?;
     if !lines {
         println!("Running. Leave this window open while you play, and press Ctrl+C to stop.");

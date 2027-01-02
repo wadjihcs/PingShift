@@ -10,7 +10,6 @@ use std::time::{Duration, Instant};
 
 const PROBE_EVERY: Duration = Duration::from_millis(250);
 const REPLACE_EVERY: Duration = Duration::from_secs(5);
-const REPLACE_MIN_AGE: Duration = Duration::from_secs(30);
 
 /// Starts the thread that does all this until the client stops.
 pub fn spawn(shared: Arc<Shared>) {
@@ -21,7 +20,7 @@ pub fn spawn(shared: Arc<Shared>) {
             {
                 let mut s = lock(&shared.state);
                 s.connect(&shared.config.key, started);
-                let scores: Vec<_> = s.paths.iter().map(|p| p.stats.score(started)).collect();
+                let scores = s.scores(started);
                 s.selector.update(&scores, started);
                 s.probe(&mut seq, &mut out);
             }
@@ -39,19 +38,8 @@ pub fn spawn(shared: Arc<Shared>) {
 fn replace_worst(shared: &Arc<Shared>, now: Instant) {
     let worst = {
         let s = lock(&shared.state);
-        let score = |p: &Path| p.stats.score(now).unwrap_or(f64::INFINITY);
-        let best = s.paths.iter().map(score).fold(f64::INFINITY, f64::min);
-        s.paths
-            .iter()
-            .enumerate()
-            .filter(|(i, p)| {
-                !s.selector.active().contains(i)
-                    && now.duration_since(p.born) >= REPLACE_MIN_AGE
-                    && best.is_finite()
-                    && score(p) > best * 1.5
-            })
-            .max_by(|a, b| score(a.1).total_cmp(&score(b.1)))
-            .map(|(i, p)| (i, p.to))
+        let tried: Vec<_> = s.paths.iter().map(|p| now.saturating_duration_since(p.born) >= shared.config.trial).collect();
+        s.selector.hopeless(&s.scores(now), &tried).and_then(|i| Some((i, s.paths.get(i)?.to)))
     };
     let Some((i, to)) = worst else { return };
     let Ok(new) = Path::open(shared, to) else { return };

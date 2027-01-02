@@ -47,6 +47,11 @@ impl State {
         self.selector.active().iter().filter_map(|i| self.paths.get(*i))
     }
 
+    /// What to choose the paths by, one score for each.
+    pub fn scores(&self, now: Instant) -> Vec<Option<f64>> {
+        self.paths.iter().map(|p| p.stats.score(now)).collect()
+    }
+
     /// Sends a hello over every path, if there is no connection or the server has gone silent.
     pub fn connect(&mut self, key: &Key, now: Instant) {
         if !self.sessions.is_empty() && now.duration_since(self.heard) < RECONNECT_AFTER {

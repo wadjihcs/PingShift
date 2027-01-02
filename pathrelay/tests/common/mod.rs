@@ -14,6 +14,8 @@ use std::thread;
 use std::time::Duration;
 
 pub const HOME: Ipv4Addr = Ipv4Addr::LOCALHOST;
+/// The same as in the real program, which is longer than any of these tests.
+pub const TRIAL: Duration = Duration::from_secs(30);
 /// How long something that has to arrive may take. On a busy PC a new server's first answer can need most of a second.
 const PATIENCE: Duration = Duration::from_secs(5);
 
