@@ -38,10 +38,10 @@ namespace Skippr
             var clock = new SystemClock();
             Networks riot = Riot();
             var preferences = new PreferencesFile(data);
-            var key = new KeyFile(data);
+            RelayServer server = ServerFile.Read(app);
+            var key = new KeyFile(data, !server.Exists);
             var league = new LeaguePrograms();
             var log = new LeagueLog(riot, LeagueLog.FindFolder());
-            RelayServer server = ServerFile.Read(app);
             var relay = new RelayProcess(Path.Combine(app, "pathrelay.exe"), key.RelayFile, new Detour(server.Detour, key.Key));
 
             var theme = new Theme(assets);
@@ -49,7 +49,7 @@ namespace Skippr
             var toasts = new Toasts(theme, league);
 
             var servers = new MatchServers(riot);
-            var connection = new RelayConnection(relay, new ServiceTunnel(new Claims(riot), preferences, EmbeddedAssets.Program), clock, servers, new Access(server, key.Error));
+            var connection = new RelayConnection(relay, new ServiceTunnel(new Claims(riot), preferences, EmbeddedAssets.Program), clock, servers, new Access(server, key.Error, key.Missing));
             var normal = new NormalRoute(preferences);
             var proof = new Proof(preferences, new NotesFile(data));
             var relaySwitch = new RelaySwitch(connection, normal, proof, league, new OtherTunnels(), prompt, toasts, clock);

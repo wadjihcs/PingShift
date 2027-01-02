@@ -8,7 +8,7 @@ namespace Skippr.Presentation
     /// <summary>What the app says in each state. The window, the tray and the small window all take their words from here.</summary>
     public static class Wording
     {
-        const string NormalRoute = "On your normal route", NoServer = "No server is built in. Install " + Product.Name + " again", BadKey = "Your key doesn't work. Open Routes for help";
+        const string NormalRoute = "On your normal route", NoServer = "No server is built in. Install " + Product.Name + " again", BadKey = "Your key doesn't work. Open Routes for help", NoKey = "This PC has no key yet. Open Routes for help";
 
         /// <summary>The state in a few words.</summary>
         public static string Title(Status s)
@@ -28,7 +28,7 @@ namespace Skippr.Presentation
                 case RelayState.Stopping: return "Your normal route comes back";
                 case RelayState.Standby: return s.Live ? NormalRoute : "Ready for your next match";
                 case RelayState.On: return s.Paths != null && s.Paths.Detoured ? "Google's network is faster right now, so your game uses it" : "Your game uses the two fastest routes";
-                default: return s.Access.KeyError != null ? BadKey : !s.Ready ? NoServer : s.Blocked ? s.Other + " is on. Close it to use " + Product.Name : "Turn it on for a lower ping in League";
+                default: return s.Access.KeyMissing ? NoKey : s.Access.KeyError != null ? BadKey : !s.Ready ? NoServer : s.Blocked ? s.Other + " is on. Close it to use " + Product.Name : "Turn it on for a lower ping in League";
             }
         }
 

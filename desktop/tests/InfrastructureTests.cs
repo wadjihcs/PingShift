@@ -68,10 +68,14 @@ namespace Skippr.Tests.Fast
         public static void TheKeyIsMadeOnceAndKept()
         {
             string folder = Path.Combine(Run.Folder, "key");
-            var made = new KeyFile(folder);
+            var none = new KeyFile(folder);
+            Expect.True(none.Missing && none.Error == "This PC has no key." && none.Key == null && !Directory.Exists(folder), "a server that exists doesn't know a new key, so none is made");
+            var made = new KeyFile(folder, true);
             string text = File.ReadAllText(Path.Combine(folder, "keys.txt"));
             Expect.Same(null, made.Error);
+            Expect.True(!made.Missing, "it isn't missing any more");
             Expect.Same(made.Key, new KeyFile(folder).Key, "the key after a restart");
+            Expect.Same(made.Key, new KeyFile(folder, true).Key, "and if one could be made");
             Expect.Same(text, File.ReadAllText(Path.Combine(folder, "keys.txt")), "the file after a restart");
             Expect.Same(string.Concat(Convert.FromBase64String(text.Trim().Substring("shared=".Length)).Select(b => b.ToString("x2"))), File.ReadAllText(made.RelayFile), "what pathrelay reads");
         }
@@ -91,12 +95,15 @@ namespace Skippr.Tests.Fast
         {
             const string key = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
             string folder = New("sent");
-            foreach (string bad in new[] { "", "hello", "number=3", "shared=" + key, "number=0\nshared=" + key, "number=8\nshared=" + key, "number=3\nshared=AAEC" })
+            foreach (string bad in new[] { "", "hello", "number=3", "shared=" + key, "number=8\nshared=" + key, "number=3\nshared=AAEC" })
                 Expect.True(!KeyFile.Take(folder, bad) && !KeyFile.Exists(folder), "refused: " + bad);
             Expect.True(KeyFile.Take(folder, "  number=3\r\nshared=" + key + "\r\n"), "as the server wrote it");
             Expect.Same(3, new KeyFile(folder).Number);
             Expect.True(KeyFile.Take(folder, "number=4 shared=" + key), "in one line, as a chat may send it");
             Expect.Same(3, new KeyFile(folder).Number, "but the first key stays");
+            string owner = Path.Combine(Run.Folder, "sent back");
+            Expect.True(KeyFile.Take(owner, "number=0\nshared=" + key), "the PC that made the server lost its key and gets it back");
+            Expect.Same("0 000102", new KeyFile(owner).Number + " " + new KeyFile(owner).Key.Substring(0, 6));
         }
 
         public static void ADamagedKeyFileIsNeverReplaced()
@@ -202,6 +209,20 @@ namespace Skippr.Tests.Fast
             Expect.Same("162.249.72.5", Server("9,162.249.72.5,7024\n9,104.160.14"), "with a line that is still being written");
             foreach (string a in new[] { "127.0.0.1", "192.168.1.4", "", "1.2.3" }) Expect.Same(null, Server("9," + a + ",1\n"), "from '" + a + "'");
             Expect.Same(null, Server("9,162.249.72.5,7024\n", 40), "from the last match");
+        }
+
+        public static void LeagueIsFoundInAnyFolder()
+        {
+            string root = Path.Combine(Run.Folder, "find"), note = Directory.CreateDirectory(Path.Combine(root, "metadata", RiotProduct.League)).FullName;
+            string games = Directory.CreateDirectory(Path.Combine(root, @"Spiele é\LoL")).FullName, drive = Path.Combine(root, "drive"), usual = Path.Combine(drive, @"Riot Games\League of Legends\Logs\GameLogs");
+            Func<string> find = () => LeagueLog.FindFolder(new RiotProduct(RiotProduct.League, Path.Combine(root, "metadata")), new[] { Path.Combine(root, "empty drive"), drive });
+            Expect.Same(null, find(), "League isn't on this PC");
+            Directory.CreateDirectory(usual);
+            Expect.Same(usual, find(), "Riot's client says nothing, but it is where it usually is");
+            File.WriteAllText(Path.Combine(note, RiotProduct.League + ".product_settings.yaml"), "patching_policy: \"manual\"\nproduct_install_full_path: \"" + games.Replace('\\', '/') + "\"\nproduct_install_root: \"" + root.Replace('\\', '/') + "\"\n");
+            Expect.Same(Path.Combine(games, @"Logs\GameLogs"), find(), "what Riot's client says comes first, even before the first match has made that folder");
+            Directory.Delete(games);
+            Expect.Same(usual, find(), "a place that is gone");
         }
 
         public static void TheReadingsAreRead()

@@ -21,11 +21,16 @@ namespace Skippr.Infrastructure.League
             this.folder = folder;
         }
 
-        /// <summary>League's log folder, or null if it is not found.</summary>
-        public static string FindFolder()
+        /// <summary>League's log folder, or null if League is not found.</summary>
+        public static string FindFolder() { return FindFolder(new RiotProduct(RiotProduct.League), DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady).Select(d => d.Name)); }
+
+        /// <summary>Riot's client knows where League is. If it doesn't say so, League is where it usually is, on one of these drives.</summary>
+        public static string FindFolder(RiotProduct league, IEnumerable<string> drives)
         {
-            return DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady)
-                .Select(d => Path.Combine(d.Name, @"Riot Games\League of Legends\Logs\GameLogs")).FirstOrDefault(Directory.Exists);
+            const string Logs = @"Logs\GameLogs";
+            string folder = league.Folder;
+            // Before the first match there is no log folder yet.
+            return folder != null ? Path.Combine(folder, Logs) : drives.Select(d => Path.Combine(d, @"Riot Games\League of Legends", Logs)).FirstOrDefault(Directory.Exists);
         }
 
         public bool Exists { get { return folder != null; } }

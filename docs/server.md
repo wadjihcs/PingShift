@@ -57,6 +57,14 @@ itself. Never copy the first PC's key to another PC: the two would keep throwing
 3. They start the installer, paste the two lines and press **Install**. Windows may warn about an unknown app, because the file has no paid
    signature: **More info**, then **Run anyway**.
 
+**A PC that lost its key** needs the same one again, because the server knows no other. Get it as in step 1, from the file with that PC's number, and
+paste it into the installer. The PC that made the server has number 0: `cat /root/relay/pc0.txt`. A server that was set up or updated before version
+0.6.0 doesn't have that file yet. There, this line reads the key from the server's list:
+
+```text
+python3 -c "import base64,re; k=re.findall(r'client ([0-9a-f]{64})', open('/root/relay/clients.conf').read())[0]; print('number=0'); print('shared='+base64.b64encode(bytes.fromhex(k)).decode())"
+```
+
 To take a PC off, put a `#` before its `client` line in `/root/relay/clients.conf` and run `sudo systemctl reload pathrelay`. The
 first line belongs to place 0, the second to place 1. A reload keeps everybody else connected, but do it between matches anyway.
 Restarting pathrelay instead cuts everybody off for a moment.

@@ -77,9 +77,18 @@ namespace Skippr.Setup
         public void AskToRemove()
         {
             Say("Remove " + Name + "?", "Windows may ask for permission",
-                "Keep it", Window.Close, "Remove", () => Work("Removing", "Say yes if Windows asks for permission", () => installer.Remove(forget.IsChecked == true), Removed, AskToRemove));
+                "Keep it", Window.Close, "Remove", () => { if (forget.IsChecked == true && !installer.NeedsKey) AskToForget(); else Remove(forget.IsChecked == true); });
             Show(forgetPart, true);
         }
+
+        // Without the key the server doesn't answer this PC any more, and nobody notices that before the next lag.
+        void AskToForget()
+        {
+            Say("Delete your key too?", "If you install " + Name + " again, it only works with this key. Whoever runs the Skippr server would have to send it to you. Your settings and the notes about your matches go too.",
+                "Keep my key", () => Remove(false), "Delete it", () => Remove(true));
+        }
+
+        void Remove(bool everything) { Work("Removing", "Say yes if Windows asks for permission", () => installer.Remove(everything), () => Removed(everything), AskToRemove); }
 
         Task<string> Install() { return installer.Install(key.Text); }
 
@@ -97,9 +106,9 @@ namespace Skippr.Setup
             Picture(Look.Installed);
         }
 
-        void Removed()
+        void Removed(bool everything)
         {
-            Say(Name + " is removed", forget.IsChecked == true ? "Your key and your settings are gone too" : "Your key and your settings are still here, in case you install it again", "Close", Window.Close);
+            Say(Name + " is removed", everything ? "Your key and your settings are gone too" : "Your key and your settings are still here, in case you install it again", "Close", Window.Close);
             Picture(Look.Removed);
         }
 

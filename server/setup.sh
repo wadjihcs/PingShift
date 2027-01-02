@@ -55,7 +55,12 @@ swapoff /swap
 sed -i '\#^/swap #d' /etc/fstab
 rm /swap
 
-# Keys for the other PCs, in the form of the app's own key file. Made once: a second run must not lock anybody out.
+# The first PC's key in the form of the app's own key file, in case that PC ever loses it.
+if [ ! -s $DIR/pc0.txt ]; then
+  { echo "number=0"; echo "shared=$(printf "$(sed 's/../\\x&/g' <<< "$KEY")" | base64 -w0)"; } > $DIR/pc.new
+  mv $DIR/pc.new $DIR/pc0.txt
+fi
+# Keys for the other PCs, in the same form. Made once: a second run must not lock anybody out.
 for ((n = 1; n < CLIENTS; n++)); do
   if [ ! -s $DIR/pc$n.txt ]; then
     { echo "number=$n"; echo "shared=$(head -c 32 /dev/urandom | base64 -w0)"; } > $DIR/pc.new

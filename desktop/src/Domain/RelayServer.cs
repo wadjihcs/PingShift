@@ -25,11 +25,14 @@ namespace Skippr.Domain
         public readonly RelayServer Server;
         /// <summary>What is wrong with the key, or null.</summary>
         public readonly string KeyError;
+        /// <summary>Whether there is no key at all.</summary>
+        public readonly bool KeyMissing;
 
-        public Access(RelayServer server, string keyError)
+        public Access(RelayServer server, string keyError, bool keyMissing = false)
         {
             Server = server;
             KeyError = keyError;
+            KeyMissing = keyMissing;
         }
 
         public bool Ready { get { return Server.Exists && KeyError == null; } }

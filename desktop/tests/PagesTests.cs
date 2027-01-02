@@ -84,6 +84,7 @@ namespace Skippr.Tests.Fast
             Expect.Same("Turn Skippr on. It measures them during your next match.", RouteWords.Of(new Status { Access = Brussels }).Foot);
             Expect.Same("ShadowPing is on. Close it to use Skippr.", RouteWords.Of(new Status { Access = Brussels, Other = "ShadowPing" }).Foot);
             Expect.Same("No server is built in", RouteWords.Of(new Status { Access = new Access(new RelayServer("", ""), null) }).Heading);
+            Expect.Same("This PC has no key yet", RouteWords.Of(new Status { Access = new Access(new RelayServer("203.0.113.7", ""), "none", true) }).Heading);
             Expect.Same("Your key doesn't work", RouteWords.Of(new Status { Access = new Access(new RelayServer("203.0.113.7", ""), "damaged") }).Heading);
         }
 

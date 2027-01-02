@@ -21,6 +21,8 @@ namespace Skippr.Presentation.Pages
         public static RouteWords Of(Status s)
         {
             if (!s.Access.Server.Exists) return new RouteWords("No server is built in", "Install Skippr again. It comes with the address of its server.");
+            if (s.Access.KeyMissing)
+                return new RouteWords("This PC has no key yet", "Start the installer again and paste your key. You get it from whoever runs the Skippr server. Without it, your game keeps its normal route.");
             if (s.Access.KeyError != null)
                 return new RouteWords("Your key doesn't work", "Restart Skippr. If that doesn't help, remove it together with its key, and install it again with a new key for the Skippr server.", s.Access.KeyError);
             bool connecting = s.State == RelayState.Starting;

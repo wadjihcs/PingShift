@@ -510,3 +510,8 @@
     ten seconds on the normal route and about four packets. The review's own test, changing every two minutes, would have made the good matches worse: 53 to 68 ms on average.
 210. **What counts as proof was fixed before there was any.** In the first 8 looks, from at least 4 evenings, the normal route has to be 5 ms slower in at least 7. Luck does that in 3.5 % of all tries. A tie counts against Skippr. With three or four
     bad matches a week this takes three to five weeks.
+211. **League is found wherever it is installed.** Skippr only looked for `Riot Games\League of Legends` at the top of each drive. Now it first reads the folder that Riot's client has noted in `ProgramData`, which the Games page used already, and
+    nothing there is changed. The folder counts even before the first match has made its log folder.
+212. **A lost key can be had again, and a wrong one isn't made in silence.** Without `keys.txt`, the app made a new key that the server didn't know, so nothing ever answered and nobody could see why. Now it only makes one while there is no server
+    built in. Otherwise it says that the key is missing, and the installer asks for it. The server keeps the first PC's key in `pc0.txt` like the others, and the installer takes place 0 too.
+213. **Removing the key takes a second question.** It was one switch in the removal window, and it happened by mistake once. The second window says what it costs, and its main button keeps the key.

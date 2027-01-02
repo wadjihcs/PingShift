@@ -210,8 +210,25 @@ namespace Skippr.Tests.Window
                 shoot("6-remove");
                 press("Second", "Skippr is removed");
                 Expect.Same("Skippr is removed", says());
-                Expect.True(!pc.Installer.IsInstalled && opened == 0, "it is gone");
+                Expect.True(!pc.Installer.IsInstalled && !pc.Installer.NeedsKey && opened == 0, "it is gone, but not its key");
                 shoot("7-removed");
+
+                // Whoever wants the key gone too is asked once more, because it is hard to get back.
+                foreach (bool delete in new[] { false, true })
+                {
+                    Screen.Wait(pc.Installer.Install(""));
+                    window = make();
+                    inside = Screen.Inside(window.Window);
+                    window.AskToRemove();
+                    Part<CheckBox>(inside, "Forget").IsChecked = true;
+                    press("Second", "Delete your key too?");
+                    Expect.Same("Delete your key too?", says());
+                    Expect.True(pc.Installer.IsInstalled, "nothing has happened yet");
+                    if (delete) shoot("8-delete-key");
+                    press(delete ? "Second" : "Main", "Skippr is removed");
+                    Expect.Same(delete, pc.Installer.NeedsKey, "the key is gone");
+                    Expect.Same(delete ? "Your key and your settings are gone too" : "Your key and your settings are still here, in case you install it again", Part<TextBlock>(inside, "Text").Text);
+                }
             }
         }
 

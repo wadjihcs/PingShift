@@ -6,8 +6,8 @@ using System.Security.Cryptography;
 namespace Skippr.Infrastructure.Files
 {
     /// <summary>
-    /// The key this PC shares with its server, in keys.txt. The app makes it itself the first time, so nobody has to handle key files.
-    /// An existing key is never replaced, because the server knows it.
+    /// The key this PC shares with its server, in keys.txt. Whoever makes a server gets it without doing anything. Everybody else gets it
+    /// from that person. An existing key is never replaced, because the server knows it.
     /// </summary>
     public class KeyFile
     {
@@ -26,9 +26,18 @@ namespace Skippr.Infrastructure.Files
         /// <summary>What is wrong with the key, or null.</summary>
         public string Error { get; private set; }
 
-        public KeyFile(string folder)
+        /// <summary>Whether this PC has none.</summary>
+        public bool Missing { get; private set; }
+
+        /// <summary>
+        /// make: whether to make a key if there is none. That is for a server that is still to be made. One that exists doesn't know a new
+        /// key and would never answer, without anybody seeing why.
+        /// </summary>
+        public KeyFile(string folder, bool make = false)
         {
             RelayFile = Path.Combine(folder, "relay.key");
+            Missing = !make && !Exists(folder);
+            if (Missing) { Error = "This PC has no key."; return; }
             Error = SafeFiles.Try(() => Prepare(folder), e => "The app couldn't save its keys: " + e.Message);
             if (Error != null) Key = null;
         }
@@ -54,13 +63,14 @@ namespace Skippr.Infrastructure.Files
         public static bool Exists(string folder) { return File.Exists(In(folder)); }
 
         /// <summary>
-        /// Keeps the key that the server made for this PC. text: what the server's owner sent. Returns false if that isn't such a key.
+        /// Keeps the key that the server has for this PC. text: what the server's owner sent, or for the owner's own PC what the server
+        /// says. Returns false if that isn't such a key.
         /// </summary>
         public static bool Take(string folder, string text)
         {
             var sent = new ValueFile(text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
             int? place = Place(sent["number"]);
-            if (place == null || place == 0 || Bytes(sent["shared"]) == null) return false;
+            if (place == null || Bytes(sent["shared"]) == null) return false;
             if (!Exists(folder)) Write(In(folder), "number=" + place, "shared=" + sent["shared"]);
             return true;
         }
