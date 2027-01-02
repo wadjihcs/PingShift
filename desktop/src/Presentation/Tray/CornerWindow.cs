@@ -16,7 +16,8 @@ namespace Skippr.Presentation.Tray
                 window.Top = SystemParameters.WorkArea.Bottom - window.ActualHeight - Gap;
             };
             window.SizeChanged += (o, e) => move();
-            window.IsVisibleChanged += (o, e) => { if (window.IsVisible) move(); };
+            // The first time it has no size yet, and a window that is moved then stays 2 pixels wide.
+            window.IsVisibleChanged += (o, e) => { if (window.IsVisible && window.ActualWidth > 0) move(); };
             return window;
         }
     }

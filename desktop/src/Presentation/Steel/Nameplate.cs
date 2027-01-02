@@ -22,7 +22,6 @@ namespace Skippr.Presentation.Steel
         protected override void OnRender(DrawingContext c)
         {
             double k = Scale, w = ActualWidth, side = 19 * k, top = 19 * k;
-            if (w < 92 * k) return;         // for a moment while it opens, a window is that small
             c.Groove(Draw.Ticks(68 * k, 3, (int)((w - 92 * k) / 6) + 1, 6, 3, 5));
             Slots(c, w - 15 * k, top);
             c.Groove(Draw.Shape("M0 {0}H{1}l{2} {3}H{4}", 87 * k, System.Math.Round(w * 0.535), 18 * k, -18 * k, w));

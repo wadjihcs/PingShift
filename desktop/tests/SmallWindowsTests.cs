@@ -51,6 +51,35 @@ namespace Skippr.Tests.Window
             return newest;
         }
 
+        /// <summary>Draws the small window and the messages to pictures.</summary>
+        public static void ThePicturesOfThem()
+        {
+            Action<string, System.Windows.Window> shoot = (name, w) =>
+            {
+                w.Left = -10000;
+                Screen.Wait(Task.Delay(700));
+                var all = (FrameworkElement)w.Content;
+                Expect.True(all.ActualWidth > 200 && all.ActualHeight > 70, name + " is there");
+                Screen.Shoot(name, all);
+            };
+            var mini = new MiniWindow(Screen.Theme);
+            mini.Window.ShowActivated = false;
+            mini.Draw(With(RelayState.Off, false));
+            mini.Window.Show();
+            shoot("small-1-off", mini.Window);
+            mini.Draw(With(RelayState.On, true));
+            shoot("small-2-on", mini.Window);
+            mini.Window.Hide();
+            var messages = new[] { new[] { "Skippr is still running", "To quit, right-click its icon by the clock." }, new[] { "League of Legends is open", "Turn Skippr on before champion select." }, new[] { "Skippr was turned off", "The Skippr server stopped answering. Your normal route is back." } };
+            var toasts = new Toasts(Screen.Theme, new FakeLeague());
+            for (int i = 0; i < messages.Length; i++)
+            {
+                toasts.Tell(messages[i][0], messages[i][1]);
+                shoot("small-" + (i + 3) + "-message", Newest());
+            }
+            Newest().Close();
+        }
+
         static Status With(RelayState state, bool on, bool live = true) { return new Status { Access = Some.Access(), State = state, TurnedOn = on, Live = live, Normal = 129, Match = Some.Match(DateTime.UtcNow, 30, i => 89), Carried = new bool?[30] }; }
 
         public static void TheSmallWindowIsBlueOnlyWhileTheMatchGoesThroughSkippr()

@@ -491,3 +491,15 @@
 196. **What the old window had and the new one hasn't:** the search field at the top (it is on the page Games now), the map of the world, the comparison with the last match without Skippr, the share of steady readings, and the list of parts on
     the page Relay. None of them helped to decide anything. Messages in the corner stay 10 seconds instead of 5, and wait while the mouse is on them.
 197. **A question has the safe answer as its blue button,** which also Enter and Esc press. The other button says what it does: "Turn off and quit".
+198. **Blue means it really works, everywhere.** The review found a blue dial while the server was silent, and a gain on the display that belonged to the other route. Now `Status` alone says whether Skippr is on and works (`Works`) and whether
+    the match goes through it (`Carries`), and the dial, the map, the small window and the icon all ask it.
+199. **A server that doesn't answer is said after 10 seconds.** "Finding the fastest routes" stayed on the screen for as long as the server was silent. After 10 seconds it says that the server doesn't answer and that the game keeps its normal route.
+200. **Skippr notices when a match doesn't come through it.** The address can be taken while League still sends its packets past it. Then nothing is blue, and the line says "Your match isn't using Skippr yet."
+201. **A message that comes during a match is told after it.** Before, it was lost, for example that Skippr had been turned off. Only the last one is kept.
+202. **Quitting while it connects waits for that.** The app used to end in the middle of it, which could leave the service running.
+203. **One lost ping of ten is no fault in the lag test.** Routers answer pings last, so one can always get lost. Two are a fault.
+204. **A route is known by its time and by whether it goes through Google.** Two routes can take the same milliseconds, and the wrong one was marked as in use.
+205. **The small window next to the clock was 2 pixels wide the first time it opened, and that ended the app.** It was moved into its corner before Windows had given it a size. No test had ever opened it, they only drew it. Now one opens it,
+    closes it, opens it again and takes pictures of it, and another one opens the installer's window.
+206. **The app's tests run in six groups at the same time.** One group had grown to over 80 seconds, mostly for the pictures. All together now take about 45.
+207. **Version 0.5.0.** The new app and the one before both said 0.4.0, so nobody could see which one is installed.

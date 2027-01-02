@@ -97,7 +97,7 @@ namespace Skippr.Presentation.Shell
             e.Cancel = true;
             if (!preferences.Tray) { Quit(); return; }
             window.Window.Hide();
-            if (!toldTray) notifier.Tell(Product.Name + " is still running", "Its icon is next to the clock. Right-click it to quit.");
+            if (!toldTray) notifier.Tell(Product.Name + " is still running", "To quit, right-click its icon by the clock.");
             toldTray = true;
         }
 

@@ -266,9 +266,9 @@ As with any internet service, Microsoft and Google can see which addresses conne
 | **Settings** | Three switches, see below |
 
 The left side is the same on every page: the dial that turns Skippr on and off, what it does right now, and your ping. Below the pages are the last five minutes, with
-the jitter and the lost packets.
+how much the ping jumps and the lost packets.
 
-Next to the clock there is an icon with a small window: ping, on and off, open and quit. Messages in the corner stay for ten seconds and never show during a match.
+Next to the clock there is an icon with a small window: ping, on and off, open and quit. Messages in the corner stay for ten seconds. During a match none comes: the last one waits for its end.
 
 ### What the dial shows
 
@@ -279,7 +279,8 @@ Next to the clock there is an icon with a small window: ping, on and off, open a
 | On, no match | Skippr is on. Ready for your next match | blue | Your next match gets the faster way |
 | On, your normal route is as fast | Skippr is on, and both times | blue | Your match stays on its normal route |
 | On, and it carries the match | Skippr is on. Your game uses the two fastest routes | blue, and the ping too | The match goes through Skippr |
-| Server silent | Skippr has a problem | white | It couldn't be switched off cleanly. Press the dial |
+| On, but the server is silent | Skippr is on. The Skippr server doesn't answer | white | Your match keeps its normal route |
+| The server stopped during a match | Skippr has a problem | white | It couldn't be switched off cleanly. Press the dial |
 | Turning off | Turning off | grey | Your normal route comes back |
 
 **Blue always means that Skippr is on and works.** The ping display only turns blue while the newest reading really went through Skippr.
@@ -292,7 +293,7 @@ It looks at four places, from your home outwards, and is light enough to run dur
 
 | Step | What it does | Good is |
 |---|---|---|
-| Your router | 10 pings | under 10 ms |
+| Your router | 10 pings | under 10 ms, and at most one lost |
 | Your provider | 10 pings to its first device | under 30 ms |
 | Links abroad | 16 connections at once to a public DNS server | 12 or more under 70 ms |
 | Skippr server | The fastest path in use | up to 90 ms |
@@ -333,7 +334,7 @@ nobody knows the real course of the cables.
 
 ## 10. The installer
 
-`Skippr-Setup.exe` is one file of about 1 MB and a program of its own.
+`Skippr-Setup.exe` is one file of about 1 MB and a program of its own. The one with the silver design is version 0.5.0.
 
 - It installs for one user and needs no permission. Only the Windows service asks, the first time you turn Skippr on.
 - It is the same file for everybody. It holds the server's address but never a key.
@@ -429,9 +430,9 @@ The server can keep up: with 8 simulated players who all play through Google at 
 
 | Part | Lines |
 |---|---|
-| App (C#, XAML) | 4,434 |
-| Installer | 485 |
-| App tests | 1,655 |
+| App (C#, XAML) | 9,131 |
+| Installer | 592 |
+| App tests | 3,282 |
 | pathrelay (Rust), with the tests inside its files | 2,341 |
 | pathrelay's tests with real connections | 615 |
 | pathrelay's checks by other programs (Python) | 273 |
@@ -495,7 +496,7 @@ powershell -ExecutionPolicy Bypass -File desktop\setup\build.ps1
 
 | Tests | Result |
 |---|---|
-| App: rules, windows, start, real relay | 66 of 66 passed, and all layers stand on their own |
+| App: rules, windows, start animation, pictures, start, real relay | 140 of 140 passed, and all layers stand on their own |
 | pathrelay: inside its files | 32 of 32 passed |
 | pathrelay: simulated networks | 5 of 5 passed |
 | pathrelay: real server with players | 8 of 8 passed. Also in all 12 runs on an overloaded PC |
@@ -563,7 +564,7 @@ it the app was dark blue, with cyan and green. Another preview, `docs/design/app
 | Only one copy through Google | Half the data, but the worst moments go from 135 to over 226 ms |
 | A shorter packet | Saves a few bytes of about 209, and every PC and the server would have to change on the same day |
 
-All 197 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
+All 207 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 ## 18. History
 

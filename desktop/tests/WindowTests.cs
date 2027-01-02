@@ -112,6 +112,9 @@ namespace Skippr.Tests.Window
 
         public void Shoot(string name) { Save(name, Picture(Whole)); }
 
+        /// <summary>Draws something that is already on a shown window.</summary>
+        public static void Shoot(string name, FrameworkElement what) { Save(name, Picture(what)); }
+
         public static void Shoot(string name, FrameworkElement what, double width, double height)
         {
             what.Measure(new Size(width, height));
