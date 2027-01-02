@@ -107,8 +107,8 @@ There is also a picture: [docs/parts.svg](docs/parts.svg).
 5. **It keeps checking.** If a path gets worse, another one replaces it. If Skippr is more than 15 ms slower than your normal route was for 30 seconds, the
    normal route takes over and the comparison starts again.
 6. **It looks back at your normal route.** If your ping through Skippr is 70 ms or more, the match goes back to its normal route for about ten seconds: two minutes
-   after Skippr took over, then every 20 minutes. If that route has recovered, the match stays there. If not, Skippr takes it again at once. In the first eight
-   matches the first look comes in any case, because Skippr is collecting proof (chapter 15).
+   after Skippr took over, then every 20 minutes. If that route has recovered, the match stays there. If not, Skippr takes it again at once. On the first eight
+   evenings one look comes in any case, because Skippr is collecting proof (chapter 15).
 7. **The match ends.** The paths close and the app is "Ready" again.
 
 **If something breaks, you are back on your normal route.** pathrelay ends after 10 silent seconds, and the Windows service gives the address back as soon as
@@ -151,7 +151,7 @@ leave the PC. The address is never saved, so a restart of Windows clears it.
 
 | Rule | Value |
 |---|---|
-| Only if the ping through Skippr is at least | 70 ms. The first look of a match comes in any case until eight matches had one (`UseCases/Proof.cs`) |
+| Only if the ping through Skippr is at least | 70 ms. On the first eight evenings, the first look of a match comes in any case, once an evening (`UseCases/Proof.cs`) |
 | First look, and the ones after it | after 2 minutes, then every 20 |
 | The normal route keeps the match if it is better by at least | 5 ms, in two of League's readings in a row |
 | Skippr gets it back later if the route is worse than Skippr was by more than | 15 ms, in two readings in a row |
@@ -343,7 +343,7 @@ nobody knows the real course of the cables.
 
 ## 10. The installer
 
-`Skippr-Setup.exe` is one file of about 1 MB and a program of its own. The newest is version 0.7.0. From that version on, Skippr updates itself.
+`Skippr-Setup.exe` is one file of about 1 MB and a program of its own. The newest is version 0.7.1. From 0.7.0 on, Skippr updates itself.
 
 - It installs for one user and needs no permission. Only the Windows service asks, the first time you turn Skippr on.
 - It is the same file for everybody. It holds the server's address but never a key.
@@ -502,12 +502,13 @@ What every file does, and what has to change together: [docs/architecture.md](do
 
 ## 14. Build and test
 
-Needs Rust, and Python for one of the checks. The C# compiler is part of Windows. Quit Skippr from the tray first.
+Needs Rust, and Python for two of the checks. The C# compiler is part of Windows. Quit Skippr from the tray first.
 
 ```powershell
 cargo build --release --manifest-path pathrelay\Cargo.toml
 cargo test --manifest-path pathrelay\Cargo.toml
 python pathrelay\tests\wire.py
+python tools\test_proof.py
 powershell -ExecutionPolicy Bypass -File desktop\build.ps1
 powershell -ExecutionPolicy Bypass -File desktop\tests\test.ps1
 powershell -ExecutionPolicy Bypass -File desktop\setup\build.ps1
@@ -517,12 +518,13 @@ powershell -ExecutionPolicy Bypass -File desktop\setup\build.ps1
 
 | Tests | Result |
 |---|---|
-| App: rules, windows, start animation, pictures, start, real relay | 171 of 171 passed, and all layers stand on their own |
+| App: rules, windows, start animation, pictures, start, real relay | 172 of 172 passed, and all layers stand on their own |
 | App: a whole life with real programs under another name | Installed, updated from 0.7.0 to 0.7.1, ended, opened again and removed. Key and server address stayed |
-| pathrelay: inside its files | 32 of 32 passed |
-| pathrelay: simulated networks | 5 of 5 passed |
+| pathrelay: inside its files | 34 of 34 passed |
+| pathrelay: simulated networks | 6 of 6 passed. One of them trades a slow port for a new one during a match: from 151 to 41 ms, and no packet lost |
 | pathrelay: real server with players | 8 of 8 passed. Also in all 12 runs on an overloaded PC |
 | pathrelay: against a program without its code | 8 of 8 steps passed. It also caught both mistakes that were planted in a copy to test it |
+| `tools/proof.py`, with made-up and damaged notes | 17 of 17 passed |
 
 The simulated networks measure real milliseconds, so they need a PC that isn't busy. With every core overloaded they can fail although nothing is wrong.
 
@@ -544,13 +546,15 @@ Ping as League measured it. "Median" is the middle value.
 **What this shows:** on 1 January Skippr took over in three matches, and the ping after that was about 10, 40 and 90 ms lower. That isn't proof yet. What the normal route took before
 the change flatters Skippr, because it only takes over in a bad moment, and in the last match the normal route recovered at an unknown time.
 
-**How it gets proven.** From version 0.6 on, Skippr notes every reading of League's next to its own measurements. In the first eight matches that it takes over, it also gives the game back to the
+**How it gets proven.** From version 0.6 on, Skippr notes every reading of League's next to its own measurements. On the first eight evenings on which it takes over, it also gives the game back to the
 normal route for one reading after two minutes. That is the fair comparison: the same match, seconds apart. The rule was fixed before there was any data:
 
-- **Skippr helps** if the normal route was at least 5 ms slower in 7 of the first 8 looks, and these come from at least 4 evenings. Luck alone does that in 3.5 % of all tries.
+- **Skippr helps** if the normal route was at least 5 ms slower on 7 of the first 8 evenings. Only the first look of each evening counts. Luck alone does that in 3.5 % of all tries.
 - **Its estimate is good** if half of the readings are within 5 ms of it, and 90 % within 15.
 
-`python tools\proof.py` gives the verdict at any time. With three or four bad matches a week it takes three to five weeks.
+The matches of one evening resemble each other. That is why they count as one: the first version of this rule counted matches, and luck could have passed it in up to a quarter of all tries.
+
+`python tools\proof.py` gives the verdict at any time. With two bad evenings a week it takes four weeks. The verdict is about the matches that Skippr takes over, not about all matches.
 
 **The best that can be expected:** the match server takes about 42 ms on a perfect day. Skippr's way over Brussels adds about 10 ms, so it can't beat a good normal route.
 It is for the bad evenings.
@@ -593,7 +597,7 @@ from the installer to the first match. It also shows an update, and how Skippr e
 | Only one copy through Google | Half the data, but the worst moments go from 135 to over 226 ms |
 | A shorter packet | Saves a few bytes of about 209, and every PC and the server would have to change on the same day |
 
-All 215 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
+All 231 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 ## 18. History
 
@@ -604,7 +608,7 @@ All 215 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 | 29 Dec | The server in Brussels, our own encrypted tunnel, the first real match, the new structure, the name Skippr, the installer |
 | 31 Dec | A bad evening: Skippr now compares both ways, and has 4 paths through Google |
 | 1 Jan 2027 | Two evening matches where Skippr took over by itself. Logo, start animation and the silver design |
-| 2 Jan | This file. Two outside reviews were checked point by point against the code and new measurements. Skippr now looks back at the normal route. The silver design is built into the app. Skippr collects its own proof, and is ready for other PCs: League in any folder, lost keys, a report to send. From 0.7.0 on it updates itself, and can be ended for everybody |
+| 2 Jan | This file. Two outside reviews were checked point by point against the code and new measurements. Skippr now looks back at the normal route. The silver design is built into the app. Skippr collects its own proof, and is ready for other PCs: League in any folder, lost keys, a report to send. From 0.7.0 on it updates itself, and can be ended for everybody. A third review: the proof now counts evenings (0.7.1) |
 
 ## 19. Limits, risks and open points
 
@@ -634,7 +638,7 @@ All 215 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 1. Install the new version and try it in a match.
 2. See on real bad evenings what the looks back at the normal route win and cost (decision 180).
-3. Play normally until eight matches had their look, then run `tools\proof.py`.
+3. Play normally until eight evenings had their look, then run `tools\proof.py`.
 4. Before friends play with it regularly: let the paths through Google use less, for example two instead of four while they aren't needed.
 5. Later: more games, starting with Teamfight Tactics. A second server only if it costs nothing and isn't reached through Microsoft's network.
 

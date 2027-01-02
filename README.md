@@ -10,6 +10,19 @@ fastest. Four more go through Google, for evenings when the direct way is slow. 
 
 ![The parts](docs/parts.svg)
 
+## What it can't do
+
+- **It isn't proven yet that it helps.** Three evening matches looked good, which proves nothing. Skippr now compares both ways during
+  normal matches, and the rule for the verdict was fixed before the first comparison ([chapter 15](PROJECT.md#15-results-so-far)).
+- **It only helps when the way out of the country is bad.** It adds about 10 ms of its own, so it can't beat a good normal route.
+  A slow PC, bad Wi-Fi or a match server that is far away stay as they are.
+- **It can make a few seconds worse.** On the first eight evenings, and later while the ping is high, a match goes back to its normal
+  route for about ten seconds, to see which way is better.
+- **League of Legends only,** and Windows only.
+- **One server, with 8 places.** If it fails, the match goes back to its normal route by itself.
+- **Riot hasn't said anything official** about relays like this. Skippr stays out of the game, but using it is your own decision.
+- **It doesn't run from this page alone.** It needs a server and a key, and neither is on GitHub.
+
 ## The folders
 
 | Folder | What is in it |
@@ -23,12 +36,13 @@ fastest. Four more go through Google, for evenings when the direct way is slow. 
 
 ## Build and test
 
-Needs Rust, and Python for `wire.py`. The C# compiler is part of Windows.
+Needs Rust, and Python for the two `.py` files. The C# compiler is part of Windows.
 
 ```powershell
 cargo build --release --manifest-path pathrelay\Cargo.toml
 cargo test --manifest-path pathrelay\Cargo.toml
 python pathrelay\tests\wire.py
+python tools\test_proof.py
 powershell -ExecutionPolicy Bypass -File desktop\build.ps1
 powershell -ExecutionPolicy Bypass -File desktop\tests\test.ps1
 powershell -ExecutionPolicy Bypass -File desktop\setup\build.ps1

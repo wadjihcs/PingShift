@@ -533,3 +533,17 @@
 224. **Version 0.7.0.** It has to be installed by hand once more. All after it can come by themselves.
 225. **The first notice is there before the first update.** A PC with 0.7.0 already listens, so Skippr has to be able to end before a 0.7.1 exists. The notice names 0.7.0 itself. No PC asks GitHub for that file, because only 0.7.0 and
     later can read a notice.
+226. **A third review was checked point by point, and most of it was wrong.** It said itself that it couldn't open many of the files. Wrong, each tried out: that a quiet game makes Skippr connect again (one connection in 48 seconds without a game),
+    that 20 copies of a hello get 20 different answers (one), that a slow PC sends more probes (fewer), that a label with a letter too few goes unnoticed (it doesn't compile), and that the encryption's arithmetic may be off (3,238 tags like
+    Python's, most of them at the edge where the numbers wrap around). Right: the next four points. Not taken over: starting the 750 ms again when another spare leads. With two equal spares the game then stays on a path of 300 ms for the
+    whole minute of the test, and now it leaves after 1.25 seconds.
+227. **An evening counts once in the proof. This replaces 210 and the number in 209.** The looks of one evening aren't independent, because the same route is slow in all of its matches. Eight looks from four evenings could be passed by luck in 6 to
+    25 % of all tries, and not in 3.5. Now it takes the first look of each of the first eight evenings, and the normal route has to be 5 ms slower on seven. Later looks of an evening don't count, because the app only asks for them while
+    its ping is high. An evening ends at 4 in the morning. This could still be changed fairly, because there was no look yet. The review's own rule, over four evenings, could never have proven anything: its best result is 6.25 %, and the limit is 5.
+228. **A damaged line costs the proof that line.** After a power cut the last line can be cut off, glued to the next one, or full of zeros, and `proof.py` ended with an error. Now it leaves such lines out and says how many. Tried with a line cut off at
+    every possible place.
+229. **Trading a bad port is tested now.** Nothing noticed when it was switched off. Which port to trade is a rule in `select.rs`, and how long a port is tried is a setting like the number of paths, so that a test doesn't take half a minute. What
+    Skippr does is the same: 30 seconds, one and a half times the best. Eight planted mistakes were all noticed. The lanes through Google are traded too if they are that slow, which was so in 1 % of the 108 readings so far. That
+    costs a new connection to Google each time, so it has to be looked at again if it turns out to be common.
+230. **The README says what Skippr can't do,** above all that it isn't proven yet.
+231. **Version 0.7.1:** the proof counts evenings. The server stays as it is.
