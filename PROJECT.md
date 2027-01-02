@@ -547,7 +547,8 @@ It is for the bad evenings.
 *The app's own window, drawn by its tests. The numbers are made up.*
 
 The app looks like one silver machine with a dial, a black screen, and one electric blue. It was first drawn as a clickable preview, `docs/design/steel/steel.html`. Before
-it the app was dark blue, with cyan and green. Another preview, `docs/design/app/app.html`, wasn't built.
+it the app was dark blue, with cyan and green. Another preview, `docs/design/app/app.html`, wasn't built. `docs/design/friend/friend.html` is a click-through of what a friend sees,
+from the installer to the first match. Its parts about automatic updates and ending Skippr aren't built yet.
 
 - The dial turns Skippr on and off, and stays visible on every page. 20 small squares show the 20 routes.
 - The window has the shape of its metal: its corners are really cut off. Two blue plates come out behind it while Skippr is on.
