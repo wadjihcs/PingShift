@@ -106,7 +106,9 @@ There is also a picture: [docs/parts.svg](docs/parts.svg).
 4. **Your packets** are encrypted, sent over the two fastest paths, decrypted on the server and passed to Riot. The answers come back the same way.
 5. **It keeps checking.** If a path gets worse, another one replaces it. If Skippr is more than 15 ms slower than your normal route was for 30 seconds, the
    normal route takes over and the comparison starts again.
-6. **The match ends.** The paths close and the app is "Ready" again.
+6. **It looks back at your normal route.** If your ping through Skippr is 70 ms or more, the match goes back to its normal route for about ten seconds: two minutes
+   after Skippr took over, then every 20 minutes. If that route has recovered, the match stays there. If not, Skippr takes it again at once.
+7. **The match ends.** The paths close and the app is "Ready" again.
 
 **If something breaks, you are back on your normal route.** pathrelay ends after 10 silent seconds, and the Windows service gives the address back as soon as
 pathrelay ends. That covers a dead server, a crash and a killed app. If the service itself crashes, Windows starts it again after half a second, and the first thing it
@@ -142,7 +144,17 @@ leave the PC. The address is never saved, so a restart of Windows clears it.
 | Skippr takes over if it is faster by at least | 5 ms, for 10 seconds |
 | Skippr gives the match back if it is slower by more than | 15 ms, for 30 seconds |
 | Too slow if the normal ping isn't known | over 200 ms |
-| Added for the last part, from the server to Riot | 10 ms (measured from Brussels) |
+| Added for the last part, from the server to Riot | 10 ms (measured from Brussels), or more if League showed more through Skippr in this match |
+
+**When it looks back at the normal route** (`Domain/LookBack.cs`)
+
+| Rule | Value |
+|---|---|
+| Only if the ping through Skippr is at least | 70 ms |
+| First look, and the ones after it | after 2 minutes, then every 20 |
+| The normal route keeps the match if it is better by at least | 5 ms, in two of League's readings in a row |
+| Skippr gets it back later if the route is worse than Skippr was by more than | 15 ms, in two readings in a row |
+| A look ends at the latest after | 30 seconds |
 
 **When something is wrong** (`Domain/RelayHealth.cs`)
 
@@ -549,7 +561,7 @@ The installed app still has its first look: dark blue, with cyan and green. Two 
 | Only one copy through Google | Half the data, but the worst moments go from 135 to over 226 ms |
 | A shorter packet | Saves a few bytes of about 209, and every PC and the server would have to change on the same day |
 
-All 177 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
+All 182 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 ## 18. History
 
@@ -560,14 +572,15 @@ All 177 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 | 29 Dec | The server in Brussels, our own encrypted tunnel, the first real match, the new structure, the name Skippr, the installer |
 | 31 Dec | A bad evening: Skippr now compares both ways, and has 4 paths through Google |
 | 1 Jan 2027 | Two evening matches where Skippr took over by itself. Logo, start animation and the silver design |
-| 2 Jan | This file. An outside review was checked point by point against the code and new measurements |
+| 2 Jan | This file. Two outside reviews were checked point by point against the code and new measurements. Skippr now looks back at the normal route |
 
 ## 19. Limits, risks and open points
 
 **Limits**
 
 - Skippr fixes a bad route. It doesn't fix a slow PC, short freezes or a far-away server.
-- While Skippr carries a match, it can't measure the normal route. If that one recovers, Skippr only notices when its own way gets slower or in the next match.
+- While Skippr carries a match, it can't measure the normal route next to it. It has to look back for about ten seconds, which is a short lag on a bad evening. That
+  wins little: 55 logged matches, played again through the app's code, got 1.6 to 4.2 ms lower on average, and half of that or more came from one match.
 - It knows one match server by itself. If a match uses another one of Riot's, Skippr reads that in League's log and takes it in the same match, after its usual minute of measuring.
 - League only. What other games would need is in [docs/other-games.md](docs/other-games.md).
 
@@ -586,14 +599,12 @@ All 177 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 ## 20. What comes next
 
-1. Pick a design: the silver one with the small details, the plain one, or something in between.
-2. Build it into the real app, with the start animation, the missing states, the tray window and the installer.
+1. Build the silver design with the small details into the real app, with the start animation, the missing states, the tray window and the installer. In progress.
+2. See on real bad evenings what the looks back at the normal route win and cost (decision 180).
 3. Run all tests, build a new installer and try it in a match.
 4. Do the fair comparison on the next bad evening. It doesn't have to wait for the design.
-5. Look back at the normal route now and then while Skippr carries a match, so that a recovery is noticed. It is the biggest gap left in the rules. A look has to be short and rare,
-   because on a bad evening it means some seconds of lag.
-6. Before friends play with it regularly: let the paths through Google use less, for example two instead of four while they aren't needed.
-7. Later: more games, starting with Teamfight Tactics. A second server only if it costs nothing and isn't reached through Microsoft's network.
+5. Before friends play with it regularly: let the paths through Google use less, for example two instead of four while they aren't needed.
+6. Later: more games, starting with Teamfight Tactics. A second server only if it costs nothing and isn't reached through Microsoft's network.
 
 ## 21. Words used here
 

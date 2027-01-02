@@ -49,7 +49,7 @@ namespace Skippr.UseCases
                 if (server != null) servers.Learn(server);
                 normal.Look(match, !relaySwitch.State.Carries() && !relaySwitch.State.IsWaiting() && relaySwitch.Other == null, clock.Now);
                 announcer.Look(relaySwitch.State, relaySwitch.Other, connection.Access.Ready);
-                await relaySwitch.Watch(playing, server, match != null && match.IsLive(clock.Now) ? match.Last.Ping : (double?)null);
+                await relaySwitch.Watch(playing, server, match != null && match.IsLive(clock.Now) ? match : null);
                 return true;
             }
             finally { busy = false; }

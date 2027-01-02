@@ -458,3 +458,17 @@
 177. **What the reviews found was mostly in the documents.** `PROJECT.md` said that another match server counts from the next match, but since decision 138 each match starts on its normal route, and the relay takes the new server in the same
     match (test `ANewMatchServerIsTakenToo`). It read as if all PCs had one key, and didn't say what the service does after a crash or what is stored about players. One point is right and still open: while Skippr carries a match, it
     compares with the normal ping from before. Going back for 20 seconds every 3 minutes, as suggested, would put a ninth of a bad evening on the bad route. A short look every 10 minutes, and only if there is much to win, would do.
+178. **While Skippr carries a match, it now looks back at the normal route, which ends the limit in 139.** Only League can measure that route, so the match has to go back to it for a moment: the service gives the
+    address back, pathrelay keeps running and measuring, and League's next reading, at most ten seconds later, is about the normal route. If that isn't at least 5 ms better, Skippr takes the match again at once. Two good readings in
+    a row keep the match on the normal route, and two that are more than 15 ms worse than Skippr was bring Skippr back without another minute of measuring. A look ends after 30 seconds at the latest. Tried with the real pathrelay:
+    the address went back and came again 3 of 3 times within 0.05 s, and 50 of 50 packets arrived afterwards on the same sockets.
+179. **The first look comes after 2 minutes, the next ones every 20, and only if the ping through Skippr is 70 ms or more.** The review suggested 20 seconds every 3 minutes, and the first plan here was every 10 minutes. 63 of League's logs
+    (16.8 hours on the normal route) said otherwise. There were 20 bad stretches, and the route recovered within the same match in 10 of them. 6 of 8 recoveries after a takeover began within 50 seconds, so an early look finds most of
+    them. And 7 of 13 good moments of 20 seconds were over again within 260 seconds, so more looks mostly cost time.
+180. **What it wins is small.** 55 logged matches were played again through the app's own code, with a steady ping through Skippr. At 65 ms it never looks. At 71, 75, 80 and 89 ms the average ping falls by 1.6, 2.1, 2.5 and 4.2 ms. Without the
+    one match that gained most it is only 0.2, 0.4, 0.6 and 2.0. The worst match lost 1.4 to 1.7 ms. Each match has 1.2 looks and 10 to 15 seconds over 90 ms because of them. The logs hold few bad evenings, so this has to be
+    looked at again after some real ones.
+181. **What a reviewer found in it, and what was done.** A log that fell silent after a relapse ended the app with an error. The button, pressed while a look began, could be undone. One bad reading could raise what Skippr has to beat. And
+    a look could be undone by an estimate: the fastest path plus 10 ms can promise less than League really shows. Now the way from the server to Riot counts as what League showed through Skippr in this match, but at least 10 ms. Each
+    of these had a failing test first. 12 mistakes planted in the rules were all noticed by the tests.
+182. **An idea that isn't built: look while the player is dead.** Riot's own interface on the PC (Live Client Data) tells when the player respawns, so a look could cost nothing that matters. It needs a check of Riot's rules first.

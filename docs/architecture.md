@@ -29,6 +29,7 @@ desktop/src/
 |---|---|---|
 | Domain | `RelayHealth` | Is the relay still doing its job, or does it have to be switched off? |
 | | `SpeedCheck` | Which way is faster, the relay or the normal route? |
+| | `LookBack` | When does a match on the relay look back at its normal route, and does it stay there? |
 | | `MatchServers`, `Networks` | Which servers the relay takes, and which addresses are Riot's |
 | | `MatchReadings`, `Grade`, `Statistics` | League's readings, what they add up to, and what counts as good |
 | | `RelayServer`, `PathStatus`, `RelayState`, `Finding`, `Game` | What the rest talks about |
@@ -95,7 +96,8 @@ pathrelay/src/
 4. pathrelay encrypts each packet and sends it over the two fastest paths. The server drops the copy that comes second, decrypts the
    other one and passes it to Riot. Answers come back the same way.
 5. Every two seconds the app looks whether it all still works. If the relay has been 15 ms slower than the normal route was for half a
-   minute, the normal route takes over and step 2 starts again. If the relay stops working, the app switches it off and says why.
+   minute, the normal route takes over and step 2 starts again. If the relay takes 70 ms or more, the match goes back to its normal route for
+   a moment now and then (`LookBack`), and stays there if that has recovered. If the relay stops working, the app switches it off and says why.
 
 pathrelay ends by itself after 10 silent seconds, and the service gives the address back as soon as pathrelay ends. So a dead server,
 a crash or a killed app all end in the normal route.

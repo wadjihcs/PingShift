@@ -40,21 +40,27 @@ namespace Skippr.Tests
     {
         public bool Works = true, Stuck, StuckForGood;
         public Installation Answer = Installation.Done;
-        public int Installs, Removals, Relay;
+        public int Installs, Removals, Relay, Ups, Downs;
+        /// <summary>If set, the next Off takes until this is done.</summary>
+        public TaskCompletionSource<bool> Slow;
         public bool IsUp { get; set; }
         public bool Installed { get; set; }
 
         public Task<bool> On(int relay, string[] matchServers)
         {
             Relay = relay;
+            Ups++;
             IsUp = Works;
             return Task.FromResult(Works);
         }
 
         public Task<bool> Off()
         {
+            Downs++;
             if (!Stuck) IsUp = false;
-            return Task.FromResult(!IsUp);
+            TaskCompletionSource<bool> slow = Slow;
+            Slow = null;
+            return slow == null ? Task.FromResult(!IsUp) : slow.Task;
         }
 
         public Task<Installation> Install()
@@ -199,7 +205,37 @@ namespace Skippr.Tests
             {
                 Clock.Pass(2);
                 League.Match = Some.Match(Clock.Now, 30, n => ping);
-                if (Relay.Status != null) Relay.Status.Received += 5000;
+                if (Relay.Status != null && Tunnel.IsUp) Relay.Status.Received += 5000;
+                await Overview.Refresh(true);
+            }
+        }
+
+        readonly List<double> rows = new List<double>(), row = new List<double>();
+        DateTime written;
+        /// <summary>How long Measured matches took the normal route, in seconds.</summary>
+        public double OnNormal;
+
+        /// <summary>
+        /// Lets a match run as League measures it: a reading every ten seconds, which is the average over them, whichever way the game
+        /// took. That is how its log looked when the way changed in real matches: 375, 138, 64.
+        /// </summary>
+        public async Task Measured(double seconds, double normal, double relay)
+        {
+            League.InMatch = true;
+            League.Server = League.Server ?? "162.249.72.5";
+            for (double s = 0; s < seconds; s += 2)
+            {
+                Clock.Pass(2);
+                if (!Tunnel.IsUp) OnNormal += 2;
+                row.Add(Tunnel.IsUp ? relay : normal);
+                if (row.Count == 5)
+                {
+                    rows.Add(row.Average());
+                    row.Clear();
+                    written = Clock.Now;
+                }
+                if (rows.Count > 0) League.Match = Some.Match(written, Math.Min(rows.Count, 30), n => rows[rows.Count - Math.Min(rows.Count, 30) + n - 1]);
+                if (Relay.Status != null && Tunnel.IsUp) Relay.Status.Received += 5000;
                 await Overview.Refresh(true);
             }
         }

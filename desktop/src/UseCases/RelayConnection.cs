@@ -71,6 +71,9 @@ namespace Skippr.UseCases
             return await Until(() => relay.Answering && relay.Status.Open > 0, 8) ? null : relay.Error ?? "The relay couldn't listen for your game, so it was switched off again.";
         }
 
+        /// <summary>Gives the game back to its normal route, while the relay goes on measuring. Returns false if that didn't work.</summary>
+        public Task<bool> Release() { return tunnel.Off(); }
+
         /// <summary>
         /// Brings the normal route back and ends the relay. The tunnel also closes by itself when the relay ends. Asks for permission
         /// only if neither works. Returns false if the traffic is still led to the relay.

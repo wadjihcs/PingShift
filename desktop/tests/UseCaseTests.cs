@@ -245,6 +245,205 @@ namespace Skippr.Tests.Fast
         }
     }
 
+    /// <summary>While the relay carries a match, the normal route can't be measured. So now and then the match goes back to it for a moment.</summary>
+    public static class LookBackTests
+    {
+        // The relay is worth it, and League shows 75 ms through it.
+        static async Task<FakePc> OnRelay(double path = 65)
+        {
+            FakePc pc = await FakePc.OnRelay();
+            pc.Relay.Status = new PathStatus { InUse = new List<double?> { path }, All = new List<double?> { path }, Open = 1002, Received = pc.Relay.Status.Received };
+            return pc;
+        }
+
+        public static async Task ANormalRouteThatRecoveredIsTakenAgain()
+        {
+            FakePc pc = await OnRelay();
+            await pc.Measured(110, 48, 75);
+            Expect.Same("On: ", pc.Now, "before the first look");
+            await pc.Measured(120, 48, 75);
+            Expect.Same("Standby: Your normal route takes 48 ms, and the relay would take 75.", pc.Now);
+            Expect.True(!pc.Tunnel.IsUp, "the game is on its normal route");
+        }
+
+        public static async Task ABadEveningCostsTwoShortLooksAMatch()
+        {
+            FakePc pc = await OnRelay();
+            await pc.Measured(40 * 60, 113, 75);
+            Expect.Same("On: ", pc.Now);
+            Expect.Same(2, pc.Tunnel.Downs, "looks: after 2 minutes, then every 20");
+            Expect.True(pc.OnNormal <= 2 * 12, "on the slow route for " + pc.OnNormal + " s");
+            Expect.Same(0, pc.User.Questions.Count + pc.User.Told.Count, "nothing pops up over the game");
+        }
+
+        public static async Task WithNothingToWinItIsLeftAlone()
+        {
+            FakePc pc = await OnRelay();
+            await pc.Measured(40 * 60, 45, 68);
+            Expect.Same(0, pc.Tunnel.Downs, "looks");
+        }
+
+        // Takes a match to the moment in which its first look has begun.
+        static async Task<FakePc> Looking(double path = 65)
+        {
+            FakePc pc = await OnRelay(path);
+            for (int i = 0; i < 100 && pc.Tunnel.IsUp; i++) await pc.Measured(2, 113, 75);
+            Expect.Same("Standby: Looking at your normal route for a few seconds.", pc.Now);
+            Expect.True(pc.Relay.Running, "the relay waits");
+            return pc;
+        }
+
+        public static async Task ATieGivesTheMatchBackToTheRelay()
+        {
+            FakePc pc = await Looking();
+            await pc.Measured(12, 72, 75);
+            Expect.Same("On: ", pc.Now, "3 ms aren't worth it");
+        }
+
+        public static async Task OneGoodMomentIsNotEnough()
+        {
+            FakePc pc = await Looking();
+            await pc.Measured(12, 48, 75);
+            Expect.True(!pc.Tunnel.IsUp, "one good reading isn't enough to stay, but enough to go on looking");
+            await pc.Measured(10, 113, 75);
+            Expect.Same("On: ", pc.Now);
+        }
+
+        public static async Task ARouteThatGetsWorseAgainGivesTheMatchBackSoon()
+        {
+            FakePc pc = await Looking();
+            await pc.Measured(150, 48, 75);
+            Expect.True(!pc.Tunnel.IsUp, "it stays");
+            await pc.Measured(10, 113, 75);
+            Expect.True(!pc.Tunnel.IsUp, "one bad reading can be chance");
+            await pc.Measured(12, 113, 75);
+            Expect.Same("On: ", pc.Now);
+            await pc.Measured(19 * 60, 48, 75);
+            Expect.Same("On: ", pc.Now, "the next look comes after twenty minutes");
+        }
+
+        public static async Task TheRelayIsThenComparedWithWhatTheLookFound()
+        {
+            FakePc pc = await Looking();
+            await pc.Measured(30, 85, 75);
+            Expect.Same("On: ", pc.Now);
+            await pc.Measured(50, 85, 105);
+            Expect.True(pc.Seen.Contains("Standby: Your ping through the relay was 105 ms, normally 85. Your normal route took over."), "it was compared with the 113 ms from before the look");
+        }
+
+        public static async Task WithoutReadingsItEndsAfterHalfAMinute()
+        {
+            FakePc pc = await Looking();
+            pc.League.Match = null;
+            for (int i = 0; i < 14; i++) { pc.Clock.Pass(2); await pc.Overview.Refresh(true); }
+            Expect.True(!pc.Tunnel.IsUp, "it waits for a reading");
+            pc.Clock.Pass(2);
+            await pc.Overview.Refresh(true);
+            Expect.Same("On: ", pc.Now);
+        }
+
+        public static async Task IfWindowsKeepsTheRelayNothingChanges()
+        {
+            FakePc pc = await OnRelay();
+            pc.Tunnel.Stuck = true;
+            await pc.Measured(12 * 60, 113, 75);
+            Expect.Same("On: ", pc.Now);
+            Expect.Same(1, pc.Tunnel.Downs, "tries");
+            Expect.Same(0, pc.Tunnel.Removals, "permission prompts during the match");
+        }
+
+        public static async Task ADeadServerDoesNotGetTheMatchBack()
+        {
+            FakePc pc = await Looking();
+            pc.Relay.Answers = false;
+            await pc.Measured(120, 113, 75);
+            Expect.Same("Standby: Your server doesn't answer, so your game keeps its normal route.", pc.Now);
+            pc.Relay.Answers = true;
+            await pc.Measured(12, 113, 75);
+            Expect.Same("On: ", pc.Now, "once it is back");
+        }
+
+        public static async Task TheEndOfTheMatchEndsIt()
+        {
+            FakePc pc = await Looking();
+            pc.League.InMatch = false;
+            await pc.Overview.Refresh(true);
+            Expect.Same("Standby: ", pc.Now);
+            Expect.True(!pc.Relay.Running && !pc.Tunnel.IsUp, "nothing measures or carries anything");
+            await pc.Measured(40, 113, 75);
+            Expect.Same("Standby: Measuring your normal route for a minute.", pc.Now, "the next match begins as usual");
+            await pc.Measured(32, 113, 75);
+            Expect.Same("On: ", pc.Now);
+            pc.Relay.Status.InUse = new List<double?> { 65 };
+            await pc.Measured(180, 113, 75);
+            Expect.Same(2, pc.Tunnel.Downs, "the next match has its own first look");
+        }
+
+        public static async Task AnEstimateDoesNotUndoWhatTheLookFound()
+        {
+            FakePc pc = await Looking(50);
+            await pc.Measured(5 * 60, 68, 75);
+            Expect.Same("Standby: Your normal route takes 68 ms, and the relay would take 75.", pc.Now, "the path alone promises 60");
+            await pc.Measured(90, 84, 75);
+            Expect.Same("On: ", pc.Now, "once it takes longer than the relay did");
+        }
+
+        public static async Task ALogThatFallsSilentAfterARelapseIsNoProblem()
+        {
+            FakePc pc = await Looking();
+            await pc.Measured(40, 48, 75);
+            pc.Relay.Answers = false;
+            await pc.Measured(30, 113, 75);
+            pc.League.Match = null;
+            await pc.Overview.Refresh(true);
+            Expect.Same("Standby: Your server doesn't answer, so your game keeps its normal route.", pc.Now);
+        }
+
+        public static async Task TurningItOffWhileALookBeginsTurnsItOff()
+        {
+            FakePc pc = await OnRelay();
+            var slow = new TaskCompletionSource<bool>();
+            pc.Tunnel.Slow = slow;
+            Task match = pc.Measured(200, 113, 75);
+            Expect.Soon(() => pc.Tunnel.Downs == 1, 5, "the look is beginning");
+            await pc.Switch.Press();
+            slow.SetResult(true);
+            await match;
+            Expect.Same("Off: ", pc.Now);
+            Expect.True(!pc.Relay.Running, "nothing measures");
+        }
+
+        public static async Task OneBadMomentDoesNotRaiseTheLimit()
+        {
+            FakePc pc = await Looking();
+            await pc.Measured(30, 192, 75);
+            Expect.Same("On: ", pc.Now);
+            await pc.Measured(50, 192, 140);
+            Expect.True(pc.Seen.Contains("Standby: Your ping through the relay was 140 ms, normally 113. Your normal route took over."), "it was compared with one reading");
+        }
+
+        public static async Task ARelayThatCannotComeBackIsReported()
+        {
+            FakePc pc = await Looking();
+            pc.Tunnel.Works = false;
+            await pc.Measured(30, 113, 75);
+            Expect.Same("Off: Windows couldn't start the relay. Try again.", pc.Now);
+            Expect.Same(1, pc.User.Told.Count, "messages");
+            Expect.Same(0, pc.Tunnel.Installs + pc.Tunnel.Removals, "permission prompts during the match");
+        }
+
+        public static async Task TheButtonEndsIt()
+        {
+            FakePc pc = await Looking();
+            await pc.Switch.Press();
+            Expect.Same("Off: ", pc.Now);
+            Expect.Same(0, pc.User.Questions.Count, "questions while the game is on its normal route");
+            await pc.Switch.Press();
+            await pc.Measured(40, 113, 75);
+            Expect.Same("Standby: Measuring your normal route for a minute.", pc.Now, "after it is turned on again");
+        }
+    }
+
     public static class OverviewTests
     {
         public static async Task ItLooksLessOftenOutOfSight()

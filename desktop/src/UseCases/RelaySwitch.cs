@@ -22,6 +22,8 @@ namespace Skippr.UseCases
         readonly IClock clock;
         readonly RelayHealth health = new RelayHealth();
         readonly SpeedCheck speed = new SpeedCheck();
+        readonly LookBack look = new LookBack();
+        bool asking;            // a question to the user is open
 
         public RelayState State { get; private set; }
         /// <summary>What there is to say about the state, or null if there is nothing special.</summary>
@@ -67,6 +69,7 @@ namespace Skippr.UseCases
             await LookForOthers();
             if (Other != null || State != RelayState.Off) { Changed(); return; }
             State = RelayState.Starting;
+            look.Reset();
             string problem = await connection.Prepare();
             if (problem != null) await GiveUp(problem);
             else if (carrying) await Carry(normal.Average);
@@ -81,6 +84,7 @@ namespace Skippr.UseCases
             if (problem != null) { await GiveUp(problem); return false; }
             health.Start(connection.Relay.Status.Received, clock.Now);
             speed.Start(beaten, clock.Now);
+            look.Carried(clock.Now);
             Set(RelayState.On, null);
             return true;
         }
@@ -108,27 +112,33 @@ namespace Skippr.UseCases
 
         bool Allowed()
         {
-            return !league.InMatch || prompt.Ask("You're in a match. Turning the relay off can disconnect you for a moment. Turn it off now?");
+            if (!league.InMatch) return true;
+            asking = true;
+            try { return prompt.Ask("You're in a match. Turning the relay off can disconnect you for a moment. Turn it off now?"); }
+            finally { asking = false; }
         }
 
         /// <summary>
-        /// Keeps the match on the faster way while the relay is turned on. "match" is the server of the running match and "ping" its
-        /// latest ping, or null.
+        /// Keeps the match on the faster way while the relay is turned on. "match" is the server of the running match and "readings" what
+        /// League measured in it, or null.
         /// </summary>
-        public async Task Watch(bool playing, string match, double? ping)
+        public async Task Watch(bool playing, string match, MatchReadings readings)
         {
-            if (State == RelayState.Standby) await Compare(playing, match);
+            if (State == RelayState.Standby && look.IsOn && playing && Other == null && connection.Relay.Running) await EndLook(readings);
+            else if (State == RelayState.Standby) await Compare(playing, match, readings);
             // Otherwise it is being switched already, or needs the user.
             else if (State == RelayState.On && !playing) await Rest(null);
-            else if (State == RelayState.On) await Check(match, ping);
+            else if (State == RelayState.On) await Check(match, readings);
         }
 
         /// <summary>The match is on the normal route. Measures the relay next to it, and changes over when that is faster.</summary>
-        async Task Compare(bool playing, string match)
+        async Task Compare(bool playing, string match, MatchReadings readings)
         {
             IRelay relay = connection.Relay;
             if (!playing || Other != null)
             {
+                look.Reset();
+                speed.Forget();
                 // Measuring uses up the detour's free traffic, so it ends with the match.
                 if (relay.Running) relay.Stop();
                 Set(RelayState.Standby, Other == null ? null : Other + " carries your game right now.");
@@ -136,13 +146,39 @@ namespace Skippr.UseCases
             }
             if (!relay.Running || (match != null && !connection.Taken.Contains(match))) { connection.Measure(); return; }
             double? path = relay.Answering ? relay.Status.Fastest : null, beaten = normal.Now;
-            if (speed.Worth(path, beaten, clock.Now) && match != null)
+            bool worth = speed.Worth(path, beaten, clock.Now);
+            // After a look that went well, waiting for a whole minute again would be too slow.
+            if (look.IsWorseAgain(readings) && speed.IsFaster(path, readings.Last.Ping))
             {
-                if (!await Carry(beaten.Value)) notifier.Tell("The relay didn't start", Message);
-                return;
+                worth = true;
+                beaten = readings.Last.Ping;
             }
+            if (worth && match != null) { await ChangeOver(beaten.Value); return; }
             Set(RelayState.Standby, path == null ? "Your server doesn't answer, so your game keeps its normal route."
-                : beaten == null ? "Measuring your normal route for a minute." : SpeedCheck.Compare(path.Value, beaten.Value));
+                : beaten == null ? "Measuring your normal route for a minute." : speed.Compare(path.Value, beaten.Value));
+        }
+
+        async Task ChangeOver(double beaten) { if (!await Carry(beaten)) notifier.Tell("The relay didn't start", Message); }
+
+        /// <summary>Lets the match take its normal route for a moment, to see whether that has recovered.</summary>
+        async Task BeginLook(MatchReadings readings)
+        {
+            speed.Learn(connection.Relay.Status.Fastest, readings.Average(6));
+            look.Begin(readings, clock.Now);
+            bool released = await connection.Release();
+            if (State != RelayState.On) return;         // the user turned it off meanwhile
+            if (released) Set(RelayState.Standby, "Looking at your normal route for a few seconds.");
+            else look.Carried(clock.Now);
+        }
+
+        /// <summary>The match is on its normal route for a look. It stays there if that is the better one again.</summary>
+        async Task EndLook(MatchReadings readings)
+        {
+            if (look.Judge(readings, clock.Now) != false) return;
+            if (!connection.Relay.Answering) { look.Reset(); return; }
+            // One reading can be a bad moment, so it doesn't raise what the relay has to beat.
+            double before = speed.Normal, found = readings == null ? before : readings.Last.Ping;
+            await ChangeOver(before > 0 ? Math.Min(before, found) : found);
         }
 
         /// <summary>Gives the game back to the normal route, and stays ready.</summary>
@@ -157,15 +193,16 @@ namespace Skippr.UseCases
         /// The match goes through the relay. If its server is gone or the match gets no answer through it, it would keep the match from
         /// working, so it is switched off rather than only reported. If it is slower than the normal route, that one takes over.
         /// </summary>
-        async Task Check(string match, double? ping)
+        async Task Check(string match, MatchReadings readings)
         {
             IRelay relay = connection.Relay;
             PathStatus status = relay.Status;
             bool taken = connection.Taken.Contains(match);
-            string slow = speed.Look(status == null ? null : status.Fastest, taken ? ping : null, clock.Now);
+            string slow = speed.Look(status == null ? null : status.Fastest, taken && readings != null ? readings.Last.Ping : (double?)null, clock.Now);
             string problem = health.Look(relay.Running, relay.Answering, status == null ? (long?)null : status.Received, true, taken, clock.Now);
             Set(RelayState.On, health.Silent ? "It's on, but nothing is reaching your match yet." : null);
             if (problem == null && slow != null) await Rest(slow + ". Your normal route took over.");
+            else if (problem == null && taken && !asking && readings != null && look.IsDue(readings, clock.Now)) await BeginLook(readings);
             if (problem == null) return;
             if (await TurnOff(false))
             {
