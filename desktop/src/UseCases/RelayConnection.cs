@@ -56,7 +56,7 @@ namespace Skippr.UseCases
             if (tunnel.Installed && !broken) return null;
             Progress("First time only: say yes to Windows.");
             Installation result = await tunnel.Install();
-            if (result == Installation.Refused) return "Windows wasn't allowed to do it, so nothing changed.";
+            if (result == Installation.Refused) return "You didn't say yes to Windows, so nothing changed. Try again.";
             if (result == Installation.Failed) return "Windows couldn't set up Skippr. Restart your PC and try again.";
             broken = false;
             return null;

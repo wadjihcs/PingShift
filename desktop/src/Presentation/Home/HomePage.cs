@@ -77,9 +77,9 @@ namespace Skippr.Presentation.Home
             bool carried = shown != null && shown.Carries;
             shown = new RouteState(s);
 
-            Brush white = theme.Paint(Tone.White), quiet = theme.Paint(Tone.Quiet);
-            normal.Look(shown.Dimmed ? Steel.Draw.Paint("#7C8292") : white, true);
-            skippr.Look(white, shown.Carries);
+            Brush white = theme.Paint(Tone.White), quiet = theme.Paint(Tone.Quiet), unused = Steel.Draw.Paint("#7C8292");
+            normal.Look(shown.Dimmed ? unused : white, true);
+            skippr.Look(shown.Carries ? white : unused, shown.Carries);
             skippr.Show(shown.Ready);
             greyRings.Show(!shown.Ready);
             foreach (Part p in new[] { blueRings, blueBends, blueMark }) p.Show(shown.Ready);
@@ -103,8 +103,7 @@ namespace Skippr.Presentation.Home
         void Lay(Place there)
         {
             server = there;
-            Point to = Places.Beside(server.At, 50, Places.Match.At), from = Places.Beside(home.At, 90, to, Places.Match.At);
-            plan = Plan.For(from, to, Places.Match.At, Signs.Width(theme.Text, Pc, home.Name), Signs.Width(theme.Text, Server, server.Name), Signs.Width(theme.Text, Match, Places.Match.Name));
+            plan = Plan.For(home, server, Signs.Width(theme.Text, Pc, home.Name), Signs.Width(theme.Text, Server, server.Name), Signs.Width(theme.Text, Match, Places.Match.Name));
             normal.Road = plan.Normal;
             skippr.Road = plan.Skippr;
             aimed.CenterX = plan.Server.X;

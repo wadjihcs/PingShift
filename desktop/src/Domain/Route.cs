@@ -20,10 +20,10 @@ namespace Skippr.Domain
         public static List<Route> Sorted(PathStatus paths)
         {
             List<Route> all = paths.All.Select((ms, i) => new Route { Time = ms, Google = paths.Detoured && i >= Direct }).OrderBy(r => r.Time ?? double.MaxValue).ToList();
-            // pathrelay names the ones in use only by their times. They aren't always the fastest ones.
-            foreach (double ms in paths.Answers)
+            // pathrelay names the ones in use only by their times and their way. They aren't always the fastest ones.
+            for (int i = 0; i < paths.InUse.Count; i++)
             {
-                Route used = all.FirstOrDefault(r => r.Time == ms && !r.Used);
+                Route used = all.FirstOrDefault(r => r.Time != null && r.Time == paths.InUse[i] && r.Google == (paths.Detoured && paths.Detours[i]) && !r.Used);
                 if (used != null) used.Used = true;
             }
             return all;

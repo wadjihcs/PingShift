@@ -15,9 +15,11 @@ namespace Skippr.Presentation.Pages
         static readonly TimeSpan OneWay = TimeSpan.FromSeconds(0.9);
         static readonly Geometry Ruler = Draw.Ticks(0.5, 0, 31, 6, 9, 9);
         readonly TranslateTransform place = new TranslateTransform();
+        readonly Endless moving;
 
         public Scanner()
         {
+            moving = new Endless(place, TranslateTransform.XProperty);
             Width = Length;
             Height = 9;
             Children.Add(new Path { Data = Ruler, Stroke = Draw.Paint("#3A3E4B") });
@@ -28,7 +30,8 @@ namespace Skippr.Presentation.Pages
         {
             set
             {
-                place.BeginAnimation(TranslateTransform.XProperty, value ? new DoubleAnimation(0, Length - Part, OneWay) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = Motion.Move } : null);
+                moving.Run(value ? new DoubleAnimation(0, Length - Part, OneWay) { AutoReverse = true, EasingFunction = Motion.Move } : null);
+                if (!value) place.X = 0;
             }
         }
     }

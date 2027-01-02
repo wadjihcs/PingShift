@@ -26,6 +26,34 @@ namespace Skippr.Presentation.Steel
         static Duration Time(double seconds) { return new Duration(TimeSpan.FromSeconds(seconds)); }
     }
 
+    /// <summary>A movement that goes on until it is stopped. What moved then stays where it is.</summary>
+    class Endless
+    {
+        readonly Animatable what;
+        readonly DependencyProperty number;
+        AnimationClock clock;
+
+        public Endless(Animatable what, DependencyProperty number)
+        {
+            this.what = what;
+            this.number = number;
+        }
+
+        public bool Runs { get { return clock != null; } }
+
+        /// <summary>way: one round of it, or null to stop.</summary>
+        public void Run(DoubleAnimation way)
+        {
+            object now = what.GetValue(number);
+            // A clock that is only taken off goes on ticking until Windows tidies up the memory, so it is stopped too.
+            if (Runs) clock.Controller.Stop();
+            if (way != null) way.RepeatBehavior = RepeatBehavior.Forever;
+            clock = way == null ? null : way.CreateClock();
+            what.ApplyAnimationClock(number, clock);
+            what.SetValue(number, now);
+        }
+    }
+
     /// <summary>A curve like CSS' cubic-bezier, which WPF only offers for key frames.</summary>
     class Curve : EasingFunctionBase
     {

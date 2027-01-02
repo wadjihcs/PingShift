@@ -23,6 +23,9 @@ namespace Skippr.UseCases
         readonly RelayHealth health = new RelayHealth();
         readonly SpeedCheck speed = new SpeedCheck();
         readonly LookBack look = new LookBack();
+        // Right after the start, and when it is started anew, a few seconds without an answer are normal.
+        static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+        DateTime answered;      // when the server last answered, or when nothing was asked of it
         bool asking;            // a question to the user is open
         bool cancelled;         // the button was pressed again before it was on
 
@@ -33,6 +36,10 @@ namespace Skippr.UseCases
         public string Other { get; private set; }
         /// <summary>Whether the user has it turned on. That doesn't change while the match changes its way, but State does.</summary>
         public bool TurnedOn { get; private set; }
+        /// <summary>A match runs, but its traffic doesn't come through the relay.</summary>
+        public bool Silent { get { return State == RelayState.On && health.Silent; } }
+        /// <summary>It is ready for the match, but the relay's server hasn't answered for a while.</summary>
+        public bool NoAnswer { get { return State == RelayState.Standby && clock.Now - answered > Patience; } }
         public event Action Changed = delegate { };
 
         public RelaySwitch(RelayConnection connection, NormalRoute normal, ILeague league, IOtherTunnels others, IPrompt prompt, INotifier notifier, IClock clock)
@@ -139,6 +146,7 @@ namespace Skippr.UseCases
         /// </summary>
         public async Task Watch(bool playing, string match, MatchReadings readings)
         {
+            if (State != RelayState.Standby || !playing || connection.Relay.Answering) answered = clock.Now;
             if (State == RelayState.Standby && look.IsOn && playing && Other == null && connection.Relay.Running) await EndLook(readings);
             else if (State == RelayState.Standby) await Compare(playing, match, readings);
             // Otherwise it is being switched already, or needs the user.
@@ -169,7 +177,7 @@ namespace Skippr.UseCases
                 beaten = readings.Last.Ping;
             }
             if (worth && match != null) { await ChangeOver(beaten.Value); return; }
-            Set(RelayState.Standby, path == null ? "The Skippr server doesn't answer, so your game keeps its normal route."
+            Set(RelayState.Standby, path == null && !NoAnswer ? "Finding the fastest routes." : path == null ? "The Skippr server doesn't answer, so your game keeps its normal route."
                 : beaten == null ? "Measuring your normal route for a minute." : speed.Compare(path.Value, beaten.Value));
         }
 
@@ -215,7 +223,7 @@ namespace Skippr.UseCases
             bool taken = connection.Taken.Contains(match);
             string slow = speed.Look(status == null ? null : status.Fastest, taken && readings != null ? readings.Last.Ping : (double?)null, clock.Now);
             string problem = health.Look(relay.Running, relay.Answering, status == null ? (long?)null : status.Received, true, taken, clock.Now);
-            Set(RelayState.On, health.Silent ? "It's on, but nothing is reaching your match yet." : null);
+            Set(RelayState.On, health.Silent ? "Your match isn't using Skippr yet." : null);
             if (problem == null && slow != null) await Rest(slow + ". Your normal route took over.");
             else if (problem == null && taken && !asking && readings != null && look.IsDue(readings, clock.Now)) await BeginLook(readings);
             if (problem == null) return;
@@ -231,6 +239,7 @@ namespace Skippr.UseCases
         void Set(RelayState state, string message)
         {
             if (state == State && message == Message) return;
+            if (state != State) answered = clock.Now;
             State = state;
             if (!state.IsWaiting()) TurnedOn = state.IsTurnedOn();
             Message = message;

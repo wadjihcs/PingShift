@@ -99,7 +99,7 @@ namespace Skippr.Tests.Fast
                 Expect.True(new PreferencesFile(pc.Data).Normal == 43 && new KeyFile(pc.Data).Number == 3 && pc.AutoStart.On && pc.Service.IsThere, "and leaves the rest alone");
 
                 pc.Service.Allowed = false;
-                Expect.True((await pc.Installer.Remove(false)).StartsWith("Windows wasn't allowed") && pc.Installer.IsInstalled && pc.Listed("DisplayName") != null, "saying no to Windows keeps it");
+                Expect.True((await pc.Installer.Remove(false)).StartsWith("You didn't say yes to Windows") && pc.Installer.IsInstalled && pc.Listed("DisplayName") != null, "saying no to Windows keeps it");
                 pc.Service.Allowed = true;
                 Expect.Same(null, await pc.Installer.Remove(false));
                 Expect.True(!Directory.Exists(pc.Places.Program) && !pc.Places.Shortcuts.Any(File.Exists) && pc.Listed("DisplayName") == null && !pc.AutoStart.On && !pc.Service.IsThere, "nothing of the app is left");
@@ -150,6 +150,21 @@ namespace Skippr.Tests.Window
     {
         static T Part<T>(FrameworkElement inside, string name) where T : FrameworkElement { return Screen.All<T>(inside).Single(e => e.Name == name); }
 
+        public static void ItReallyOpens()
+        {
+            using (var pc = new NewPc("opens"))
+            {
+                System.Windows.Window w = new SetupWindow(Screen.Theme, pc.Installer, () => { }).Window;
+                w.WindowStartupLocation = WindowStartupLocation.Manual;
+                w.Left = -9000;
+                w.ShowActivated = false;
+                w.Show();
+                Screen.Pass(0.2);
+                Expect.True(w.IsVisible && w.ActualHeight > 400, "it is open");
+                w.Close();
+            }
+        }
+
         public static void ItLeadsThroughInstallingAndRemoving()
         {
             Theme theme = Screen.Theme;
@@ -176,6 +191,7 @@ namespace Skippr.Tests.Window
                 Part<TextBox>(inside, "Key").Text = NewPc.Key;
                 press("Main", "Skippr is installed");
                 Expect.Same("Skippr is installed", says());
+                Screen.Pass(0.8);
                 shoot("3-installed");
 
                 window = make();
@@ -185,6 +201,7 @@ namespace Skippr.Tests.Window
                 shoot("4-again");
                 press("Main", "Skippr is updated");
                 Expect.Same("Skippr is updated", says());
+                Screen.Pass(0.8);
                 shoot("5-updated");
 
                 window = make();

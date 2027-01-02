@@ -25,6 +25,7 @@ namespace Skippr.Tests.Fast
             Func<RelayState, bool, bool, string> hint = (state, on, live) => TrayIcon.Hint(new Status { Access = Some.Access(), State = state, TurnedOn = on, Match = match, Live = live });
             Expect.Same("Skippr is on, 89 ms", hint(RelayState.On, true, true));
             Expect.Same("Skippr is off, no match running", hint(RelayState.Off, false, false), "the ping of an old match isn't the ping now");
+            Expect.Same("Skippr has a problem, no answer", hint(RelayState.NoReply, true, true));
             Expect.Same("Skippr: connecting, 89 ms", hint(RelayState.Starting, false, true));
             foreach (RelayState state in Enum.GetValues(typeof(RelayState))) Expect.True(hint(state, false, false).Length < 64, "Windows takes the text for " + state);
         }
@@ -65,6 +66,9 @@ namespace Skippr.Tests.Window
             Expect.Same("black, off", look(With(RelayState.Off, false)));
             Expect.Same("blue, on", look(With(RelayState.On, true)));
             Expect.Same("black, on", look(With(RelayState.Standby, true)), "on, but still on the normal route");
+            Status silent = With(RelayState.On, true);
+            silent.Silent = true;
+            Expect.Same("black, on", look(silent), "on, but nothing reaches the match");
             Expect.Same("black, off", look(With(RelayState.NoReply, true)), "a server that doesn't answer");
         }
 
@@ -85,8 +89,25 @@ namespace Skippr.Tests.Window
             Expect.Same("Cancel connecting", says(With(RelayState.Starting, false)));
             Expect.Same("Turn off Skippr, not now", says(With(RelayState.Stopping, false)));
             Expect.Same("Turn on Skippr, not now", says(new Status { Access = Some.Access("") }), "without a server");
+            Status other = With(RelayState.Off, false);
+            other.Other = "ShadowPing";
+            Expect.Same("Turn on Skippr, not now", says(other), "while another program is on");
             foreach (string name in new[] { "Power", "Open", "Quit" }) Click(Part<Button>(mini.Window, name));
             Expect.SameList(new[] { "power", "open", "quit" }, pressed);
+        }
+
+        public static void TheSmallWindowComesBackWhereverItWas()
+        {
+            System.Windows.Window w = new MiniWindow(Screen.Theme).Window;
+            w.ShowActivated = false;
+            w.Show();
+            w.Left = -10000;
+            w.Close();
+            Expect.True(!w.IsVisible, "closing it only hides it");
+            w.Show();
+            double left = w.Left;
+            w.Hide();
+            Expect.True(left > 0, "it is in the corner again");
         }
 
         public static void AMessageStaysAwayFromAMatch()
@@ -98,6 +119,9 @@ namespace Skippr.Tests.Window
             toasts.Tell("Title", "Text.");
             Expect.Same(before, Shown.Count, "windows during a match");
             league.InMatch = false;
+            Screen.Wait(Task.Delay(3500));
+            Expect.Same(before + 1, Shown.Count, "it is told after the match");
+            Expect.Same("Title", Part<TextBlock>(Newest(), "Title").Text);
             toasts.Tell("Title", "Text.");
             toasts.Tell("Skippr was turned off", "Your normal route is back.");
             Expect.Same(before + 1, Shown.Count, "a new message takes the place of the last one");

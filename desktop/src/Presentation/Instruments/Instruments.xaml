@@ -22,6 +22,6 @@
 
   <Canvas x:Name="Past"/>
   <TextBlock x:Name="Span" Style="{StaticResource Label}" Canvas.Left="628" Canvas.Top="613.5"/><TextBlock x:Name="Range" Style="{StaticResource Value}" Canvas.Left="628" Canvas.Top="634.7"/>
-  <TextBlock Text="Jitter" Style="{StaticResource Label}" Canvas.Left="780" Canvas.Top="613.5"/><TextBlock x:Name="Jitter" Style="{StaticResource Value}" Canvas.Left="780" Canvas.Top="634.7"/>
+  <TextBlock Text="Ping jumps by" Style="{StaticResource Label}" Canvas.Left="780" Canvas.Top="613.5"/><TextBlock x:Name="Jitter" Style="{StaticResource Value}" Canvas.Left="780" Canvas.Top="634.7"/>
   <TextBlock Text="Lost packets" Style="{StaticResource Label}" Canvas.Left="932" Canvas.Top="613.5"/><TextBlock x:Name="Lost" Style="{StaticResource Value}" Canvas.Left="932" Canvas.Top="634.7"/>
 </Canvas>

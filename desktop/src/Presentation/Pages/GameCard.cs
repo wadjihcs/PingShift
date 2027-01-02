@@ -56,7 +56,7 @@ namespace Skippr.Presentation.Pages
         }
 
         /// <summary>What there is to say about a game.</summary>
-        public static string Note(Game g) { return (g.Supported ? "Works with Skippr" : "Not added yet") + (g.Installed ? "" : ", not installed"); }
+        public static string Note(Game g) { return !g.Supported ? "Not added yet" : g.Installed ? "Works with Skippr" : "Works with Skippr, not installed"; }
 
         static void Mark(Canvas on, Theme theme, bool works, double x, double y)
         {

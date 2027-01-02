@@ -66,8 +66,10 @@ namespace Skippr.Tests.Fast
     }
 }
 
-namespace Skippr.Tests.Window
+namespace Skippr.Tests.Animation
 {
+    using Skippr.Tests.Window;
+
     public static class StartAnimationTests
     {
         /// <summary>A window far outside the screen with a button under the animation.</summary>
@@ -251,6 +253,23 @@ namespace Skippr.Tests.Window
                     c.Word("SKIPPR", Brushes.Black);
                 });
                 Expect.True(Covered(plan, plan.Open.To).Zip(plate, (a, b) => Math.Abs(a - b)).Max() < 40, "at the end only the name is left, exactly where the plate has it");
+            }
+        }
+
+        public static void TheStartAnimationLeavesTheWindowAsItIs()
+        {
+            using (var s = new Screen())
+            {
+                s.Main.Draw(States.All["off"]);
+                Screen.Pass(1);
+                byte[] before = Screen.Dots(s.Whole);
+                s.Main.Greet(false);
+                Screen.Pass(0.1);
+                Expect.True(!Screen.Dots(s.Whole).SequenceEqual(before), "it covers the window");
+                // It is over after 3 seconds, and this lets the window's thread rest meanwhile.
+                DateTime end = DateTime.UtcNow.AddSeconds(4.5);
+                Stage.Until(() => DateTime.UtcNow > end, "time passes");
+                Expect.True(Screen.Dots(s.Whole).SequenceEqual(before), "then everything is there again");
             }
         }
     }

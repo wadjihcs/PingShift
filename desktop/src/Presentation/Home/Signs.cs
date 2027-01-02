@@ -66,7 +66,7 @@ namespace Skippr.Presentation.Home
         public static void Aim(this DrawingContext c, Point at)
         {
             foreach (int x in new[] { -1, 1 })
-                foreach (int y in new[] { -1, 1 }) c.DrawGeometry(null, Aimed, Draw.Shape("M{0} {1}v{2}h{3}", at.X + x * 20, at.Y + y * 11, y * 9, x * -9));
+                foreach (int y in new[] { -1, 1 }) c.DrawGeometry(null, Aimed, Draw.Shape("M{0} {1}v{2}h{3}", at.X + x * 18, at.Y + y * 10, y * 8, x * -8));
         }
 
         /// <summary>Circles on the ground around a place. They show how the map lies.</summary>

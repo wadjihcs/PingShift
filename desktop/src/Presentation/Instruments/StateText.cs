@@ -16,6 +16,7 @@ namespace Skippr.Presentation.Instruments
         const int Room = 2;         // lines, between the title and the display
         readonly Theme theme;
         readonly TextBlock title, line;
+        string said;
 
         public StateText(View view, Theme theme)
         {
@@ -33,10 +34,12 @@ namespace Skippr.Presentation.Instruments
             line.Text = Regex.Replace(more, @"(?<=\d) (?=ms|%)", "\u00A0");
             line.Padding = new Thickness(Spare(line.Text) / 2, 0, Spare(line.Text) / 2, 0);
             line.ToolTip = Lines(line.Text, line.Width) > Room ? more : null;
-            // A screen reader says both in one go when they change.
+            // A screen reader says both in one go when they change, but not each time only a number in them does.
             AutomationProperties.SetName(title, spoken);
             AutomationPeer reader = UIElementAutomationPeer.FromElement(title);
-            if (reader != null) reader.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            string kind = Regex.Replace(spoken, @"\d+", "");
+            if (reader != null && kind != said) reader.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            said = kind;
         }
 
         // How much narrower the text can be without needing another line. Then no single word is left over for the last one.

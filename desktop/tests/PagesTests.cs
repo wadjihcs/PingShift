@@ -42,8 +42,11 @@ namespace Skippr.Tests.Fast
         {
             PathStatus paths = Paths(Enumerable.Range(0, 20).Select(i => (double?)(200 - i)).ToArray(), 181, 182);
             Expect.Same(0, Route.Sorted(paths).Count(r => r.Google), "marked without the detour");
-            paths.Detoured = true;
+            paths.Detours = new[] { true, true };
             Expect.Same("181*G 182*G 183G 184G 185 186", Say(Route.Sorted(paths).Take(6)));
+            paths = Paths(Enumerable.Repeat((double?)80, 20).ToArray(), 80, 80);
+            paths.Detours = new[] { false, true };
+            Expect.Same("80*,80*G", string.Join(",", Route.Sorted(paths).Where(r => r.Used).Select(r => Say(new[] { r }))), "with the same time on all of them");
         }
 
         public static void TheSlowestRouteFitsIntoTheChart()
@@ -72,8 +75,9 @@ namespace Skippr.Tests.Fast
             Expect.Same("3 routes to the Skippr server in Brussels | The two blue ones carry your game. When another one gets faster, Skippr changes to it by itself. | Your game takes 79 ms to Brussels. 1 route doesn't answer right now.", Say(On(measured)));
             Status s = On(measured);
             s.Access = Nowhere;
-            s.Message = "It's on, but nothing is reaching your match yet.";
-            Expect.Same("3 routes to the Skippr server | It's on, but nothing is reaching your match yet | The fastest one takes 79 ms to the Skippr server. 1 route doesn't answer right now.", Say(s), "without a city and without traffic");
+            s.Message = "Your match isn't using Skippr yet.";
+            s.Silent = true;
+            Expect.Same("3 routes to the Skippr server | Your match isn't using Skippr yet | The fastest one takes 79 ms to the Skippr server. 1 route doesn't answer right now.", Say(s), "without a city and without traffic");
             Expect.Same("The Skippr server doesn't answer", RouteWords.Of(On(silent)).Heading);
             Expect.Same("Ready for your next match", RouteWords.Of(new Status { Access = Brussels, State = RelayState.Standby, TurnedOn = true }).Heading);
             Expect.Same("Measuring the routes", RouteWords.Of(new Status { Access = Brussels, State = RelayState.Starting }).Heading);
@@ -244,7 +248,8 @@ namespace Skippr.Tests.Window
         public static void TheSearchFindsGamesByAnyPartOfTheirName()
         {
             GamesPage page = Games(() => new List<Game> { new Game { Name = "League of Legends", Supported = true, Installed = true }, new Game { Name = "Dota 2" }, new Game { Name = "Destiny 2", Installed = true } });
-            foreach (string note in new[] { "Works with Skippr", "Not added yet, not installed", "Not added yet" }) Has(page.View, note);
+            Expect.SameList(new[] { "Works with Skippr", "Not added yet", "Not added yet" }, Words(page.View).Where(w => w.StartsWith("Works") || w.StartsWith("Not ")));
+            Has(Games(() => new List<Game> { new Game { Name = "League of Legends", Supported = true } }).View, "Works with Skippr, not installed");
             var find = Beside<TextBox>(page.View);
             find.Text = " DE";
             Expect.SameList(new[] { "Destiny 2" }, Shown(page));

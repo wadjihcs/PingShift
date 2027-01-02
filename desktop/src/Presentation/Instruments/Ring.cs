@@ -14,7 +14,7 @@ namespace Skippr.Presentation.Instruments
         readonly SolidColorBrush brush = new SolidColorBrush(Draw.Colour("#4A4E5B"));
         readonly Pen line;
         readonly RotateTransform turn = new RotateTransform(0, Dial.Middle.X, Dial.Middle.Y);
-        bool turning;
+        readonly Endless turning;
 
         /// <summary>round: how many seconds it takes to turn once. Below 0 it turns anticlockwise.</summary>
         public Ring(double radius, double width, double round)
@@ -22,6 +22,7 @@ namespace Skippr.Presentation.Instruments
             this.radius = radius;
             this.round = round;
             line = new Pen(brush, width);
+            turning = new Endless(turn, RotateTransform.AngleProperty);
             RenderTransform = turn;
             Opacity = 0;
             IsHitTestVisible = false;
@@ -33,12 +34,8 @@ namespace Skippr.Presentation.Instruments
             this.Glide(ShareProperty, share, 0.7, Motion.Move);
             this.Glide(OpacityProperty, share > 0 ? 1 : 0, 0.25, Motion.Ease);
             brush.Tint(colour, 0.3);
-            if (turns == turning) return;
-            turning = turns;
             // It goes on from where it is, and it stops there, too.
-            double now = turn.Angle;
-            turn.BeginAnimation(RotateTransform.AngleProperty, turns ? new DoubleAnimation(now, now + 360 * Math.Sign(round), TimeSpan.FromSeconds(Math.Abs(round))) { RepeatBehavior = RepeatBehavior.Forever } : null);
-            turn.Angle = now;
+            if (turns != turning.Runs) turning.Run(turns ? new DoubleAnimation(turn.Angle, turn.Angle + 360 * Math.Sign(round), TimeSpan.FromSeconds(Math.Abs(round))) : null);
         }
 
         protected override void OnRender(DrawingContext c)

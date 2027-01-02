@@ -40,6 +40,8 @@ namespace Skippr.Presentation.Shell
             view.Get<Canvas>("Instruments").Children.Add((instruments = new InstrumentPanel(theme)).View);
             view.Get<Grid>("Menu").Children.Add(menu = new Menu(theme, pages));
             view.Get<Canvas>("Start").Children.Add((start = new StartAnimation(theme)).View);
+            start.Behind = view.Get<Canvas>("Under");
+            start.Ended += () => { machine.Named = true; Move(); };
             instruments.Pressed += () => PowerPressed();
             menu.Chosen += page => screen.Show(page, !IsSeen);
             menu.Choose(pages[0]);
@@ -64,8 +66,8 @@ namespace Skippr.Presentation.Shell
             Window.IsVisibleChanged += (o, e) => Move();
         }
 
-        // Things only move while the user looks at them. Otherwise the PC belongs to the game.
-        void Move() { screen.Moving = IsSeen && Window.IsActive; }
+        // Things only move while the user looks at them. Otherwise the PC belongs to the game, or to the start animation.
+        void Move() { screen.Moving = IsSeen && Window.IsActive && !start.Playing; }
 
         /// <summary>Whether the user can see it.</summary>
         public bool IsSeen { get { return Window.IsVisible && Window.WindowState != WindowState.Minimized; } }
@@ -79,13 +81,18 @@ namespace Skippr.Presentation.Shell
         }
 
         /// <summary>Plays the start animation. first: the long one, for a new installation.</summary>
-        public void Greet(bool first) { start.Play(first); }
+        public void Greet(bool first)
+        {
+            machine.Named = false;
+            start.Play(first);
+            Move();
+        }
 
         public void Show(IPage page) { menu.Choose(page); }
 
         public void Draw(Status status)
         {
-            machine.On = status.TurnedOn && status.State != RelayState.NoReply;
+            machine.On = status.Works;
             instruments.Draw(status);
             foreach (IPage page in pages) page.Draw(status);
         }

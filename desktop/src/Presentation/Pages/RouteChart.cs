@@ -49,7 +49,7 @@ namespace Skippr.Presentation.Pages
                 // While the numbers fade away they stay what they were.
                 if (i < measured.Count) numbers[i].Text = r.Time == null ? "No answer" : r.Time.Value.ToString("0");
             }
-            Number(came ? 0.3 : 0);
+            Write(came ? 0.3 : 0);
         }
 
         /// <summary>All times in words, for a screen reader.</summary>
@@ -67,7 +67,7 @@ namespace Skippr.Presentation.Pages
             for (int i = 0; i < count; i++)
             {
                 var bar = new RouteBar(Math.Min(Bar, pitch * 0.67), High);
-                var number = new TextBlock { FontSize = 14, Width = Label, TextAlignment = TextAlignment.Center, Opacity = 0 };
+                var number = new Number { FontSize = 14, Width = Label, TextAlignment = TextAlignment.Center, Opacity = 0 };
                 SetLeft(bar, Left + i * pitch);
                 SetLeft(number, Left + i * pitch + bar.Width / 2 - Label / 2);
                 SetTop(number, 200.5);
@@ -90,7 +90,7 @@ namespace Skippr.Presentation.Pages
         }
 
         // Writes the numbers that there is room for.
-        void Number(double delay)
+        void Write(double delay)
         {
             List<double> centres = bars.Select((b, i) => i * pitch).ToList(), widths = numbers.Select(n => Draw.Measure(theme.Text, n.Text, 14, false, Brushes.White).Width).ToList();
             HashSet<int> chosen = RouteNumbers.Choose(routes, centres, widths, pointed);
@@ -103,11 +103,17 @@ namespace Skippr.Presentation.Pages
             }
         }
 
+        /// <summary>A time under a bar. A screen reader skips it, because InWords has all of them, and a hidden one can be old.</summary>
+        class Number : TextBlock
+        {
+            protected override AutomationPeer OnCreateAutomationPeer() { return null; }
+        }
+
         void Point(int bar)
         {
             if (bar == pointed) return;
             pointed = bar;
-            Number(0);
+            Write(0);
         }
 
         protected override void OnMouseMove(MouseEventArgs e)

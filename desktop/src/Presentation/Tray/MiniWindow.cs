@@ -42,6 +42,12 @@ namespace Skippr.Presentation.Tray
             Connect(view, "Open", () => OpenPressed()).Content = "Open " + Product.Name;
             Connect(view, "Quit", () => QuitPressed());
             Window.Deactivated += (o, e) => Window.Hide();
+            // Alt+F4 only puts it away, because a window that was closed can't come back.
+            Window.Closing += (o, e) =>
+            {
+                e.Cancel = true;
+                Window.Hide();
+            };
             Window.PreviewKeyDown += (o, e) => { if (e.Key == Key.Escape) Window.Hide(); };
         }
 
@@ -68,8 +74,8 @@ namespace Skippr.Presentation.Tray
             ping.Show(Wording.Ping(s), false);
             power.Content = Wording.Action(s);
             power.IsEnabled = Wording.CanPress(s);
-            back.On = s.TurnedOn && s.State != RelayState.NoReply;
-            if (carries == (s.State == RelayState.On && s.IsCurrent)) return;
+            back.On = s.Works;
+            if (carries == (s.Carries && s.IsCurrent)) return;
             // The same sign as on the large window: blue only while the match really goes through Skippr.
             carries = !carries;
             ground.Tint(carries ? Blue : Black, 0.45);

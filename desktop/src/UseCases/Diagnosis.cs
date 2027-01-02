@@ -58,8 +58,9 @@ namespace Skippr.UseCases
             List<double> times = await probe.Ping(address, Pings);
             if (times.Count == 0) return new Finding(Grade.Fair, NoAnswer, loss: AllLost);
             double middle = Statistics.Median(times), loss = Lost(times.Count, Pings);
-            bool fine = middle < limit && loss < 10;
-            return new Finding(fine ? Grade.Good : Grade.Bad, fine ? Good : slow, Ms(Math.Max(1, middle)), Percent(loss));
+            // One ping can always get lost.
+            bool near = middle < limit, fine = near && loss <= 100.0 / Pings;
+            return new Finding(fine ? Grade.Good : Grade.Bad, fine ? Good : near ? "Packets get lost there" : slow, Ms(Math.Max(1, middle)), Percent(loss));
         }
 
         /// <summary>

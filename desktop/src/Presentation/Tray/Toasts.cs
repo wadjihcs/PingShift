@@ -12,14 +12,17 @@ using Skippr.UseCases.Ports;
 
 namespace Skippr.Presentation.Tray
 {
-    /// <summary>A message in the corner for ten seconds. It never takes the keyboard, and never shows during a match.</summary>
+    /// <summary>A message in the corner for ten seconds. It never takes the keyboard, and waits for the end of a match.</summary>
     public class Toasts : INotifier
     {
         const int Seconds = 10;
+        // Looking for a match costs a little, and nobody waits for the message.
+        static readonly TimeSpan Look = TimeSpan.FromSeconds(3);
         readonly Theme theme;
         readonly ILeague league;
-        readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        readonly DispatcherTimer timer = new DispatcherTimer();
         Window shown;
+        Action waiting;         // tells the last message that came during a match
         int left;
 
         public event Action Clicked = delegate { };
@@ -33,8 +36,14 @@ namespace Skippr.Presentation.Tray
 
         public void Tell(string title, string text)
         {
-            if (league.InMatch) return;
             Close();
+            waiting = league.InMatch ? () => Tell(title, text) : (Action)null;
+            if (waiting != null)
+            {
+                timer.Interval = Look;
+                timer.Start();
+                return;
+            }
             View view = theme.Load("Toast.xaml");
             shown = CornerWindow.Place((Window)view.Root);
             shown.FontFamily = theme.Text;
@@ -52,6 +61,7 @@ namespace Skippr.Presentation.Tray
             // The window never takes the keyboard, so a screen reader has to be told.
             UIElementAutomationPeer.CreatePeerForElement(heading).RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
             left = Seconds;
+            timer.Interval = TimeSpan.FromSeconds(1);
             timer.Start();
         }
 
@@ -68,6 +78,7 @@ namespace Skippr.Presentation.Tray
         // Whoever has the mouse on it is still reading. A match that starts ends it at once.
         void Count()
         {
+            if (waiting != null) { if (!league.InMatch) waiting(); return; }
             if (!shown.IsMouseOver) left--;
             if (left <= 0 || league.InMatch) Close();
         }

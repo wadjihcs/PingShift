@@ -20,7 +20,7 @@ namespace Skippr.Presentation.Pages
             {
                 new SettingRow(theme, "Open when Windows starts", "Skippr waits next to the clock. It stays off until you turn it on.", () => autoStart.On, on => autoStart.On = on, false),
                 new SettingRow(theme, "Tell me when League opens", "A small message before the match, never during it", () => preferences.Notify, on => preferences.Notify = on, false),
-                new SettingRow(theme, "Keep running when I close the window", "To close it fully, right-click its icon in the tray", () => preferences.Tray, on => preferences.Tray = on, true)
+                new SettingRow(theme, "Keep running when I close the window", "To close it fully, right-click its icon next to the clock", () => preferences.Tray, on => preferences.Tray = on, true)
             };
             foreach (SettingRow row in rows) view.Get<Panel>("Rows").Children.Add(row);
             view.Root.IsVisibleChanged += (o, e) => { if (view.Root.IsVisible) Array.ForEach(rows, r => r.Show()); };

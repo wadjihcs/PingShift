@@ -31,7 +31,7 @@ namespace Skippr.Presentation.Tray
         public static string Hint(Status s)
         {
             string state = Wording.Title(s);
-            return (state.StartsWith(Product.Name) ? state : Product.Name + ": " + state.ToLowerInvariant()) + ", " + (s.Live ? Wording.Ms(Wording.Ping(s).Value) : "no match running");
+            return (state.StartsWith(Product.Name) ? state : Product.Name + ": " + state.ToLowerInvariant()) + ", " + (!s.Live ? "no match running" : Wording.Ping(s) == null ? "no answer" : Wording.Ms(Wording.Ping(s).Value));
         }
 
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)]

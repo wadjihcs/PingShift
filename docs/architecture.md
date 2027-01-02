@@ -31,8 +31,8 @@ desktop/src/
 | | `SpeedCheck` | Which way is faster, the relay or the normal route? |
 | | `LookBack` | When does a match on the relay look back at its normal route, and does it stay there? |
 | | `MatchServers`, `Networks` | Which servers the relay takes, and which addresses are Riot's |
-| | `MatchReadings`, `Grade`, `Statistics` | League's readings, what they add up to, and what counts as good |
-| | `RelayServer`, `PathStatus`, `RelayState`, `Finding`, `Game` | What the rest talks about |
+| | `MatchReadings`, `Statistics`, `Ways` | League's readings, what they add up to, and which of them went through Skippr |
+| | `RelayServer`, `PathStatus`, `Route`, `RelayState`, `Finding`, `Grade`, `Game` | What the rest talks about |
 | UseCases | `RelaySwitch` | The power button, the change to the faster way, and switching off when something is wrong |
 | | `RelayConnection` | Relay first, then the tunnel to it; closing it again |
 | | `Overview` | One look every two seconds, and everything there is to show (`Status`) |
@@ -42,10 +42,14 @@ desktop/src/
 | | `League/`, `Games/` | Reads League's log and programs; finds installed games |
 | | `Files/` | Where the app's folder is; settings, key, server address, and what is built into the program |
 | | `Network/`, `AutoStart`, `SystemClock` | Pings, other programs' tunnels, start with Windows, time |
-| Presentation | `Theme` | Colours, fonts and shapes, once for all windows |
+| Presentation | `Theme` | Colours and the look of buttons, switches and text, once for all windows |
 | | `Wording` | Every sentence about a state, once for window and tray |
-| | `Dashboard/`, `Pages/` | One class and one XAML file for each part of the screen |
-| | `Shell/`, `Tray/` | The window around the pages; the icon, its small window and the messages |
+| | `Steel/` | What everything drawn by hand is made of: metal plates, edges, the lettering, the curves things move by |
+| | `Shell/` | The window: its metal and its shape, the menu, the change of pages, the question window. `DesktopApp` connects it all with the use cases |
+| | `Instruments/` | What is on the metal: the dial, the state, the ping, the last minutes |
+| | `Home/`, `Pages/` | The map; the pages Games, Routes, Test and Settings |
+| | `Start/` | The start animation |
+| | `Tray/` | The icon next to the clock, its small window and the messages in the corner |
 
 ### The installer
 
@@ -57,11 +61,11 @@ desktop/src/
 | `Places` | Where everything goes: the user's own `Programs` folder, so that installing needs no permission |
 | `Payload`, `Shortcut`, `AppList` | The packed files, the shortcuts, the entry under Installed apps |
 | `Ports`, `ThisPc` | The running app and the Windows service, as interfaces and for real |
-| `SetupWindow` | The window: one question or result at a time |
+| `SetupWindow`, `Emblem` | The window: one question or result at a time, with the app's dial as its picture |
 
 ### Where the SOLID principles show
 
-- **One job each:** see the table. The biggest class has under 150 lines.
+- **One job each:** see the table. Most classes have under 150 lines.
 - **Open for more:** a new page, game shop, step of the lag test or tunnel to look out for is one more entry in a list.
 - **Replaceable:** the tests run the same use cases with fakes in place of Windows, League and the relay.
 - **Small interfaces:** a class asks only for what it uses. The settings page knows `IAutoStart`, not the registry.

@@ -472,3 +472,22 @@
     a look could be undone by an estimate: the fastest path plus 10 ms can promise less than League really shows. Now the way from the server to Riot counts as what League showed through Skippr in this match, but at least 10 ms. Each
     of these had a failing test first. 12 mistakes planted in the rules were all noticed by the tests.
 182. **An idea that isn't built: look while the player is dead.** Riot's own interface on the PC (Live Client Data) tells when the player respawns, so a look could cost nothing that matters. It needs a check of Riot's rules first.
+183. **The silver design is the app's look from now on (2027-01-02).** The user chose it from the previews ("build this ui": `docs/design/steel/steel.html`, with the small details). The app draws everything itself, so it needs no pictures
+    of metal and stays sharp at any size. The old window, its two fonts and its map of dots are gone. Normal text is Bahnschrift, which every Windows 10 and 11 has, and Segoe UI if it is missing.
+184. **The window has the shape of its metal.** Windows cuts its corners off with a region. A see-through window would have given soft edges and a shadow, but Windows then copies the whole window each time something in it changes, which
+    costs most exactly when the map moves. The small windows are see-through, because they hardly ever change. The shape always includes the two blue plates behind the window. A shape that changes with each press would flicker.
+185. **The window keeps its proportions** and can't get smaller than 784 x 501. On a small screen it starts smaller.
+186. **A press while it connects cancels.** Before, the button was dead until the server had answered or ten seconds were over.
+187. **On means what the user wants, not which way the game takes.** While the app changes between both ways it used to say "Connecting", as if it had been off. `Status.TurnedOn` keeps the dial blue during such a change.
+188. **The app remembers which readings went through Skippr** (`Ways`), because League's log doesn't say that. So the strip of the last minutes shows both ways in two colours. A reading right after a change still belongs to the old way:
+    the display then says "Your route just changed" instead of a gain that isn't real yet.
+189. **Only measured times are on the map and the Routes page.** The preview had a time for the stretch from the server to Riot. The app shows it as the difference between League's ping and the path's time, and only while both are known.
+190. **Things only move while the window is used.** Behind a game nothing moves. The look every two seconds then takes less than 10 ms of one processor core, measured with the window open and hidden.
+191. **A scale that is too short grows.** The strip ends at 150 ms and the Routes page at 180 ms, but real bad evenings had over 300. Then the whole scale changes, so that no bar is cut off unseen.
+192. **Messages are at most two lines long.** That is the room under the dial. "So Skippr was turned off" went, because the line above already says that Skippr is off.
+193. **The long start animation is only shown once,** after installing. `settings.txt` remembers it (`greeted`). After that there is the short one. It only plays when the window opens, not when Windows starts Skippr in the tray.
+194. **Up to 90 ms to the Skippr server counts as good in the lag test.** The limit was 60 ms, and the real paths take 61 to 79, so the test called a normal server slow. 90 ms is where the lag begins that Skippr is there for.
+195. **If nothing answers at all, the test blames nobody.** Router, provider and the links abroad all silent means that the PC is offline. A router that ignores pings while the internet works is no fault either.
+196. **What the old window had and the new one hasn't:** the search field at the top (it is on the page Games now), the map of the world, the comparison with the last match without Skippr, the share of steady readings, and the list of parts on
+    the page Relay. None of them helped to decide anything. Messages in the corner stay 10 seconds instead of 5, and wait while the mouse is on them.
+197. **A question has the safe answer as its blue button,** which also Enter and Esc press. The other button says what it does: "Turn off and quit".

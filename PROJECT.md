@@ -20,7 +20,7 @@ database's address are left out on purpose.
 13. [The code](#13-the-code)
 14. [Build and test](#14-build-and-test)
 15. [Results so far](#15-results-so-far)
-16. [The new design](#16-the-new-design)
+16. [The design](#16-the-design)
 17. [What was tried and dropped](#17-what-was-tried-and-dropped)
 18. [History](#18-history)
 19. [Limits, risks and open points](#19-limits-risks-and-open-points)
@@ -39,7 +39,7 @@ database's address are left out on purpose.
 | **What it touches** | Only League's match traffic. Browsing, downloads and the router stay as they are |
 | **What it costs** | Nothing, and no card: a student account at Azure and Google's free Firebase plan |
 | **Made with** | C# and WPF (app), Rust (relay), Python and Bash (server). No libraries, drivers or downloads |
-| **State** | Installed and in use. A new design exists as a preview and isn't in the app yet |
+| **State** | In use. The new silver design is built into the app, and the new installer is ready |
 | **Code** | <https://github.com/wadjihcs/Skippr> (public) |
 
 Former names: League Relay, then PingShift, and Skippr since 29 December 2026.
@@ -259,28 +259,32 @@ As with any internet service, Microsoft and Google can see which addresses conne
 
 | Page | What is on it |
 |---|---|
-| **Dashboard** | The power button, the map with your route, and four cards: ping, jitter, packet loss, active route |
+| **Home** | The map with your normal route and the one through Skippr, and the times measured on them |
 | **Games** | League of Legends and your other games. Only League works with Skippr so far |
-| **Relay** | The parts the button uses, and how fast each route is |
-| **Diagnostics** | The lag test |
+| **Routes** | How fast each of the 20 routes to the server is, and which two your game uses |
+| **Test** | The lag test |
 | **Settings** | Three switches, see below |
 
-Next to the clock there is an icon with a small window: ping, on and off, open and quit. Messages in the corner stay for five seconds and never show during a
-match.
+The left side is the same on every page: the dial that turns Skippr on and off, what it does right now, and your ping. Below the pages are the last five minutes, with
+the jitter and the lost packets.
 
-### What the button can say
+Next to the clock there is an icon with a small window: ping, on and off, open and quit. Messages in the corner stay for ten seconds and never show during a match.
 
-| State | Text | Meaning |
-|---|---|---|
-| Off | Connect | Your game uses its normal route |
-| Starting | Connecting | It checks the server, or changes over |
-| Standby, no match | Ready | Your next match gets the faster way |
-| Standby, in a match | Normal route | It measures, or your normal route is faster |
-| On | Connected | The match goes through Skippr |
-| No reply | Server not answering | It couldn't be switched off cleanly. Press the button |
-| Stopping | Disconnecting | Your normal route comes back |
+### What the dial shows
 
-If ShadowPing or Cloudflare is on, the button says so and stays off. Only one of them can carry the game.
+| State | Text | Dial | Meaning |
+|---|---|---|---|
+| Off | Skippr is off | grey | Your game uses its normal route |
+| Connecting | Connecting | white, turning | It checks the server. A press cancels it |
+| On, no match | Skippr is on. Ready for your next match | blue | Your next match gets the faster way |
+| On, your normal route is as fast | Skippr is on, and both times | blue | Your match stays on its normal route |
+| On, and it carries the match | Skippr is on. Your game uses the two fastest routes | blue, and the ping too | The match goes through Skippr |
+| Server silent | Skippr has a problem | white | It couldn't be switched off cleanly. Press the dial |
+| Turning off | Turning off | grey | Your normal route comes back |
+
+**Blue always means that Skippr is on and works.** The ping display only turns blue while the newest reading really went through Skippr.
+
+If ShadowPing or Cloudflare is on, Skippr says so and stays off. Only one of them can carry the game.
 
 ### The lag test
 
@@ -291,7 +295,7 @@ It looks at four places, from your home outwards, and is light enough to run dur
 | Your router | 10 pings | under 10 ms |
 | Your provider | 10 pings to its first device | under 30 ms |
 | Links abroad | 16 connections at once to a public DNS server | 12 or more under 70 ms |
-| Your relay | The fastest path in use | under 60 ms |
+| Skippr server | The fastest path in use | up to 90 ms |
 
 ### Settings
 
@@ -303,16 +307,17 @@ It looks at four places, from your home outwards, and is light enough to run dur
 
 ### Where the numbers come from
 
-Ping, jitter and loss come from League's own log, `GameLogs\...\*_netstats.csv`, which League writes every 10 seconds. Skippr only reads it. Nothing in the app is
-estimated, except the places on the map: that is a picture, not a measurement.
+Ping, jitter and loss come from League's own log, `GameLogs\...\*_netstats.csv`, which League writes every 10 seconds. Skippr only reads it. The times of the routes
+come from pathrelay, and the last stretch on the map is the difference of the two. Nothing in the app is estimated, except the lines on the map: they are a picture, because
+nobody knows the real course of the cables.
 
 ### Files on the PC
 
 | Place | What |
 |---|---|
-| `%LOCALAPPDATA%\Programs\Skippr` | The app, pathrelay, the fonts, `server.txt`, and a copy of the installer |
+| `%LOCALAPPDATA%\Programs\Skippr` | The app, pathrelay, `server.txt`, and a copy of the installer |
 | `%LOCALAPPDATA%\Skippr\keys.txt`, `relay.key` | This PC's key. **Don't delete it:** the server only knows this one |
-| `%LOCALAPPDATA%\Skippr\settings.txt` | The settings, and the average of your normal route |
+| `%LOCALAPPDATA%\Skippr\settings.txt` | The settings, the average of your normal route, and whether the long start animation was shown |
 | `C:\Program Files\Skippr\Skippr.exe` | The service's own copy |
 | Windows service `Skippr` | Only runs while a match goes through Skippr. "Stopped" is normal otherwise |
 
@@ -442,7 +447,7 @@ desktop/src/
   Domain/           What things are, and rules that need nothing else
   UseCases/         What the app does. Ports/ lists what it needs from outside
   Infrastructure/   Windows, files, League's log, pathrelay, the network
-  Presentation/     Window, pages and tray
+  Presentation/     Window, dial, map, pages, start animation and tray
   Composition.cs    Puts the pieces together
   Program.cs        Start-up
 
@@ -521,28 +526,25 @@ bad moments (95th percentile), or clearly less loss.
 **The best that can be expected:** the match server takes about 42 ms on a perfect day. Skippr's way over Brussels adds about 10 ms, so it can't beat a good normal route.
 It is for the bad evenings.
 
-## 16. The new design
+## 16. The design
 
-The installed app still has its first look: dark blue, with cyan and green. Two new designs exist as clickable previews. They change nothing in the app.
+![The window while Skippr carries a match](docs/window.png)
 
-| Preview | Idea |
-|---|---|
-| `docs/design/app/app.html` | Made from the logo: flat colours (black, ink, green, cream), a map that leans like the letters |
-| `docs/design/steel/steel.html` | **The latest one.** One silver machine with a dial as the button, a black screen, and one electric blue |
+*The app's own window, drawn by its tests. The numbers are made up.*
 
-**About the silver design**
+The app looks like one silver machine with a dial, a black screen, and one electric blue. It was first drawn as a clickable preview, `docs/design/steel/steel.html`. Before
+it the app was dark blue, with cyan and green. Another preview, `docs/design/app/app.html`, wasn't built.
 
 - The dial turns Skippr on and off, and stays visible on every page. 20 small squares show the 20 routes.
-- The ping display turns blue only while Skippr really carries the match.
+- The window has the shape of its metal: its corners are really cut off. Two blue plates come out behind it while Skippr is on.
 - The map has real coasts, borders and positions. The routes are drawn, because their real course isn't known.
+- A metal blade wipes from one page to the next.
 - The start animation tells Skippr's story: it lags, Skippr kicks in, then it runs fast. 4.4 seconds after installing, 2.3 seconds on other days. A click skips the
   lag.
-- A button under the window switches between the plain version and the one with small details.
+- Things only move while you use the window. Next to a running game it stands still and costs almost nothing.
 - The lettering of SKIPPR is drawn for this project. Normal text is Bahnschrift, which is part of Windows.
 
 **Wishes that apply:** simple and easy to use, no orange, no glow, no animals, no torn red copies of the name, nothing that looks made by an AI.
-
-**Not drawn yet:** "Server not answering", "Couldn't connect", "Your normal route is already fast", the small tray window and the installer.
 
 ## 17. What was tried and dropped
 
@@ -561,7 +563,7 @@ The installed app still has its first look: dark blue, with cyan and green. Two 
 | Only one copy through Google | Half the data, but the worst moments go from 135 to over 226 ms |
 | A shorter packet | Saves a few bytes of about 209, and every PC and the server would have to change on the same day |
 
-All 182 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
+All 197 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 ## 18. History
 
@@ -572,7 +574,7 @@ All 182 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 | 29 Dec | The server in Brussels, our own encrypted tunnel, the first real match, the new structure, the name Skippr, the installer |
 | 31 Dec | A bad evening: Skippr now compares both ways, and has 4 paths through Google |
 | 1 Jan 2027 | Two evening matches where Skippr took over by itself. Logo, start animation and the silver design |
-| 2 Jan | This file. Two outside reviews were checked point by point against the code and new measurements. Skippr now looks back at the normal route |
+| 2 Jan | This file. Two outside reviews were checked point by point against the code and new measurements. Skippr now looks back at the normal route. The silver design is built into the app |
 
 ## 19. Limits, risks and open points
 
@@ -599,12 +601,11 @@ All 182 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 ## 20. What comes next
 
-1. Build the silver design with the small details into the real app, with the start animation, the missing states, the tray window and the installer. In progress.
+1. Install the new version and try it in a match.
 2. See on real bad evenings what the looks back at the normal route win and cost (decision 180).
-3. Run all tests, build a new installer and try it in a match.
-4. Do the fair comparison on the next bad evening. It doesn't have to wait for the design.
-5. Before friends play with it regularly: let the paths through Google use less, for example two instead of four while they aren't needed.
-6. Later: more games, starting with Teamfight Tactics. A second server only if it costs nothing and isn't reached through Microsoft's network.
+3. Do the fair comparison on the next bad evening.
+4. Before friends play with it regularly: let the paths through Google use less, for example two instead of four while they aren't needed.
+5. Later: more games, starting with Teamfight Tactics. A second server only if it costs nothing and isn't reached through Microsoft's network.
 
 ## 21. Words used here
 

@@ -20,7 +20,7 @@ namespace Skippr.UseCases
         readonly IClock clock;
         readonly Ways ways = new Ways();
         MatchReadings match;
-        bool busy;
+        bool busy, playing;
         int looks;
 
         public Overview(RelayConnection connection, RelaySwitch relaySwitch, ILeagueLog log, ILeague league, MatchServers servers, NormalRoute normal, Announcer announcer, IClock clock)
@@ -45,11 +45,11 @@ namespace Skippr.UseCases
             {
                 match = await Task.Run(() => log.Read(Readings));
                 await relaySwitch.LookForOthers();
-                bool playing = await Task.Run(() => league.InMatch);
+                playing = await Task.Run(() => league.InMatch);
                 string server = playing ? await Task.Run(() => log.MatchServer()) : null;
                 if (server != null) servers.Learn(server);
                 normal.Look(match, !relaySwitch.State.Carries() && !relaySwitch.State.IsWaiting() && relaySwitch.Other == null, clock.Now);
-                if (match != null && match.IsLive(clock.Now)) ways.Look(match, relaySwitch.State.Carries());
+                if (match != null && match.IsLive(clock.Now)) ways.Look(match, relaySwitch.State.Carries() && !relaySwitch.Silent);
                 announcer.Look(relaySwitch.State, relaySwitch.Other, connection.Access.Ready);
                 await relaySwitch.Watch(playing, server, match != null && match.IsLive(clock.Now) ? match : null);
                 return true;
@@ -63,8 +63,8 @@ namespace Skippr.UseCases
             {
                 return new Status
                 {
-                    State = relaySwitch.State, TurnedOn = relaySwitch.TurnedOn, Message = relaySwitch.Message, Other = relaySwitch.Other, Paths = connection.Relay.Status, Access = connection.Access, Installed = connection.Installed,
-                    Match = match, Live = match != null && match.IsLive(clock.Now), HasLog = log.Exists, Normal = normal.Average,
+                    State = relaySwitch.State, TurnedOn = relaySwitch.TurnedOn, Message = relaySwitch.Message, Silent = relaySwitch.Silent, NoAnswer = relaySwitch.NoAnswer, Other = relaySwitch.Other, Paths = connection.Relay.Status, Access = connection.Access, Installed = connection.Installed,
+                    Match = match, Live = playing && match != null && match.IsLive(clock.Now), HasLog = log.Exists, Normal = normal.Average,
                     Carried = match == null ? null : ways.Of(match)
                 };
             }

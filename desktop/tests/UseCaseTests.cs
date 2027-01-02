@@ -89,7 +89,7 @@ namespace Skippr.Tests.Fast
             await Fails("A part of Skippr is missing. Install it again.", pc => pc.Relay.CanStart = false);
             await Fails("The Skippr server didn't answer. Your game keeps its normal route.", pc => pc.Relay.Answers = false);
             await Fails("bad key", pc => { pc.Relay.Dies = true; pc.Relay.Error = "bad key"; });
-            await Fails("Windows wasn't allowed to do it, so nothing changed.", pc => { pc.Tunnel.Installed = false; pc.Tunnel.Answer = Installation.Refused; });
+            await Fails("You didn't say yes to Windows, so nothing changed. Try again.", pc => { pc.Tunnel.Installed = false; pc.Tunnel.Answer = Installation.Refused; });
             await Fails("Windows couldn't set up Skippr. Restart your PC and try again.", pc => { pc.Tunnel.Installed = false; pc.Tunnel.Answer = Installation.Failed; });
         }
 
@@ -177,9 +177,11 @@ namespace Skippr.Tests.Fast
         public static async Task ASilentMatchOnlyBlamesTheRelayIfItCarriesIt()
         {
             FakePc pc = await FakePc.OnRelay();
+            Expect.True(pc.Overview.Now.Carries, "it carries the match");
             pc.Clock.Pass(21);
             await pc.Switch.Watch(true, "104.160.141.3", null);
-            Expect.Same("On: It's on, but nothing is reaching your match yet.", pc.Now, "another server's match");
+            Expect.Same("On: Your match isn't using Skippr yet.", pc.Now, "another server's match");
+            Expect.True(!pc.Overview.Now.Carries, "and the window doesn't say that it does");
             await pc.Switch.Watch(true, Riot, null);
             Expect.Same("Off: Your match got no answer through Skippr. Your normal route is back.", pc.Now, "a match on a server the relay takes");
         }
@@ -235,9 +237,11 @@ namespace Skippr.Tests.Fast
         public static async Task NothingRunsOutsideAMatch()
         {
             FakePc pc = await FakePc.OnRelay();
+            Expect.True(pc.Overview.Now.Live, "the match runs");
             pc.League.InMatch = false;
             for (int i = 0; i < 3; i++) await pc.Overview.Refresh(true);
             Expect.Same("Standby: ", pc.Now, "it waits for the next match");
+            Expect.True(!pc.Overview.Now.Live, "the last reading of a match that is over isn't the ping right now");
             Expect.True(!pc.Relay.Running && !pc.Tunnel.IsUp, "nothing measures or carries anything");
         }
 
@@ -246,11 +250,19 @@ namespace Skippr.Tests.Fast
             var pc = new FakePc();
             await pc.Switch.Press();
             pc.Relay.Answers = false;
-            await pc.Play(90, 113);
+            await pc.Play(4, 113);
+            Expect.Same("Standby: Finding the fastest routes.", pc.Now, "a match that has just begun");
+            Expect.True(pc.Overview.Now.Works, "a moment without an answer says nothing yet");
+            await pc.Play(86, 113);
             Expect.Same("Standby: The Skippr server doesn't answer, so your game keeps its normal route.", pc.Now);
+            Expect.True(!pc.Overview.Now.Works, "then it doesn't work");
+            pc.Relay.Stop();
+            await pc.Play(2, 113);
+            Expect.True(!pc.Overview.Now.Works, "nor while it is started anew");
             pc.Relay.Answers = true;
             await pc.Play(12, 113);
             Expect.Same("On: ", pc.Now);
+            Expect.True(pc.Overview.Now.Works, "it works again");
         }
 
         public static async Task ANewMatchServerIsTakenToo()
@@ -566,7 +578,8 @@ namespace Skippr.Tests.Fast
             Expect.Same("Bad | – | – | No router found", Test(new FakeProbe { Address = null }, 0));
             Expect.Same("Bad | 12 ms | 0 % | Your Wi-Fi or router is slow", Test(new FakeProbe { Times = Enumerable.Repeat(12.0, 10).ToArray() }, 0));
             Expect.Same("Good | 12 ms | 0 % | Good", Test(new FakeProbe { Times = Enumerable.Repeat(12.0, 10).ToArray() }, 1));
-            Expect.Same("Bad | 1 ms | 20 % | Your provider is slow", Test(new FakeProbe { Times = new double[8] }, 1));
+            Expect.Same("Good | 1 ms | 10 % | Good", Test(new FakeProbe { Times = new double[9] }, 1), "one ping can always get lost");
+            Expect.Same("Bad | 1 ms | 20 % | Packets get lost there", Test(new FakeProbe { Times = new double[8] }, 1));
             Expect.Same("Fair | – | 100 % | It doesn't answer pings", Test(new FakeProbe { Times = new double[0] }, 1));
             Expect.Same("Fair | – | – | It doesn't answer pings", Test(new FakeProbe { Next = null }, 1));
         }

@@ -60,6 +60,7 @@ namespace Skippr
 
             var desktop = new DesktopApp(overview, relaySwitch, preferences, prompt, toasts, window, new MiniWindow(theme), new TrayIcon(EmbeddedAssets.Program));
             toasts.Clicked += desktop.Open;
+            desktop.Ended += () => Application.Current.Shutdown();
             return desktop;
         }
     }

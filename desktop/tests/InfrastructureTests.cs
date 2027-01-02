@@ -208,7 +208,7 @@ namespace Skippr.Tests.Fast
             PathStatus s = StatusLine.Parse("status in_use=31:0,-:100 all=61:0,31.5:0,-:100 open=1002 received=5000");
             Expect.Same("31||61|31.5||1002|5000", string.Join("|", s.InUse.Concat(s.All).Select(x => x == null ? "" : x.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))) + "|" + s.Open + "|" + s.Received);
             Expect.SameList(new[] { 31.0 }, s.Answers);
-            Expect.True(!s.Detoured && StatusLine.Parse("status in_use=31:0,83:0d all=31:0,83:0d open=1 received=1").Detoured, "it says when the detour is in use");
+            Expect.True(!s.Detoured && StatusLine.Parse("status in_use=31:0,83:0d all=31:0,83:0d open=1 received=1").Detours.SequenceEqual(new[] { false, true }), "it says which ones go over the detour");
             foreach (string bad in new[] { null, "", "hello", "status in_use=1:0 all=1:0 open=x received=1", "status in_use=1:0 all=1:0 open=1", "status all=1:0 in_use=1:0 open=1 received=1" })
                 Expect.Same(null, StatusLine.Parse(bad), "'" + bad + "'");
         }

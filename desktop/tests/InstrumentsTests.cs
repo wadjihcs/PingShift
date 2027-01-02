@@ -63,13 +63,14 @@ namespace Skippr.Tests.Window
 
         public static void OnlyWhatSkipprReallyDoesIsBlue()
         {
-            var all = new[] { In(RelayState.Off, true, 129), In(RelayState.Standby, true, 129), In(RelayState.On, true, 89), In(RelayState.NoReply, true, 89) };
+            var all = new[] { In(RelayState.Off, true, 129), In(RelayState.Standby, true, 129), In(RelayState.On, true, 89), In(RelayState.NoReply, true, 89), In(RelayState.On, true, 89), In(RelayState.Standby, true, 129) };
+            all[4].Silent = all[5].NoAnswer = true;
             List<InstrumentPanel> panels = all.Select(Show).ToList();
             Screen.Wait(Task.Delay(800));
             Func<Rect, string> blue = area => string.Join(" ", panels.Select(p => Share(p, area, Blue) > 0.3 ? "blue" : "-"));
-            Expect.Same("- blue blue -", blue(Lid), "the dial when off, on the normal route, carrying, without an answer");
-            Expect.Same("- blue blue -", blue(Mark), "the line to the screen");
-            Expect.Same("- - blue -", blue(Display), "the ping display");
+            Expect.Same("- blue blue - blue -", blue(Lid), "the dial when off, on the normal route, carrying, without an answer, when nothing reaches the match, and while the server is silent");
+            Expect.Same("- blue blue - blue -", blue(Mark), "the line to the screen");
+            Expect.Same("- - blue - - -", blue(Display), "the ping display");
         }
 
         public static void TheDialStaysOnWhileTheMatchChangesItsWay()
@@ -105,6 +106,10 @@ namespace Skippr.Tests.Window
             Expect.True(Dial(p).IsEnabled, "the dial keeps the keyboard while it turns off");
             Expect.Same(0, press(RelayState.Off, ""), "presses without a server");
             Expect.True(!Dial(p).IsEnabled, "without a server the dial is turned off");
+            Status other = In(RelayState.Off, true, 129);
+            other.Other = "ShadowPing";
+            p.Draw(other);
+            Expect.True(!Dial(p).IsEnabled, "and while another program is on");
         }
 
         public static void WithoutAMatchThereAreNoNumbers()

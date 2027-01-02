@@ -10,7 +10,7 @@ namespace Skippr.Presentation.Start
     {
         /// <summary>Its size on the line, and its size, left edge and foot on the plate.</summary>
         const double Large = 1.9, Small = 0.34, Left = 36, Foot = 70;
-        static readonly Geometry Plate = Steel.Draw.Polygon(Steel.Draw.Corners(34, 10, 340, 10, 354, 24, 354, 186, 370, 202, 370, 330, 354, 346, 354, 688, 68, 688, 10, 630, 10, 34));
+        static readonly Geometry Plate = Steel.Draw.Polygon(Outlines.Face);
         /// <summary>The part of the plate that the name ends in.</summary>
         static readonly Rect Inner = new Rect(34, 24, 306, 162);
         readonly Glyphs glyphs;

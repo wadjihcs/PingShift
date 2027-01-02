@@ -59,7 +59,7 @@ namespace Skippr.Presentation.Instruments
 
         public void Show(Status s)
         {
-            bool silent = s.State == RelayState.NoReply, on = s.TurnedOn && !silent, connecting = s.State == RelayState.Starting && !s.TurnedOn;
+            bool on = s.Works, silent = s.TurnedOn && !on, connecting = s.State == RelayState.Starting && !s.TurnedOn;
             ready = Wording.CanPress(s);
             // While something is still being done a press is only ignored: a button that is turned off would lose the keyboard.
             IsEnabled = ready || s.State.IsWaiting();

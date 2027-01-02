@@ -20,9 +20,9 @@ namespace Skippr.Presentation.Home
         readonly PenLineJoin join;
         readonly Pen bed;
         readonly DashStyle dashes;
+        readonly Endless run;
         Road road;
         Pen line;
-        AnimationClock run;
         bool shown;
 
         /// <summary>on and off: how long a dash and a gap are. speed: in px a second. bed: what lies under the line, or null.</summary>
@@ -34,6 +34,7 @@ namespace Skippr.Presentation.Home
             period = (on + off) / width;        // WPF counts dashes in line widths
             seconds = (on + off) / speed;
             dashes = new DashStyle(new[] { on / width, off / width }, 0);
+            run = new Endless(dashes, DashStyle.OffsetProperty);
             IsHitTestVisible = false;
         }
 
@@ -67,13 +68,9 @@ namespace Skippr.Presentation.Home
         {
             set
             {
-                if (value == (run != null)) return;
+                if (value == run.Runs) return;
                 double at = dashes.Offset % period;
-                // A clock that is only taken off goes on ticking until Windows tidies up the memory, so it is stopped too.
-                if (run != null) run.Controller.Stop();
-                run = value ? new DoubleAnimation(at, at - period, TimeSpan.FromSeconds(seconds)) { RepeatBehavior = RepeatBehavior.Forever }.CreateClock() : null;
-                dashes.ApplyAnimationClock(DashStyle.OffsetProperty, run);
-                dashes.Offset = at;
+                run.Run(value ? new DoubleAnimation(at, at - period, TimeSpan.FromSeconds(seconds)) : null);
             }
         }
 

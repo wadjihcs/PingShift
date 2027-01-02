@@ -15,8 +15,7 @@ namespace Skippr.Presentation.Shell
     {
         public const double Wide = 1120, High = 716;
         /// <summary>Where the silver plate and the dark body end.</summary>
-        static readonly Point[] Body = Draw.Corners(30, 0, 356, 0, 370, 14, 1090, 14, 1120, 44, 1120, 566, 1106, 580, 1106, 672, 1080, 698, 64, 698, 0, 634, 0, 30),
-            Face = Draw.Corners(34, 10, 340, 10, 354, 24, 354, 186, 370, 202, 370, 330, 354, 346, 354, 688, 68, 688, 10, 630, 10, 34),
+        static readonly Point[] Body = Outlines.Body, Face = Outlines.Face,
             Tray = Draw.Corners(374, 604, 592, 604, 608, 588, 1092, 588, 1094, 590, 1094, 662, 1070, 686, 382, 686, 366, 670, 366, 612),
             Glass = Draw.Corners(376, 62, 1082, 62, 1108, 88, 1108, 561, 1097, 572, 602, 572, 586, 588, 374, 588, 366, 580, 366, 351, 382, 335, 382, 197, 366, 181, 366, 72);
         static readonly Geometry Behind = Draw.Shape("M608 690H1076L1098 668V580H1106L1120 594V678L1086 712H630Z");
@@ -28,6 +27,7 @@ namespace Skippr.Presentation.Shell
         /// <summary>The window's outline while the blue plates are out. Without them it ends a little earlier, but a window that changes its shape would flicker.</summary>
         public static readonly Geometry Outline = new CombinedGeometry(GeometryCombineMode.Union, Draw.Polygon(Body), Behind).GetFlattenedPathGeometry().Frozen();
 
+        readonly Etching name = new Etching(DrawName);
         readonly TranslateTransform plates = new TranslateTransform(-15, -15);
         bool on;
 
@@ -47,6 +47,7 @@ namespace Skippr.Presentation.Shell
             });
             Children.Add(shadow);
             Children.Add(new Etching(DrawFace));
+            Children.Add(name);
             Children.Add(new Etching(c => DrawDetails(c, barcode)));
         }
 
@@ -61,6 +62,9 @@ namespace Skippr.Presentation.Shell
                 plates.Glide(TranslateTransform.YProperty, on ? 0 : -15, 0.5, Motion.Out);
             }
         }
+
+        /// <summary>Whether the plate shows its name. The start animation brings the name there, so until then the plate has none.</summary>
+        public bool Named { set { name.Visibility = value ? Visibility.Visible : Visibility.Hidden; } }
 
         static void DrawBody(DrawingContext c)
         {
@@ -81,6 +85,10 @@ namespace Skippr.Presentation.Shell
             c.Screw(290, 150, -45);
             c.Screw(74, 366, -45);
             c.Screw(290, 366, 45);
+        }
+
+        static void DrawName(DrawingContext c)
+        {
             c.PushTransform(new MatrixTransform(0.34, 0, 0, 0.34, 36, 36));
             c.Word("SKIPPR", Draw.Paint("#14161D"));
             c.Pop();

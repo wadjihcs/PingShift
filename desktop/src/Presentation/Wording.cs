@@ -8,7 +8,7 @@ namespace Skippr.Presentation
     /// <summary>What the app says in each state. The window, the tray and the small window all take their words from here.</summary>
     public static class Wording
     {
-        const string NormalRoute = "On your normal route", NoServer = "No server is built in. Install " + Product.Name + " again", BadKey = "Your key doesn't work. The page Routes says more";
+        const string NormalRoute = "On your normal route", NoServer = "No server is built in. Install " + Product.Name + " again", BadKey = "Your key doesn't work. Open Routes for help";
 
         /// <summary>The state in a few words.</summary>
         public static string Title(Status s)
@@ -27,7 +27,7 @@ namespace Skippr.Presentation
                 case RelayState.Starting: return s.TurnedOn ? "Changing your route" : "Finding the fastest routes";
                 case RelayState.Stopping: return "Your normal route comes back";
                 case RelayState.Standby: return s.Live ? NormalRoute : "Ready for your next match";
-                case RelayState.On: return s.Paths != null && s.Paths.Detoured ? "Your game goes through Google now, because that is faster" : "Your game uses the two fastest routes";
+                case RelayState.On: return s.Paths != null && s.Paths.Detoured ? "Google's network is faster right now, so your game uses it" : "Your game uses the two fastest routes";
                 default: return s.Access.KeyError != null ? BadKey : !s.Ready ? NoServer : s.Blocked ? s.Other + " is on. Close it to use " + Product.Name : "Turn it on for a lower ping in League";
             }
         }
@@ -42,26 +42,30 @@ namespace Skippr.Presentation
         public static string Action(Status s) { return Button(s) + (Button(s) == "Cancel" ? " connecting" : " " + Product.Name); }
 
         /// <summary>Whether pressing the button does something.</summary>
-        public static bool CanPress(Status s) { return s.Ready && s.State != RelayState.Stopping && !(s.TurnedOn && s.State == RelayState.Starting); }
+        public static bool CanPress(Status s) { return s.Ready && !s.Blocked && s.State != RelayState.Stopping && !(s.TurnedOn && s.State == RelayState.Starting); }
 
         /// <summary>The way the game takes.</summary>
         public static string Way(Status s)
         {
-            return s.State == RelayState.On ? "With " + Product.Name : s.State == RelayState.NoReply ? "The Skippr server doesn't answer" : s.Other != null ? "Through " + s.Other : NormalRoute;
+            return s.Carries ? "With " + Product.Name : s.State == RelayState.NoReply ? "The Skippr server doesn't answer" : s.Other != null ? "Through " + s.Other : NormalRoute;
         }
 
-        public static string PingTitle(Status s) { return s.Match == null ? "Your ping" : s.Live ? "Your ping right now" : "Your last match"; }
+        // The last reading says nothing any more while the server doesn't answer.
+        static bool IsLost(Status s) { return s.Live && s.State == RelayState.NoReply; }
 
-        /// <summary>The ping the window shows, or null if League never measured one. After a match it is the average of its end.</summary>
-        public static double? Ping(Status s) { return s.Match == null ? (double?)null : s.Live ? s.Match.Last.Ping : s.Match.Average(s.Match.Samples.Count); }
+        public static string PingTitle(Status s) { return s.Match == null || IsLost(s) ? "Your ping" : s.Live ? "Your ping right now" : "Your last match"; }
+
+        /// <summary>The ping the window shows, or null if there is none. After a match it is the average of its end.</summary>
+        public static double? Ping(Status s) { return s.Match == null || IsLost(s) ? (double?)null : s.Live ? s.Match.Last.Ping : s.Match.Average(s.Match.Samples.Count); }
 
         /// <summary>What there is to say about that ping.</summary>
         public static string PingNote(Status s)
         {
             if (s.Match == null) return s.HasLog ? "It shows during a match" : "League wasn't found on this PC";
-            if (!s.Live) return s.Carried.All(c => c == true) ? "With " + Product.Name : s.Carried.All(c => c == false) ? NormalRoute : "Average of its end";
+            if (!s.Live) return s.Carried.All(c => c == true) ? "With " + Product.Name : s.Carried.Any(c => c == true) ? "Partly with " + Product.Name : s.Carried.All(c => c == false) ? NormalRoute : "";
+            if (IsLost(s)) return "No answer right now";
             if (!s.IsCurrent) return "Your route just changed";
-            if (s.State != RelayState.On || s.Normal == 0) return Way(s);
+            if (!s.Carries || s.Normal == 0) return Way(s);
             double won = Math.Round(s.Normal) - Math.Round(s.Match.Last.Ping);
             return won == 0 ? "As fast as normal" : Ms(Math.Abs(won)) + (won > 0 ? " faster" : " slower than normal");
         }

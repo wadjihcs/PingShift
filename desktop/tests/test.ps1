@@ -32,7 +32,7 @@ Set-Content "$packed\server.txt" '203.0.113.7 Nowhere'
 
 $inside = (Get-Inside $Out) + (Get-SetupFiles $packed)
 Invoke-Compiler exe "$Out\Tests.exe" ($basic + $service + $screen) (((Get-Code $src) + (Get-Code "$desktop\setup") | Where-Object { $_ -notlike '*\Program.cs' }) + (Get-Code $PSScriptRoot)) $inside
-$kinds = 'Fast', 'Window', 'Start', 'Real'
+$kinds = 'Fast', 'Window', 'Animation', 'Pictures', 'Start', 'Real'
 $running = foreach ($kind in $kinds) {
     $folder = "$Out\$kind"
     if (Test-Path $folder) { Remove-Item -Recurse $folder }
@@ -43,5 +43,5 @@ $running = foreach ($kind in $kinds) {
 }
 $running | Wait-Process -Timeout 90
 Get-Content -Encoding UTF8 ($kinds | ForEach-Object { "$Out\$_.txt" })
-"Pictures: $Out\Window\pictures"
+"Pictures: $Out\Pictures\pictures"
 if ($running | Where-Object { $_.ExitCode -ne 0 }) { exit 1 }

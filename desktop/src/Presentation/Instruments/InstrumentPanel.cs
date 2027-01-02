@@ -39,10 +39,10 @@ namespace Skippr.Presentation.Instruments
 
         public void Draw(Status s)
         {
-            bool carries = s.State == RelayState.On && s.IsCurrent;
+            bool carries = s.Carries && s.IsCurrent;
             dial.Show(s);
             state.Show(s);
-            wires.Show(s.TurnedOn && s.State != RelayState.NoReply, carries);
+            wires.Show(s.Works, carries);
             ping.Show(s, carries);
             strip.Show(s);
             view.Get<TextBlock>("Span").Text = Wording.Span(s);

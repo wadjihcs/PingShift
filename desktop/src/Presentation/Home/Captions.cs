@@ -36,7 +36,8 @@ namespace Skippr.Presentation.Home
     /// <summary>A small time beside a road. It is centred on a point of its baseline and leans with the road.</summary>
     class Caption
     {
-        const double Width = 29, Below = 19.8, Above = 14, Height = 9;
+        // Wide enough for three digits.
+        const double Width = 40, Below = 19.8, Above = 14, Height = 9;
         public readonly Point At;
         public readonly double Angle;
         /// <summary>What it covers.</summary>
@@ -52,12 +53,12 @@ namespace Skippr.Presentation.Home
             if (upright) along = new Vector(1, 0);
             Vector down = new Vector(-along.Y, along.X);
             // Beside a road that runs up or down, the words stay level.
-            Vector aside = upright ? new Vector((above ? -1 : 1) * (Width / 2 + Height), Height / 2) : down * (above ? -Above : Below);
+            Vector aside = upright ? new Vector((above ? -1 : 1) * (Width / 2 + 8), Height / 2) : down * (above ? -Above : Below);
             At = Camera.Round(road.Spot(at) + aside);
             Angle = Vector.AngleBetween(new Vector(1, 0), along);
             Point middle = At - down * (Height / 2);
             Boxes = Angle == 0 ? new[] { new Rect(At.X - Width / 2, At.Y - Height, Width, Height) }
-                : new[] { -10.0, 0, 10 }.Select(far => middle + along * far).Select(p => new Rect(p.X - Height / 2, p.Y - Height / 2, Height, Height)).ToArray();
+                : new[] { -15.0, -5, 5, 15 }.Select(far => middle + along * far).Select(p => new Rect(p.X - Height / 2, p.Y - Height / 2, Height, Height)).ToArray();
         }
 
         public int Faults(Room room) { return Boxes.Sum(b => room.Faults(b)); }

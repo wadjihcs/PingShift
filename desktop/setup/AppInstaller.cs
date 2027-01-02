@@ -34,7 +34,9 @@ namespace Skippr.Setup
         /// <summary>key: the text from the server's owner. It only counts if this PC needs one.</summary>
         public async Task<string> Install(string key)
         {
-            if (NeedsKey && !KeyFile.Take(DataFolder.Find(places.Data), key)) return "That isn't a key. Copy the whole text you got. It has number= and shared= in it.";
+            bool known = !NeedsKey;
+            string wrong = known ? null : await Step(() => known = KeyFile.Take(DataFolder.Find(places.Data), key));
+            if (!known) return wrong ?? "That isn't a key. Copy the whole text you got, from the first line to the last.";
             return await MakeRoom() ?? await Step(() =>
             {
                 long size = payload.WriteTo(places.Program);
@@ -52,7 +54,7 @@ namespace Skippr.Setup
         {
             string problem = await MakeRoom();
             if (problem != null) return problem;
-            if (service.IsThere && !await service.Remove()) return "Windows wasn't allowed to remove the service, so Skippr is still installed. Try again and say yes to Windows.";
+            if (service.IsThere && !await service.Remove()) return "You didn't say yes to Windows, so Skippr is still installed. Try again.";
             return await Step(() =>
             {
                 autoStart.On = false;

@@ -21,7 +21,10 @@ namespace Skippr.Presentation.Shell
         readonly MainWindow window;
         readonly MiniWindow mini;
         readonly TrayIcon tray;
-        bool leaving, toldTray, greeted;
+        bool leaving, quitting, toldTray, greeted;
+
+        /// <summary>The user is done with the app, and Skippr is off.</summary>
+        public event Action Ended = delegate { };
 
         public DesktopApp(Overview overview, RelaySwitch relaySwitch, IPreferences preferences, IPrompt prompt, INotifier notifier, MainWindow window, MiniWindow mini, TrayIcon tray)
         {
@@ -34,13 +37,13 @@ namespace Skippr.Presentation.Shell
             this.mini = mini;
             this.tray = tray;
             relaySwitch.Changed += Draw;
-            window.PowerPressed += Press;
+            window.PowerPressed += async () => await Press();
             window.Window.Closing += OnClosing;
-            mini.PowerPressed += Press;
+            mini.PowerPressed += PressFromTray;
             mini.OpenPressed += Open;
             mini.QuitPressed += Quit;
             tray.Clicked += Open;
-            tray.RightClicked += mini.Open;
+            tray.RightClicked += () => { mini.Open(); Refresh(); };
             Draw();
         }
 
@@ -66,7 +69,7 @@ namespace Skippr.Presentation.Shell
             Refresh();
         }
 
-        async void Refresh() { if (await overview.Refresh(window.IsSeen)) Draw(); }
+        async void Refresh() { if (await overview.Refresh(window.IsSeen || mini.Window.IsVisible)) Draw(); }
 
         void Draw()
         {
@@ -77,7 +80,16 @@ namespace Skippr.Presentation.Shell
         }
 
         // The dial, or the button of the small window.
-        async void Press() { if (Wording.CanPress(overview.Now)) await relaySwitch.Press(); }
+        async Task Press() { if (Wording.CanPress(overview.Now)) await relaySwitch.Press(); }
+
+        // The small window is gone by then, so it can't say why Skippr didn't turn on.
+        async void PressFromTray()
+        {
+            bool off = relaySwitch.State == RelayState.Off;
+            await Press();
+            Status now = overview.Now;
+            if (off && now.State == RelayState.Off && !window.IsSeen && (now.Message ?? now.Other) != null) notifier.Tell(Wording.Title(now), Wording.Line(now));
+        }
 
         void OnClosing(object sender, CancelEventArgs e)
         {
@@ -89,14 +101,24 @@ namespace Skippr.Presentation.Shell
             toldTray = true;
         }
 
-        /// <summary>Closes the app, after turning Skippr off if the user agrees.</summary>
+        /// <summary>Ends the app, after turning Skippr off if the user agrees.</summary>
         async void Quit()
         {
+            if (quitting) return;
+            quitting = true;
             await Task.Yield();                          // a window cannot be closed again from inside its closing event
-            if (relaySwitch.State.IsWaiting()) return;
-            if (relaySwitch.State != RelayState.Off && ((relaySwitch.State.Carries() && !prompt.Ask(Product.Name + " is on. Turn it off and quit?", "Turn off and quit", "Keep it on")) || !await relaySwitch.TurnOff(false))) return;
-            leaving = true;
-            Application.Current.Shutdown();
+            leaving = await TurnedOff();
+            quitting = false;
+            if (leaving) Ended();
+        }
+
+        async Task<bool> TurnedOff()
+        {
+            // Connecting can be given up. Changing the route can't, but it soon ends.
+            if (relaySwitch.State == RelayState.Starting && !relaySwitch.TurnedOn) await relaySwitch.Press();
+            while (relaySwitch.State.IsWaiting()) await Task.Delay(100);
+            if (relaySwitch.State == RelayState.Off) return true;
+            return (!relaySwitch.State.Carries() || prompt.Ask(Product.Name + " is on. Turn it off and quit?", "Turn off and quit", "Keep it on")) && await relaySwitch.TurnOff(false);
         }
 
         /// <summary>Tidies up when the app ends or Windows shuts down. Windows brings the normal route back when the relay ends.</summary>

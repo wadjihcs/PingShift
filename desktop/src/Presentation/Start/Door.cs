@@ -13,7 +13,7 @@ namespace Skippr.Presentation.Start
         public static readonly Size Size = new Size(1120, 716);
         static readonly Rect Whole = new Rect(Size);
         static readonly Point[] Step = Steel.Draw.Corners(-20, 0, 330, 0, 352, -22, 768, -22, 790, 0, 1140, 0);
-        static readonly Geometry Body = Steel.Draw.Polygon(Steel.Draw.Corners(30, 0, 356, 0, 370, 14, 1090, 14, 1120, 44, 1120, 566, 1106, 580, 1106, 672, 1080, 698, 64, 698, 0, 634, 0, 30));
+        static readonly Geometry Body = Steel.Draw.Polygon(Outlines.Body);
         static readonly Pen Edge = Ink.Line(Ink.Lit, 4);
         readonly Plan plan;
 

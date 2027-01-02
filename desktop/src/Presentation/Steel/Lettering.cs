@@ -64,8 +64,8 @@ namespace Skippr.Presentation.Steel
             double at = 0;
             for (int i = 0; i < word.Length; i++)
             {
-                // A narrow 1 gets the room of the other digits, so that a number doesn't jump when it changes.
-                double own = Width(word[i]), room = word[i] == '1' && i > 0 ? Width('0') : own;
+                // A 1 gets a little more room, so that a number jumps less when it changes.
+                double own = Width(word[i]), room = word[i] == '1' && i > 0 ? own + 8 : own;
                 places[i] = at + (room - own) / 2;
                 at += room + Gap;
             }

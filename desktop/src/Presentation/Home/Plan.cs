@@ -13,7 +13,7 @@ namespace Skippr.Presentation.Home
     {
         public const double ChipHeight = 28, ChipWidth = 66;
         // How far marks, the corners around the server and the roads reach to each side. Apart: how close two roads may come, except at their ends.
-        const double Mark = 12, Aim = 20, Bed = 6, Line = 3, Apart = 20, Ends = 34, Shortest = 18, Visible = 26;
+        const double Mark = 12, Aim = 18, Bed = 6, Line = 3, Apart = 20, Ends = 34, Shortest = 18, Visible = 26;
 
         // Skippr's route should look like the short one, so a detour counts as a fault.
         const int Detour = 2, Tries = 4;
@@ -32,8 +32,9 @@ namespace Skippr.Presentation.Home
         int faults;
 
         /// <summary>The widths are those of the places' names.</summary>
-        public static Plan For(Point pc, Point server, Point match, double pcWidth, double serverWidth, double matchWidth)
+        public static Plan For(Place home, Place relay, double pcWidth, double serverWidth, double matchWidth)
         {
+            Point match = Places.Match.At, server = Places.Beside(relay.At, 50, match), pc = Places.Beside(home.At, 90, server, match);
             List<Road> direct = Bends.Direct(pc, server).ToList();
             var ways = from first in direct.Concat(Bends.Around(pc, server)) from last in Bends.Direct(server, match).OrderBy(r => r.Corners.Length == 3 ? 0 : 1)
                        select new { First = first, Last = last, Faults = Crossing(first, last, pc, match) + (direct.Contains(first) ? 0 : Detour) };

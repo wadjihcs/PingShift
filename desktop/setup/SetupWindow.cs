@@ -76,7 +76,7 @@ namespace Skippr.Setup
 
         public void AskToRemove()
         {
-            Say("Remove " + Name + "?", "This also removes its Windows service, so Windows may ask for permission.",
+            Say("Remove " + Name + "?", "Windows may ask for permission",
                 "Keep it", Window.Close, "Remove", () => Work("Removing", "Say yes if Windows asks for permission", () => installer.Remove(forget.IsChecked == true), Removed, AskToRemove));
             Show(forgetPart, true);
         }

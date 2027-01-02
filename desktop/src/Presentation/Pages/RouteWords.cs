@@ -27,7 +27,7 @@ namespace Skippr.Presentation.Pages
             if (!s.TurnedOn && !connecting) return Off(s);
             if (s.Paths != null && s.Paths.All.Any(ms => ms != null)) return Measured(s);
             if (connecting) return Measuring();
-            if (s.State == RelayState.NoReply || (s.Paths != null && s.Paths.All.Count > 0)) return Silent(s);
+            if (s.State == RelayState.NoReply || s.NoAnswer || (s.State == RelayState.On && s.Paths != null && s.Paths.All.Count > 0)) return Silent(s);
             if (s.Other != null) return new RouteWords(s.Other + " carries your game", "Skippr measures nothing while " + s.Other + " is on. Close it to use Skippr.");
             return s.Live ? Measuring() : new RouteWords("Ready for your next match",
                 "The routes are only measured during a match. Skippr then uses the two fastest if they beat your normal route.");
@@ -62,7 +62,7 @@ namespace Skippr.Presentation.Pages
             if (used == 0) return "Skippr is picking the fastest ones right now.";
             if (s.State != RelayState.On)
                 return (s.Live ? "Your game is on its normal route. " : "Your next match begins on its normal route. ") + "Skippr takes over when " + (used == 1 ? "the blue one is" : "the two blue ones are") + " clearly faster.";
-            if (!Carries(s)) return Wording.Line(s);
+            if (!s.Carries) return Wording.Line(s);
             string carry = used == 1 ? "The blue one carries your game" : "The two blue ones carry your game";
             if (!s.Paths.Detoured) return used == all.Count ? carry : carry + ". When another one gets faster, Skippr changes to it by itself.";
             return carry + ", now through Google because that is faster." + (all.Any(r => r.Google && r.Time != null) ? " A white square marks Google's routes." : "");
@@ -70,7 +70,7 @@ namespace Skippr.Presentation.Pages
 
         static string Times(Status s, List<Route> all, string place)
         {
-            bool on = Carries(s) && s.Paths.Fastest != null;
+            bool on = s.Carries && s.Paths.Fastest != null;
             double path = on ? s.Paths.Fastest.Value : all[0].Time.Value;
             string times = (on ? "Your game takes " : "The fastest one takes ") + Wording.Ms(path) + " to " + place;
             // League measures the whole way, but only its readings through Skippr belong to this route.
@@ -78,9 +78,6 @@ namespace Skippr.Presentation.Pages
             int silent = all.Count(r => r.Time == null);
             return silent == 0 ? times : times + ". " + Count(silent, "route") + (silent == 1 ? " doesn't" : " don't") + " answer right now.";
         }
-
-        // There is only a message in this state while nothing of the match comes through.
-        static bool Carries(Status s) { return s.State == RelayState.On && s.Message == null; }
 
         static string Count(int n, string what) { return n + " " + what + (n == 1 ? "" : "s"); }
     }

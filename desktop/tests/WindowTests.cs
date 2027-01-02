@@ -20,6 +20,7 @@ using Skippr.Presentation;
 using Skippr.Presentation.Home;
 using Skippr.Presentation.Pages;
 using Skippr.Presentation.Shell;
+using Skippr.Presentation.Tray;
 using Skippr.UseCases;
 
 namespace Skippr.Tests.Window
@@ -50,7 +51,7 @@ namespace Skippr.Tests.Window
         public Screen()
         {
             Games = new GamesPage(Theme, new GameFinder(new RiotGames(), new SteamGames()));
-            Test = new TestPage(Theme, new Diagnosis(new FakeProbe(), Pc.Switch, Pc.Connection));
+            Test = new TestPage(Theme, new Diagnosis(new FakeProbe { Links = new Queue<double?>(Enumerable.Range(0, 16).Select(i => (double?)(i < 6 ? 41 : 128))) }, Pc.Switch, Pc.Connection));
             Pages = new IPage[] { new HomePage(Theme, Assets), Games, new RoutesPage(Theme), Test, new SettingsPage(Theme, Pc.Preferences, new FakeAutoStart()) };
             Main = new MainWindow(Theme, Assets, Pages);
             System.Windows.Window w = Main.Window;
@@ -98,6 +99,15 @@ namespace Skippr.Tests.Window
             var image = new RenderTargetBitmap((int)what.ActualWidth, (int)what.ActualHeight, 96, 96, PixelFormats.Pbgra32);
             image.Render(what);
             return image;
+        }
+
+        /// <summary>The same as plain numbers, to compare.</summary>
+        public static byte[] Dots(FrameworkElement what)
+        {
+            RenderTargetBitmap image = Picture(what);
+            var dots = new byte[image.PixelHeight * image.PixelWidth * 4];
+            image.CopyPixels(dots, image.PixelWidth * 4, 0);
+            return dots;
         }
 
         public void Shoot(string name) { Save(name, Picture(Whole)); }
@@ -178,7 +188,8 @@ namespace Skippr.Tests.Window
             { "ready", With(On(RelayState.Standby), s => { WithoutMatch(s); s.Paths = null; }) },
             { "normal-is-faster", With(On(RelayState.Standby, "Your normal route takes 68 ms, and Skippr would take 89."), s => { s.Match = Some.Match(Now, 30, i => 66 + i % 4); s.Carried = new bool?[30]; }) },
             { "on", On(RelayState.On) },
-            { "on-through-google", With(On(RelayState.On), s => s.Paths.Detoured = true) },
+            { "on-through-google", With(On(RelayState.On), s => s.Paths = new PathStatus { InUse = new List<double?> { 72, 79 }, Detours = new[] { true, false }, All = Routes.Take(16).Concat(new double?[] { 72, 74, 76, null }).ToList() }) },
+            { "server-is-silent", With(On(RelayState.Standby, "The Skippr server doesn't answer, so your game keeps its normal route."), s => { s.NoAnswer = true; s.Carried = new bool?[30]; s.Paths = null; }) },
             { "no-reply", On(RelayState.NoReply, "The Skippr server stopped answering. Press the button to turn it off.") }
         };
     }
@@ -268,24 +279,69 @@ namespace Skippr.Tests.Window
                 // It is open, but the user is somewhere else: most likely in the game.
                 s.Main.Draw(States.All["on"]);
                 Screen.Pass(0.9);
-                byte[] first = Dots(s), second;
+                byte[] first = Screen.Dots(s.Whole), second;
                 Screen.Pass(0.5);
-                second = Dots(s);
+                second = Screen.Dots(s.Whole);
                 Expect.True(first.SequenceEqual(second), "nothing moves");
             }
         }
-
-        static byte[] Dots(Screen s)
-        {
-            RenderTargetBitmap image = Screen.Picture(s.Whole);
-            var dots = new byte[image.PixelHeight * image.PixelWidth * 4];
-            image.CopyPixels(dots, image.PixelWidth * 4, 0);
-            return dots;
-        }
     }
 
+    /// <summary>The app as a whole, with a PC that doesn't exist behind it.</summary>
+    public static class DesktopAppTests
+    {
+        static void Press(FrameworkElement inside, string name) { Screen.All<Button>(inside).Single(b => b.Name == name).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); }
+
+        // The app without its icon in the tray. ended: how often it wanted to end.
+        static MiniWindow Start(Screen s, Action ended)
+        {
+            var mini = new MiniWindow(Screen.Theme);
+            var app = new DesktopApp(s.Pc.Overview, s.Pc.Switch, s.Pc.Preferences, s.Pc.User, s.Pc.User, s.Main, mini, new TrayIcon(EmbeddedAssets.Program));
+            app.Ended += ended;
+            return mini;
+        }
+
+        public static void WhoTurnsItOnFromTheTrayHearsWhyItDidNotWork()
+        {
+            using (var s = new Screen())
+            {
+                MiniWindow mini = Start(s, () => { });
+                s.Main.Window.Hide();
+                s.Pc.Others.Name = "ShadowPing";
+                Press(mini.Window, "Power");
+                Screen.Pass(0.3);
+                Expect.SameList(new[] { "Skippr is off: ShadowPing is on. Close it to use Skippr." }, s.Pc.User.Told);
+            }
+        }
+
+        public static void QuittingWhileItConnectsWaitsForThat()
+        {
+            using (var s = new Screen())
+            {
+                int ended = 0;
+                MiniWindow mini = Start(s, () => ended++);
+                s.Pc.Relay.Answers = false;
+                var wait = new TaskCompletionSource<bool>();
+                s.Pc.Clock.Slow = wait;
+                Press(mini.Window, "Power");
+                Screen.Pass(0.2);
+                Expect.Same(RelayState.Starting, s.Pc.Switch.State, "it connects");
+                Press(mini.Window, "Quit");
+                Screen.Pass(0.2);
+                wait.SetResult(true);
+                Screen.Pass(0.5);
+                Expect.True(ended == 1 && s.Pc.Switch.State == RelayState.Off, "it ends once Skippr is off");
+            }
+        }
+    }
+}
+
+namespace Skippr.Tests.Pictures
+{
+    using Skippr.Tests.Window;
+
     /// <summary>Draws every state and every page to pictures, to look at or to compare with older ones.</summary>
-    public static class Pictures
+    public static class DrawnTests
     {
         public static void EveryStateAndPage()
         {
@@ -310,6 +366,10 @@ namespace Skippr.Tests.Window
                         shoot(state + "-" + page.Title.ToLowerInvariant());
                     }
                 }
+                s.Main.Show(s.Test);
+                ((Button)s.Test.View.Tag).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                Screen.Pass(3);
+                shoot("test-after-it-ran");
             }
         }
     }

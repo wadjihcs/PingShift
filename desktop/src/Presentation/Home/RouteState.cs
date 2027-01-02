@@ -21,7 +21,7 @@ namespace Skippr.Presentation.Home
         public readonly bool Usual;
         /// <summary>The ping through Skippr, or null.</summary>
         public readonly string SkipprChip;
-        /// <summary>The time to the Skippr server, and the rest from there to the match server. Null if they aren't known.</summary>
+        /// <summary>The time to the Skippr server, and the rest from there to the match server. Null if they aren't known, or if the match goes another way.</summary>
         public readonly string First, Last;
         /// <summary>The same in one sentence, for a screen reader.</summary>
         public readonly string Spoken;
@@ -29,9 +29,9 @@ namespace Skippr.Presentation.Home
         public RouteState(Status s)
         {
             bool other = s.Other != null && !s.State.Carries();
-            Carries = s.State == RelayState.On && s.Live;
-            Ready = s.State == RelayState.On || s.State == RelayState.Standby || (s.State.IsWaiting() && s.TurnedOn);
-            Normal = s.Live && !s.State.Carries() && !other;
+            Carries = s.Carries && s.Live;
+            Ready = s.State == RelayState.On || (s.State == RelayState.Standby && !s.NoAnswer) || (s.State.IsWaiting() && s.TurnedOn);
+            Normal = s.Live && !other && (s.Silent || !s.State.Carries());
             Dimmed = Carries || other || s.State == RelayState.NoReply;
 
             bool now = Normal && s.IsCurrent;
@@ -39,7 +39,7 @@ namespace Skippr.Presentation.Home
             NormalChip = other ? Wording.Way(s) : now ? Wording.Ms(s.Match.Last.Ping) : (Normal || Carries) && s.Normal > 0 ? Wording.Ms(s.Normal) : null;
             SkipprChip = Carries && s.IsCurrent ? Wording.Ms(s.Match.Last.Ping) : null;
 
-            double? first = Ready && s.Paths != null ? s.Paths.Fastest : null;
+            double? first = Carries && s.Paths != null ? s.Paths.Fastest : null;
             if (first != null) First = Wording.Ms(first.Value);
             // Made from the two rounded times, so that what is on the map adds up.
             double rest = first != null && SkipprChip != null ? Math.Round(s.Match.Last.Ping) - Math.Round(first.Value) : 0;

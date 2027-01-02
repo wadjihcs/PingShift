@@ -4,6 +4,10 @@ A Windows app with one button that gives League of Legends a faster way out of t
 links are crowded. It keeps 16 connections open to a server of its own abroad, and sends every packet of the match over the two
 fastest. Four more go through Google, for evenings when the direct way is slow. Everything else on the PC keeps its normal route. The router is not touched.
 
+![The window while Skippr carries a match](docs/window.png)
+
+*The app's own window, drawn by its tests. The numbers are made up.*
+
 ![The parts](docs/parts.svg)
 
 ## The folders
