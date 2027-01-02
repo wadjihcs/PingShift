@@ -1,30 +1,20 @@
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
 
 namespace Skippr.Presentation.Tray
 {
     static class CornerWindow
     {
-        /// <summary>Makes a small window for the corner of the screen, above the clock. It doesn't take the keyboard when it opens.</summary>
-        public static Window Make(Theme theme, double width, UIElement content)
+        const double Gap = 12;
+
+        /// <summary>Keeps a window in the corner above the clock, also when it grows.</summary>
+        public static Window Place(Window window)
         {
-            var box = new Border
+            window.SizeChanged += (o, e) =>
             {
-                Background = theme.Paint(Tone.Card), BorderBrush = theme.Paint(Tone.Rim), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(16, 14, 16, 14), Child = content
+                window.Left = SystemParameters.WorkArea.Right - window.ActualWidth - Gap;
+                window.Top = SystemParameters.WorkArea.Bottom - window.ActualHeight - Gap;
             };
-            var w = new Window
-            {
-                Width = width, SizeToContent = SizeToContent.Height, WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false,
-                Topmost = true, ShowActivated = false, ResizeMode = ResizeMode.NoResize, FontFamily = theme.Text, FontSize = 14, Foreground = theme.Paint(Tone.Ink), UseLayoutRounding = true, Content = box
-            };
-            w.SizeChanged += (o, e) =>
-            {
-                w.Left = SystemParameters.WorkArea.Right - w.ActualWidth - 12;
-                w.Top = SystemParameters.WorkArea.Bottom - w.ActualHeight - 12;
-            };
-            return w;
+            return window;
         }
     }
 }

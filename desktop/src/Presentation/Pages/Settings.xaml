@@ -1,7 +1,7 @@
-<HeaderedContentControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Style="{StaticResource Page}"
-    Header="Settings" Tag="Changes are saved right away.">
+<HeaderedContentControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Style="{StaticResource Sheet}" Header="SETTINGS" AutomationProperties.Name="Settings">
   <StackPanel>
-    <Border Style="{StaticResource CardBox}"><StackPanel x:Name="Rows"/></Border>
-    <TextBlock Style="{StaticResource Note}" Margin="2,14,0,0" Text="Only League's match traffic uses the relay. Browsing and downloads keep your normal route."/>
+    <TextBlock Style="{StaticResource Note}" Text="Only League's match traffic uses Skippr. Browsing and downloads keep your normal route."/>
+    <StackPanel x:Name="Rows" Margin="0,16,0,0"/>
   </StackPanel>
 </HeaderedContentControl>

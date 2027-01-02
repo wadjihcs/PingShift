@@ -160,7 +160,7 @@ namespace Skippr.Tests.Fast
             FakePc pc = await FakePc.OnRelay();
             pc.Relay.Running = false;
             await pc.Switch.Watch(true, Riot, null);
-            Expect.Same("Off: The Skippr server stopped answering, so Skippr was turned off. Your normal route is back.", pc.Now);
+            Expect.Same("Off: The Skippr server stopped answering. Your normal route is back.", pc.Now);
             Expect.SameList(new[] { "Skippr was turned off: The Skippr server stopped answering. Your normal route is back." }, pc.User.Told);
         }
 
@@ -181,7 +181,7 @@ namespace Skippr.Tests.Fast
             await pc.Switch.Watch(true, "104.160.141.3", null);
             Expect.Same("On: It's on, but nothing is reaching your match yet.", pc.Now, "another server's match");
             await pc.Switch.Watch(true, Riot, null);
-            Expect.Same("Off: Your match got no answer through Skippr, so Skippr was turned off. Your normal route is back.", pc.Now, "a match on a server the relay takes");
+            Expect.Same("Off: Your match got no answer through Skippr. Your normal route is back.", pc.Now, "a match on a server the relay takes");
         }
     }
 
@@ -591,8 +591,10 @@ namespace Skippr.Tests.Fast
             Expect.Same("None | – | – | Turn Skippr on to test it", Test(new FakeProbe(), 3, pc));
             await pc.Switch.Press();
             Expect.Same("Good | 40 ms | – | Good", Test(new FakeProbe(), 3, pc));
-            pc.Relay.Status = Some.Paths(null, 61);
-            Expect.Same("Fair | 61 ms | – | Slow", Test(new FakeProbe(), 3, pc));
+            pc.Relay.Status = Some.Paths(null, 90);
+            Expect.Same("Good | 90 ms | – | Good", Test(new FakeProbe(), 3, pc));
+            pc.Relay.Status = Some.Paths(null, 91);
+            Expect.Same("Fair | 91 ms | – | Slow", Test(new FakeProbe(), 3, pc));
             pc.Relay.Status = Some.Paths(null, null);
             Expect.Same("Bad | – | 100 % | It doesn't answer", Test(new FakeProbe(), 3, pc));
             pc.Relay.Stop();

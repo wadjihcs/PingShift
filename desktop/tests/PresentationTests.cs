@@ -34,6 +34,7 @@ namespace Skippr.Tests.Fast
         public static void EveryStateHasItsWords()
         {
             Expect.Same("Skippr is off | No server is built in. Install Skippr again. | Turn on Skippr (off) | On your normal route", Say(new Status { Access = Bare }));
+            Expect.Same("Skippr is off | Your key doesn't work. The page Routes says more. | Turn on Skippr (off) | On your normal route", Say(new Status { Access = Some.Access(keyError: "C:\\a long path") }));
             Expect.Same("Skippr is off | Turn it on for a lower ping in League | Turn on Skippr | On your normal route", Say(new Status { Access = Ready }));
             Expect.Same("Skippr is off | ShadowPing is on. Close it to use Skippr. | Turn on Skippr | Through ShadowPing", Say(new Status { Access = Ready, Other = "ShadowPing" }));
             Expect.Same("Connecting | Finding the fastest routes | Cancel connecting | On your normal route", Say(new Status { Access = Ready, State = RelayState.Starting }));
@@ -53,10 +54,15 @@ namespace Skippr.Tests.Fast
             MatchReadings match = Some.Match(DateTime.UtcNow, 30, i => 89);
             Expect.Same("Your ping | none | It shows during a match", ping(new Status { Access = Ready, HasLog = true }));
             Expect.Same("Your ping | none | League wasn't found on this PC", ping(new Status { Access = Ready }));
-            Expect.Same("Your ping right now | 89 ms | On your normal route", ping(new Status { Access = Ready, Match = match, Live = true }));
-            Func<double, string> won = normal => Wording.PingNote(new Status { Access = Ready, State = RelayState.On, TurnedOn = true, Match = match, Live = true, Normal = normal });
+            Func<bool?, bool?[]> made = carried => Enumerable.Repeat(carried, 30).ToArray();
+            Expect.Same("Your ping right now | 89 ms | On your normal route", ping(new Status { Access = Ready, Match = match, Carried = made(false), Live = true }));
+            Func<double, bool?, string> by = (normal, carried) => Wording.PingNote(new Status { Access = Ready, State = RelayState.On, TurnedOn = true, Match = match, Carried = made(carried), Live = true, Normal = normal });
+            Func<double, string> won = normal => by(normal, true);
             Expect.SameList(new[] { "40 ms faster", "4 ms slower than normal", "As fast as normal", "With Skippr" }, new[] { won(129), won(85), won(89.4), won(0) });
-            Func<bool?, string> after = carried => ping(new Status { Access = Ready, Match = match, Carried = Enumerable.Repeat(carried, 30).ToArray() });
+            // League measures every ten seconds, so right after a change its newest reading says nothing about the new way.
+            Expect.SameList(new[] { "Your route just changed", "40 ms faster" }, new[] { by(129, false), by(129, null) });
+            Expect.Same("Your route just changed", Wording.PingNote(new Status { Access = Ready, State = RelayState.Standby, TurnedOn = true, Match = match, Carried = made(true), Live = true }));
+            Func<bool?, string> after = carried => ping(new Status { Access = Ready, Match = match, Carried = made(carried) });
             Expect.SameList(new[] { "Your last match | 89 ms | With Skippr", "Your last match | 89 ms | On your normal route", "Your last match | 89 ms | Average of its end" }, new[] { after(true), after(false), after(null) });
         }
 

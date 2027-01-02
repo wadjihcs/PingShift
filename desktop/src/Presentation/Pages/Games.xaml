@@ -1,4 +1,18 @@
-<HeaderedContentControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Style="{StaticResource Page}"
-    Header="Games" Tag="The relay works with League of Legends. Support for other games can be added one by one.">
-  <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-12,0"><WrapPanel x:Name="Cards" Width="846" HorizontalAlignment="Left"/></ScrollViewer>
+<HeaderedContentControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:s="steel"
+    Style="{StaticResource Sheet}" Header="GAMES" AutomationProperties.Name="Games">
+  <HeaderedContentControl.Tag>
+    <TextBox x:Name="Find" Tag="Find a game" AutomationProperties.Name="Find a game" Width="210" Height="42" Padding="15.5,0" MaxLength="40"/>
+  </HeaderedContentControl.Tag>
+  <Grid>
+    <TextBlock x:Name="Intro" Style="{StaticResource Note}"/>
+    <!-- It runs out behind the lower plate of the window, so there is room at its end -->
+    <ScrollViewer x:Name="List" Margin="-6,38,-24,0" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Games">
+      <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource {x:Type ScrollBar}}"><Setter Property="Margin" Value="0,6,0,22"/></Style></ScrollViewer.Resources>
+      <ScrollViewer.FocusVisualStyle><Style><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Rectangle Margin="-2,0,-5,18" Stroke="{StaticResource White}" StrokeThickness="2"/></ControlTemplate></Setter.Value></Setter></Style></ScrollViewer.FocusVisualStyle>
+      <Grid Margin="6,6,-4,12">
+        <UniformGrid x:Name="Cards" Columns="3" Width="678" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+        <TextBlock x:Name="None" Style="{StaticResource Note}" Margin="0,22,0,0"/>
+      </Grid>
+    </ScrollViewer>
+  </Grid>
 </HeaderedContentControl>

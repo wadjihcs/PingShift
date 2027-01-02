@@ -1,0 +1,16 @@
+<!-- A message in the corner of the screen. All of it is one button, which opens the app -->
+<s:CutWindow xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:s="steel" Width="392" SizeToContent="Height" ShowInTaskbar="False" Topmost="True" ShowActivated="False">
+  <Grid x:Name="Plate"><Grid.RenderTransform><TranslateTransform x:Name="Slide"/></Grid.RenderTransform>
+    <Button x:Name="Open" Cursor="Hand" FocusVisualStyle="{StaticResource InnerFocus}"><Button.Template><ControlTemplate TargetType="Button">
+      <s:PlateBox Material="Gun" Cuts="18,14,20,24"><DockPanel Margin="7" MinHeight="72">
+        <s:PlateBox DockPanel.Dock="Left" Material="Silver" Cuts="14,0,0,20" Width="66"><s:Lettering Text="S" Height="32" Fill="{StaticResource Dark}" HorizontalAlignment="Center" VerticalAlignment="Center"/></s:PlateBox>
+        <ContentPresenter Margin="17,9,20,11" VerticalAlignment="Center"/>
+      </DockPanel></s:PlateBox></ControlTemplate></Button.Template>
+      <StackPanel>
+        <TextBlock x:Name="Title" AutomationProperties.LiveSetting="Polite" FontWeight="SemiBold" LineHeight="22.4" Margin="0,0,24,0" TextWrapping="Wrap" Foreground="{StaticResource White}"/>
+        <TextBlock x:Name="Text" Style="{StaticResource Small}" Foreground="{StaticResource Silver}"/>
+      </StackPanel>
+    </Button>
+    <Button x:Name="Close" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,12,0" Tag="M0.5,0.5 L10.5,10.5 M10.5,0.5 L0.5,10.5" AutomationProperties.Name="Close"/>
+  </Grid>
+</s:CutWindow>

@@ -3,7 +3,7 @@ namespace Skippr.UseCases.Ports
     public interface IPrompt
     {
         /// <summary>Asks something that can be answered with yes or no.</summary>
-        bool Ask(string question);
+        bool Ask(string question, string yes, string no);
     }
 
     public interface INotifier

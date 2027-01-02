@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Skippr.Domain;
 using Skippr.UseCases;
@@ -17,12 +18,30 @@ namespace Skippr.Presentation.Tray
         /// <summary>program: the file whose icon it shows.</summary>
         public TrayIcon(string program)
         {
-            icon = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(program), Text = Product.Name };
+            icon = new NotifyIcon { Icon = Small(program), Text = Product.Name };
             icon.MouseUp += (o, e) => { if (e.Button == MouseButtons.Left) Clicked(); else RightClicked(); };
         }
 
         public void Show() { icon.Visible = true; }
-        public void Draw(Status s) { icon.Text = Product.Name + ": " + (s.Live ? Wording.Ping(s) : "no match running"); }
+        public void Draw(Status s) { icon.Text = Hint(s); }
+
         public void Dispose() { icon.Dispose(); }
+
+        /// <summary>What it says under the mouse: the state and the ping of a running match. Windows takes 63 letters at most.</summary>
+        public static string Hint(Status s)
+        {
+            string state = Wording.Title(s);
+            return (state.StartsWith(Product.Name) ? state : Product.Name + ": " + state.ToLowerInvariant()) + ", " + (s.Live ? Wording.Ms(Wording.Ping(s).Value) : "no match running");
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        static extern int ExtractIconEx(string file, int index, IntPtr[] large, IntPtr[] small, int count);
+
+        // Windows draws each size of the icon as it was made. Shrinking the large one would blur the letter.
+        static Icon Small(string program)
+        {
+            var found = new IntPtr[1];
+            return ExtractIconEx(program, 0, null, found, 1) > 0 && found[0] != IntPtr.Zero ? Icon.FromHandle(found[0]) : Icon.ExtractAssociatedIcon(program);
+        }
     }
 }

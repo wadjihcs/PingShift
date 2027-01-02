@@ -1,0 +1,9 @@
+<HeaderedContentControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Style="{StaticResource Sheet}" Header="ROUTES" AutomationProperties.Name="Routes">
+  <Grid>
+    <TextBlock x:Name="Heading" Style="{StaticResource Heading}" Margin="0,9,0,0"/>
+    <TextBlock x:Name="Text" Style="{StaticResource Note}" Width="600" Margin="0,49,0,0" HorizontalAlignment="Left"/>
+    <Border x:Name="Chart" Margin="0,116,0,0" VerticalAlignment="Top" HorizontalAlignment="Left"/>
+    <TextBlock x:Name="Foot" Style="{StaticResource Note}" Width="640" Margin="0,344,0,0" HorizontalAlignment="Left"/>
+  </Grid>
+</HeaderedContentControl>

@@ -94,7 +94,7 @@ namespace Skippr.Presentation.Shell
         {
             await Task.Yield();                          // a window cannot be closed again from inside its closing event
             if (relaySwitch.State.IsWaiting()) return;
-            if (relaySwitch.State != RelayState.Off && ((relaySwitch.State.Carries() && !prompt.Ask(Product.Name + " is on. Turn it off and quit?")) || !await relaySwitch.TurnOff(false))) return;
+            if (relaySwitch.State != RelayState.Off && ((relaySwitch.State.Carries() && !prompt.Ask(Product.Name + " is on. Turn it off and quit?", "Turn off and quit", "Keep it on")) || !await relaySwitch.TurnOff(false))) return;
             leaving = true;
             Application.Current.Shutdown();
         }

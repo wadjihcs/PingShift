@@ -2,42 +2,54 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using Skippr.Domain;
+using Skippr.Presentation.Instruments;
+using Skippr.Presentation.Steel;
 using Skippr.UseCases;
 
 namespace Skippr.Presentation.Tray
 {
-    /// <summary>The small window for the tray icon: ping, on and off, open and quit.</summary>
+    /// <summary>The small window for the tray icon: the state, the ping, on and off, open and quit.</summary>
     public class MiniWindow
     {
-        readonly Theme theme;
-        readonly TextBlock ping, note;
+        const string Black = "#06070B", Blue = "#1A1AF5", Silver = "#C4C8D2", White = "#FFFFFF";
+        readonly TextBlock title, line, pingTitle, pingNote;
+        readonly PingNumber ping = new PingNumber();
         readonly Button power;
+        readonly BackPlate back;
+        readonly SolidColorBrush ground = new SolidColorBrush(Steel.Draw.Colour(Black)), label = new SolidColorBrush(Steel.Draw.Colour(Silver));
+        bool carries;
 
         public readonly Window Window;
         public event Action PowerPressed = delegate { }, OpenPressed = delegate { }, QuitPressed = delegate { };
 
         public MiniWindow(Theme theme)
         {
-            this.theme = theme;
-            ping = new TextBlock { FontFamily = theme.Mono, FontSize = 30, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 2, 0, 0) };
-            note = theme.Note("");
-            note.Margin = new Thickness(0, 0, 0, 12);
-            power = Make(8, () => PowerPressed());
-            Button open = Make(8, () => OpenPressed()), quit = Make(0, () => QuitPressed());
-            open.Content = "Open " + Product.Name;
-            quit.Content = "Quit";
-            Window = CornerWindow.Make(theme, 260, Drawing.Stack(theme.Strong(Product.Name), ping, note, power, open, quit));
-            Window.ShowActivated = true;
+            View view = theme.Load("Mini.xaml");
+            Window = CornerWindow.Place((Window)view.Root);
+            Window.FontFamily = theme.Text;
+            Window.Title = Product.Name;
+            title = view.Get<TextBlock>("Title");
+            line = view.Get<TextBlock>("Line");
+            pingTitle = view.Get<TextBlock>("PingTitle");
+            pingNote = view.Get<TextBlock>("PingNote");
+            view.Get<Viewbox>("Ping").Child = ping;
+            back = view.Get<BackPlate>("Back");
+            view.Get<PlateBox>("Display").Fill = ground;
+            pingTitle.Foreground = label;
+            power = Connect(view, "Power", () => PowerPressed());
+            Connect(view, "Open", () => OpenPressed()).Content = "Open " + Product.Name;
+            Connect(view, "Quit", () => QuitPressed());
             Window.Deactivated += (o, e) => Window.Hide();
             Window.PreviewKeyDown += (o, e) => { if (e.Key == Key.Escape) Window.Hide(); };
         }
 
-        Button Make(double gap, Action pressed)
+        Button Connect(View view, string name, Action pressed)
         {
-            var b = new Button { Margin = new Thickness(0, 0, 0, gap) };
-            b.Click += (o, e) => { Window.Hide(); pressed(); };
-            return b;
+            var button = view.Get<Button>(name);
+            button.Click += (o, e) => { Window.Hide(); pressed(); };
+            return button;
         }
 
         public void Open()
@@ -48,11 +60,20 @@ namespace Skippr.Presentation.Tray
 
         public void Draw(Status s)
         {
-            ping.Text = s.Live ? Wording.Ping(s) : "No match";
-            ping.Foreground = theme.Paint(s.PingGrade);
-            note.Text = Wording.Way(s);
-            power.Content = Wording.Switch(s);
-            power.IsEnabled = s.State.IsTurnedOn() || (s.State == RelayState.Off && s.Ready && s.Other == null);
+            title.Text = Wording.Title(s);
+            // A number and its unit stay on the same line.
+            line.Text = Wording.Line(s).Replace(" ms", "\u00A0ms");
+            pingTitle.Text = Wording.PingTitle(s);
+            pingNote.Text = Wording.PingNote(s);
+            ping.Show(Wording.Ping(s), false);
+            power.Content = Wording.Action(s);
+            power.IsEnabled = Wording.CanPress(s);
+            back.On = s.TurnedOn && s.State != RelayState.NoReply;
+            if (carries == (s.State == RelayState.On && s.IsCurrent)) return;
+            // The same sign as on the large window: blue only while the match really goes through Skippr.
+            carries = !carries;
+            ground.Tint(carries ? Blue : Black, 0.45);
+            label.Tint(carries ? White : Silver, 0.45);
         }
     }
 }

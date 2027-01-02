@@ -1,10 +1,13 @@
 using System;
+using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Skippr.Domain;
 using Skippr.Presentation;
+using Skippr.Presentation.Steel;
 
 namespace Skippr.Setup
 {
@@ -15,10 +18,12 @@ namespace Skippr.Setup
         readonly AppInstaller installer;
         readonly Action openApp;
         readonly TextBlock heading, text, problem;
-        readonly UIElement keyPart, forgetPart;
+        readonly UIElement keyPart, forgetPart, problemPart;
         readonly TextBox key;
         readonly CheckBox forget;
-        readonly Button main, second;
+        readonly Button main, second, close;
+        readonly Emblem emblem = new Emblem();
+        readonly BackPlate back;
         Action onMain, onSecond;
         bool busy;
 
@@ -32,20 +37,26 @@ namespace Skippr.Setup
             View view = theme.Load("Setup.xaml");
             Window = (Window)view.Root;
             Window.FontFamily = theme.Text;
-            Window.Title = view.Get<TextBlock>("Brand").Text = Name;
+            Window.Title = Name;
+            view.Get<TextBlock>("Version").Text = "Version " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+            view.Get<Viewbox>("Emblem").Child = emblem;
+            back = view.Get<BackPlate>("Back");
             heading = view.Get<TextBlock>("Heading");
             text = view.Get<TextBlock>("Text");
             problem = view.Get<TextBlock>("Problem");
             keyPart = view.Get<UIElement>("KeyPart");
             forgetPart = view.Get<UIElement>("ForgetPart");
+            problemPart = view.Get<UIElement>("ProblemPart");
             key = view.Get<TextBox>("Key");
             forget = view.Get<CheckBox>("Forget");
             main = view.Get<Button>("Main");
             second = view.Get<Button>("Second");
+            close = view.Get<Button>("Close");
             main.Click += (o, e) => onMain();
             second.Click += (o, e) => onSecond();
-            view.Get<Button>("Close").Click += (o, e) => Window.Close();
-            view.Get<DockPanel>("Bar").MouseLeftButtonDown += (o, e) => { if (e.ButtonState == MouseButtonState.Pressed) Window.DragMove(); };
+            close.Click += (o, e) => Window.Close();
+            view.Get<PlateBox>("Ground").MouseLeftButtonDown += (o, e) => { if (e.ButtonState == MouseButtonState.Pressed) Window.DragMove(); };
+            Window.PreviewKeyDown += (o, e) => { if (e.Key == Key.Escape) Window.Close(); };
             Window.Closing += (o, e) => e.Cancel = busy;        // half an installation helps nobody
             AskToInstall();
         }
@@ -54,34 +65,42 @@ namespace Skippr.Setup
         {
             if (installer.IsInstalled)
                 Say(Name + " is already installed", "Update it with this file, or remove it. An update keeps your key and your settings.",
-                    "Update", () => Work("Updating", Install, Installed), "Remove", AskToRemove);
+                    "Update", () => Work("Updating", "It takes a few seconds", Install, Updated, AskToInstall), "Remove", AskToRemove);
             else
                 Say("Install " + Name, "It takes a few seconds. You can remove it any time in Windows' settings, under Installed apps.",
-                    "Install", () => Work("Installing", Install, Installed), "Cancel", Window.Close);
-            keyPart.ShowIf(installer.NeedsKey);
+                    "Install", () => Work("Installing", "It takes a few seconds", Install, Installed, AskToInstall), "Cancel", Window.Close);
+            if (!installer.NeedsKey) return;
+            Show(keyPart, true);
+            Focus(key);
         }
 
         public void AskToRemove()
         {
             Say("Remove " + Name + "?", "This also removes its Windows service, so Windows may ask for permission.",
-                "Remove", () => Work("Removing", () => installer.Remove(forget.IsChecked == true), Removed), "Cancel", Window.Close);
-            forgetPart.ShowIf(true);
+                "Keep it", Window.Close, "Remove", () => Work("Removing", "Say yes if Windows asks for permission", () => installer.Remove(forget.IsChecked == true), Removed, AskToRemove));
+            Show(forgetPart, true);
         }
 
         Task<string> Install() { return installer.Install(key.Text); }
 
-        void Installed()
+        void Installed() { Finish(Name + " is installed", "Turn it on before champion select. The first time, Windows asks for permission."); }
+
+        void Updated() { Finish(Name + " is updated", "Your key and your settings are still here"); }
+
+        void Finish(string title, string more)
         {
-            Say(Name + " is installed", "Press its power button before champion select. The first time, Windows asks for permission.", "Open " + Name, () =>
+            Say(title, more, "Open " + Name, () =>
             {
                 openApp();
                 Window.Close();
             }, "Close", Window.Close);
+            Picture(Look.Installed);
         }
 
         void Removed()
         {
-            Say(Name + " is removed", forget.IsChecked == true ? "Your key and your settings are gone too." : "Your key and your settings are still here, in case you install it again.", "Close", Window.Close);
+            Say(Name + " is removed", forget.IsChecked == true ? "Your key and your settings are gone too" : "Your key and your settings are still here, in case you install it again", "Close", Window.Close);
+            Picture(Look.Removed);
         }
 
         void Say(string title, string more, string mainText, Action mainAction, string secondText = null, Action secondAction = null)
@@ -92,27 +111,50 @@ namespace Skippr.Setup
             onMain = mainAction;
             second.Content = secondText;
             onSecond = secondAction;
-            second.ShowIf(secondText != null);
-            foreach (UIElement part in new[] { keyPart, forgetPart, problem }) part.ShowIf(false);
+            Show(second, secondText != null);
+            foreach (UIElement part in new[] { keyPart, forgetPart, problemPart }) Show(part, false);
+            Picture(Look.Waiting);
+            Focus(main);
+            Announce(heading);
         }
 
-        async void Work(string saying, Func<Task<string>> step, Action done)
+        // again: asks the same question once more, if it didn't work.
+        async void Work(string doing, string more, Func<Task<string>> step, Action done, Action again)
         {
-            object before = main.Content;
-            problem.ShowIf(false);
-            Busy(true, saying);
+            Say(doing + " " + Name, more, doing, null);
+            Picture(Look.Working);
+            Busy(true);
             string wrong = await step();
-            Busy(false, before);
+            Busy(false);
             if (wrong == null) { done(); return; }
-            problem.Text = wrong;
-            problem.ShowIf(true);
+            again();
+            problem.Text = Wording.Plain(wrong);
+            Show(problemPart, true);
+            Announce(problem);
         }
 
-        void Busy(bool now, object saying)
+        void Busy(bool now)
         {
             busy = now;
-            main.Content = saying;
-            main.IsEnabled = second.IsEnabled = key.IsEnabled = forget.IsEnabled = !now;
+            main.IsEnabled = !now;
+            close.Visibility = now ? Visibility.Hidden : Visibility.Visible;
         }
+
+        void Picture(Look look)
+        {
+            emblem.Show(look);
+            back.On = look == Look.Installed;
+        }
+
+        void Focus(UIElement part) { FocusManager.SetFocusedElement(Window, part); }
+
+        // A screen reader doesn't notice by itself that a text has changed.
+        static void Announce(UIElement changed)
+        {
+            AutomationPeer reader = UIElementAutomationPeer.FromElement(changed);
+            if (reader != null) reader.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }
+
+        static void Show(UIElement part, bool visible) { part.Visibility = visible ? Visibility.Visible : Visibility.Collapsed; }
     }
 }

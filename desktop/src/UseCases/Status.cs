@@ -1,3 +1,4 @@
+using System.Linq;
 using Skippr.Domain;
 
 namespace Skippr.UseCases
@@ -23,6 +24,11 @@ namespace Skippr.UseCases
         public bool?[] Carried;
         /// <summary>Whether that match runs right now.</summary>
         public bool Live;
+        /// <summary>
+        /// Whether the newest reading belongs to the way the match takes now. League measures every ten seconds, so right after a change
+        /// it still belongs to the old one.
+        /// </summary>
+        public bool IsCurrent { get { return Live && Carried.Last() != !State.Carries(); } }
         /// <summary>Whether League's log is on this PC.</summary>
         public bool HasLog;
         /// <summary>The usual ping over the normal route, or 0 if it isn't known.</summary>

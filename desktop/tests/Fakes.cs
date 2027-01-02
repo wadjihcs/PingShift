@@ -118,7 +118,7 @@ namespace Skippr.Tests
         public readonly List<string> Questions = new List<string>(), Told = new List<string>();
         public void Tell(string title, string text) { Told.Add(title + ": " + text); }
 
-        public bool Ask(string question)
+        public bool Ask(string question, string yes, string no)
         {
             Questions.Add(question);
             return Answer;

@@ -38,6 +38,9 @@ namespace Skippr.Setup
             return await MakeRoom() ?? await Step(() =>
             {
                 long size = payload.WriteTo(places.Program);
+                // Older versions brought their own fonts. If one of them can't be deleted, it does no harm.
+                string fonts = Path.Combine(places.Program, "fonts");
+                if (Directory.Exists(fonts)) SafeFiles.Try(() => Directory.Delete(fonts, true));
                 SafeFiles.Insist(() => File.Copy(EmbeddedAssets.Program, places.Setup, true));
                 foreach (string shortcut in places.Shortcuts) Shortcut.Make(shortcut, places.App);
                 AppList.Enter(places, size + new FileInfo(places.Setup).Length);

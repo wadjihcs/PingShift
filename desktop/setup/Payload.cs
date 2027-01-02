@@ -15,11 +15,11 @@ namespace Skippr.Setup
         /// <summary>Whether the app comes with a server. Then every PC needs a key which that server knows.</summary>
         public bool HasServer { get { return assets.Names(Start + ServerFile.Name).Any(); } }
 
-        /// <summary>Writes the files, or only those from one of the app's folders. Returns how many bytes that were.</summary>
-        public long WriteTo(string folder, string part = "")
+        /// <summary>Writes the files. Returns how many bytes that were.</summary>
+        public long WriteTo(string folder)
         {
             long size = 0;
-            foreach (string name in assets.Names(Start + part))
+            foreach (string name in assets.Names(Start))
             {
                 string file = Path.Combine(folder, name.Substring(Start.Length).Replace('/', '\\'));
                 byte[] content = assets.Bytes(name);

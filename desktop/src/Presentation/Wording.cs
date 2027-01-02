@@ -8,7 +8,7 @@ namespace Skippr.Presentation
     /// <summary>What the app says in each state. The window, the tray and the small window all take their words from here.</summary>
     public static class Wording
     {
-        const string NormalRoute = "On your normal route", NoServer = "No server is built in. Install " + Product.Name + " again";
+        const string NormalRoute = "On your normal route", NoServer = "No server is built in. Install " + Product.Name + " again", BadKey = "Your key doesn't work. The page Routes says more";
 
         /// <summary>The state in a few words.</summary>
         public static string Title(Status s)
@@ -28,12 +28,12 @@ namespace Skippr.Presentation
                 case RelayState.Stopping: return "Your normal route comes back";
                 case RelayState.Standby: return s.Live ? NormalRoute : "Ready for your next match";
                 case RelayState.On: return s.Paths != null && s.Paths.Detoured ? "Your game goes through Google now, because that is faster" : "Your game uses the two fastest routes";
-                default: return s.Access.KeyError ?? (!s.Ready ? NoServer : s.Blocked ? s.Other + " is on. Close it to use " + Product.Name : "Turn it on for a lower ping in League");
+                default: return s.Access.KeyError != null ? BadKey : !s.Ready ? NoServer : s.Blocked ? s.Other + " is on. Close it to use " + Product.Name : "Turn it on for a lower ping in League";
             }
         }
 
-        // One sentence alone is a label, and labels have no full stop.
-        static string Plain(string text) { return text.Contains(". ") ? text.TrimEnd('.') + "." : text.TrimEnd('.'); }
+        /// <summary>One sentence alone is a label, and labels have no full stop.</summary>
+        public static string Plain(string text) { return text.Contains(". ") ? text.TrimEnd('.') + "." : text.TrimEnd('.'); }
 
         /// <summary>The word on the dial.</summary>
         public static string Button(Status s) { return s.TurnedOn || s.State == RelayState.Stopping ? "Turn off" : s.State == RelayState.Starting ? "Cancel" : "Turn on"; }
@@ -60,6 +60,7 @@ namespace Skippr.Presentation
         {
             if (s.Match == null) return s.HasLog ? "It shows during a match" : "League wasn't found on this PC";
             if (!s.Live) return s.Carried.All(c => c == true) ? "With " + Product.Name : s.Carried.All(c => c == false) ? NormalRoute : "Average of its end";
+            if (!s.IsCurrent) return "Your route just changed";
             if (s.State != RelayState.On || s.Normal == 0) return Way(s);
             double won = Math.Round(s.Normal) - Math.Round(s.Match.Last.Ping);
             return won == 0 ? "As fast as normal" : Ms(Math.Abs(won)) + (won > 0 ? " faster" : " slower than normal");

@@ -1,18 +1,26 @@
 using System;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using Skippr.Domain;
+using Skippr.Presentation.Steel;
 using Skippr.UseCases.Ports;
 
 namespace Skippr.Presentation.Tray
 {
-    /// <summary>A message in the corner for five seconds. It never takes the keyboard, and never shows during a match.</summary>
+    /// <summary>A message in the corner for ten seconds. It never takes the keyboard, and never shows during a match.</summary>
     public class Toasts : INotifier
     {
+        const int Seconds = 10;
         readonly Theme theme;
         readonly ILeague league;
-        readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         Window shown;
+        int left;
 
         public event Action Clicked = delegate { };
 
@@ -20,18 +28,48 @@ namespace Skippr.Presentation.Tray
         {
             this.theme = theme;
             this.league = league;
-            timer.Tick += (o, e) => Close();
+            timer.Tick += (o, e) => Count();
         }
 
         public void Tell(string title, string text)
         {
             if (league.InMatch) return;
             Close();
-            shown = CornerWindow.Make(theme, 330, Drawing.Stack(theme.Strong(title), theme.Note(text)));
-            shown.MouseLeftButtonUp += (o, e) => { Close(); Clicked(); };
+            View view = theme.Load("Toast.xaml");
+            shown = CornerWindow.Place((Window)view.Root);
+            shown.FontFamily = theme.Text;
+            shown.Title = Product.Name;
+            var heading = view.Get<TextBlock>("Title");
+            heading.Text = title;
+            view.Get<TextBlock>("Text").Text = Wording.Plain(text);
+            var open = view.Get<Button>("Open");
+            AutomationProperties.SetName(heading, title + ". " + text);
+            AutomationProperties.SetName(open, "Open " + Product.Name);
+            open.Click += (o, e) => { Close(); Clicked(); };
+            view.Get<Button>("Close").Click += (o, e) => Close();
             shown.Show();
-            if (SystemParameters.ClientAreaAnimation) shown.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)));
+            Arrive(view);
+            // The window never takes the keyboard, so a screen reader has to be told.
+            UIElementAutomationPeer.CreatePeerForElement(heading).RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            left = Seconds;
             timer.Start();
+        }
+
+        static void Arrive(View view)
+        {
+            var slide = view.Get<TranslateTransform>("Slide");
+            var plate = view.Get<UIElement>("Plate");
+            slide.X = 28;
+            plate.Opacity = 0;
+            slide.Glide(TranslateTransform.XProperty, 0, 0.32, Motion.Out);
+            plate.Glide(UIElement.OpacityProperty, 1, 0.32, Motion.Out);
+        }
+
+        // Whoever has the mouse on it is still reading. A match that starts ends it at once.
+        void Count()
+        {
+            if (!shown.IsMouseOver) left--;
+            if (left <= 0 || league.InMatch) Close();
         }
 
         void Close()

@@ -1,112 +1,110 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using System.Windows.Controls.Primitives;
 using Skippr.Domain;
 using Skippr.UseCases;
 using Skippr.UseCases.Ports;
 
 namespace Skippr.Presentation.Pages
 {
-    /// <summary>The online games on this PC, and which of them the relay works with.</summary>
-    public class GamesPage : IPage, ISearchable
+    /// <summary>The online games on this PC, and which of them Skippr works with.</summary>
+    public class GamesPage : IPage, IArrives
     {
-        class Card { public Game Game; public ImageSource Picture; }
+        class Found { public Game Game; public GamePicture Picture; }
+
+        // Until the page has come in. Putting in the cards meanwhile would make it stutter.
+        static readonly TimeSpan Coming = TimeSpan.FromSeconds(0.5);
+        const int Places = 6, MovingCards = 20;
 
         readonly Theme theme;
         readonly IGameFinder finder;
         readonly View view;
-        readonly Panel panel;
-        List<Card> cards;                               // null until the page is opened for the first time
-        string wanted = "";
+        readonly TextBox find;
+        readonly TextBlock intro, none;
+        readonly ScrollViewer list;
+        readonly UniformGrid panel;
+        bool looked;
 
         public GamesPage(Theme theme, IGameFinder finder)
         {
             this.theme = theme;
             this.finder = finder;
             view = theme.Load("Games.xaml");
-            panel = view.Get<WrapPanel>("Cards");
-            view.Root.IsVisibleChanged += async (o, e) => { if (view.Root.IsVisible && cards == null) await Load(); };
+            find = view.Get<TextBox>("Find");
+            intro = view.Get<TextBlock>("Intro");
+            none = view.Get<TextBlock>("None");
+            list = view.Get<ScrollViewer>("List");
+            panel = view.Get<UniformGrid>("Cards");
+            find.TextChanged += (o, e) => Filter();
+            view.Root.IsVisibleChanged += async (o, e) => { if (view.Root.IsVisible && !looked) await Load(); };
+            ShowPlaces();
         }
 
         public string Title { get { return "Games"; } }
-        public string Icon { get { return "IcoGames"; } }
         public FrameworkElement View { get { return view.Root; } }
-        public void Draw(Status status) { }             // the list doesn't depend on the match or the relay
+        public void Draw(Status status) { }             // the list doesn't depend on the match or on Skippr
+
+        public void Arrive(bool forward) { Cards.Take(MovingCards).Come(0, 22, 0.2, 0.022); }
+
+        IEnumerable<GameCard> Cards { get { return panel.Children.Cast<GameCard>().Where(c => c.Visibility == Visibility.Visible); } }
 
         /// <summary>Looks for the games and their pictures, away from the window's thread.</summary>
         public async Task Load()
         {
-            cards = new List<Card>();
-            cards = await Task.Run(() => finder.Find().Select(g => new Card { Game = g, Picture = g.Art == null ? null : Picture(g) }).ToList());
-            Show();
+            looked = true;
+            ShowPlaces();
+            Task<List<Found>> search = Task.Run(() => Search());
+            await Task.WhenAll(search, Task.Delay(Coming));
+            List<Found> found = search.Result;
+            if (found == null)
+            {
+                looked = false;
+                Show(new GameCard[0]);
+                intro.Text = "Your games couldn't be read";
+                none.Text = "Open this page again to try once more";
+                return;
+            }
+            Show(found.Select(f => new GameCard(theme, f.Game, f.Picture)));
+            intro.Text = "Skippr works with League of Legends for now. The others aren't added yet.";
+            Filter();
+            Cards.Take(MovingCards).Come(0, 22, 0, 0.022);
         }
 
-        public void Search(string text)
+        // Returns null if it didn't work. The files of other programs can hold anything, and the app has to go on whatever that is.
+        List<Found> Search()
         {
-            wanted = text.Trim();
-            if (cards != null) Show();
+            try { return finder.Find().Select(g => new Found { Game = g, Picture = GamePicture.Of(g) }).ToList(); }
+            catch (Exception) { return null; }
         }
 
-        void Show()
+        // Empty frames where the games will be.
+        void ShowPlaces()
+        {
+            Show(Enumerable.Range(0, Places).Select(i => new GameCard(theme, null, null)));
+            intro.Text = "Looking for your games";
+            none.Text = "";
+        }
+
+        void Show(IEnumerable<GameCard> cards)
         {
             panel.Children.Clear();
-            foreach (Card c in cards.Where(c => c.Game.Name.IndexOf(wanted, StringComparison.OrdinalIgnoreCase) >= 0)) panel.Children.Add(Draw(c));
-            if (panel.Children.Count == 0 && cards.Count > 0) panel.Children.Add(theme.Note("No game with that name here."));
+            foreach (GameCard c in cards) panel.Children.Add(c);
         }
 
-        UIElement Draw(Card c)
+        void Filter()
         {
-            Game g = c.Game;
-            FrameworkElement picture = c.Picture == null ? (FrameworkElement)theme.Strong(g.Name, 18)
-                : new Image { Source = c.Picture, Stretch = g.Icon ? Stretch.Uniform : Stretch.UniformToFill, Height = g.Icon ? 84 : double.NaN };
-            picture.HorizontalAlignment = HorizontalAlignment.Center;
-            picture.VerticalAlignment = VerticalAlignment.Center;
-            var art = new Grid { Height = 118, Background = theme.Paint(Tone.Raised), Opacity = g.Installed ? 1 : 0.55 };
-            art.Children.Add(picture);
-            TextBlock works = theme.Note(g.Supported ? "Works with the relay" : "Relay not added yet", g.Supported ? Tone.Good : Tone.Mid);
-            works.Margin = new Thickness(0, 2, 0, 0);
-            StackPanel words = Drawing.Stack(theme.Strong(g.Name, 15), works, theme.Note(g.Installed ? "Installed" : "Not installed"));
-            words.Margin = new Thickness(14, 10, 14, 12);
-            StackPanel all = Drawing.Stack(art, words);
-            all.Clip = new RectangleGeometry(new Rect(0, 0, 268, 400), 9, 9);
-            return new Border { Style = theme.Find<Style>("CardBox"), Width = 270, Margin = new Thickness(0, 0, 12, 12), Child = all };
-        }
-
-        static ImageSource Picture(Game g)
-        {
-            try { return g.Icon ? Biggest(g.Art) : Banner(g.Art); }
-            catch (IOException) { return null; }
-            catch (NotSupportedException) { return null; }      // a damaged picture
-            catch (UnauthorizedAccessException) { return null; }
-        }
-
-        // An icon file holds the same picture in several sizes.
-        static ImageSource Biggest(string file)
-        {
-            using (Stream s = File.OpenRead(file))
-            {
-                BitmapFrame biggest = new IconBitmapDecoder(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames.OrderByDescending(f => f.PixelWidth).First();
-                biggest.Freeze();
-                return biggest;
-            }
-        }
-
-        static ImageSource Banner(string file)
-        {
-            var b = new BitmapImage();
-            b.BeginInit();
-            b.CacheOption = BitmapCacheOption.OnLoad;
-            b.DecodePixelWidth = 540;
-            b.UriSource = new Uri(file);
-            b.EndInit();
-            b.Freeze();
-            return b;
+            if (!looked || panel.Children.Cast<GameCard>().Any(c => c.Game == null)) return;    // there are no games yet
+            string wanted = find.Text.Trim();
+            foreach (GameCard c in panel.Children) c.Visibility = c.Game.Name.IndexOf(wanted, StringComparison.OrdinalIgnoreCase) >= 0 ? Visibility.Visible : Visibility.Collapsed;
+            int shown = Cards.Count();
+            none.Text = shown > 0 ? "" : panel.Children.Count > 0 ? "No game with that name here" : "No games were found on this PC";
+            AutomationProperties.SetName(list, "Games, " + shown + " shown");
+            list.ScrollToTop();
         }
     }
 }

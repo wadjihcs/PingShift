@@ -129,7 +129,7 @@ namespace Skippr.UseCases
         {
             if (!league.InMatch) return true;
             asking = true;
-            try { return prompt.Ask("You're in a match. Turning Skippr off can disconnect you for a moment. Turn it off now?"); }
+            try { return prompt.Ask("You're in a match. Turning Skippr off can disconnect you for a moment. Turn it off now?", "Turn off", "Keep it on"); }
             finally { asking = false; }
         }
 
@@ -221,7 +221,7 @@ namespace Skippr.UseCases
             if (problem == null) return;
             if (await TurnOff(false))
             {
-                Set(RelayState.Off, problem + ", so Skippr was turned off" + NormalAgain);
+                Set(RelayState.Off, problem + NormalAgain);
                 notifier.Tell("Skippr was turned off", problem + NormalAgain);
             }
             // Windows refused. Trying again every few seconds would put a permission prompt over the game each time.

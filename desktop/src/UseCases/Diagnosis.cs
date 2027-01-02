@@ -23,7 +23,7 @@ namespace Skippr.UseCases
     /// <summary>Finds out where the lag comes from, from the PC outwards.</summary>
     public class Diagnosis
     {
-        const int Pings = 10, Connections = 16, FastRoute = 70;
+        const int Pings = 10, Connections = 16, FastRoute = 70, FastServer = 90;
         const string Good = "Good", NoAnswer = "It doesn't answer pings", AllLost = "100 %";
         readonly INetworkProbe probe;
         readonly RelaySwitch relaySwitch;
@@ -84,7 +84,7 @@ namespace Skippr.UseCases
             Finding found = !relaySwitch.TurnedOn ? new Finding(Grade.None, connection.Access.Ready ? "Turn Skippr on to test it" : "No server yet")
                 : status == null ? new Finding(Grade.None, "It is tested during a match")
                 : answers.Length == 0 ? new Finding(Grade.Bad, "It doesn't answer", loss: AllLost)
-                : Grades.Ping(answers.Min()) == Grade.Good ? new Finding(Grade.Good, Good, Ms(answers.Min())) : new Finding(Grade.Fair, "Slow", Ms(answers.Min()));
+                : answers.Min() <= FastServer ? new Finding(Grade.Good, Good, Ms(answers.Min())) : new Finding(Grade.Fair, "Slow", Ms(answers.Min()));
             return Task.FromResult(found);
         }
 

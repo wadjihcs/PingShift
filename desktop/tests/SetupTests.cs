@@ -80,7 +80,7 @@ namespace Skippr.Tests.Fast
                 Expect.True((await pc.Installer.Install("no key")).StartsWith("That isn't a key.") && !Directory.Exists(pc.Places.Program), "without a key nothing happens");
                 Expect.Same(null, await pc.Installer.Install(NewPc.Key));
                 Expect.True(pc.Installer.IsInstalled && !pc.Installer.NeedsKey, "installed, with its key");
-                foreach (string file in new[] { "Skippr.exe", "pathrelay.exe", @"fonts\SpaceGrotesk-400.ttf" }) Expect.True(SameFile(Path.Combine(Run.App, file), Path.Combine(pc.Places.Program, file)), file + " is complete");
+                foreach (string file in new[] { "Skippr.exe", "pathrelay.exe" }) Expect.True(SameFile(Path.Combine(Run.App, file), Path.Combine(pc.Places.Program, file)), file + " is complete");
                 Expect.Same("203.0.113.7", ServerFile.Read(pc.Places.Program).EndPoint.Split(':')[0], "the server travels along");
                 Expect.True(SameFile(EmbeddedAssets.Program, pc.Places.Setup), "the installer stays, for removing it");
                 Expect.SameList(new[] { pc.Places.App, pc.Places.App }, pc.Places.Shortcuts.Select(Shortcut.Target), "where the shortcuts lead");
@@ -89,8 +89,12 @@ namespace Skippr.Tests.Fast
 
                 new PreferencesFile(pc.Data).Normal = 43;
                 File.WriteAllText(pc.Places.App, "an old version");
+                string fonts = Directory.CreateDirectory(Path.Combine(pc.Places.Program, "fonts")).FullName;
+                File.WriteAllText(Path.Combine(fonts, "old.ttf"), "an old font");
                 pc.App.IsOpen = pc.AutoStart.On = pc.Service.IsThere = true;
+                using (File.OpenRead(Path.Combine(fonts, "old.ttf"))) Expect.Same(null, await pc.Installer.Install(""), "an old font that is still open");
                 Expect.Same(null, await pc.Installer.Install(""));
+                Expect.True(!Directory.Exists(fonts), "the old fonts are gone");
                 Expect.True(!pc.App.IsOpen && SameFile(Path.Combine(Run.App, "Skippr.exe"), pc.Places.App), "an update closes the app and replaces it");
                 Expect.True(new PreferencesFile(pc.Data).Normal == 43 && new KeyFile(pc.Data).Number == 3 && pc.AutoStart.On && pc.Service.IsThere, "and leaves the rest alone");
 
@@ -155,12 +159,12 @@ namespace Skippr.Tests.Window
                 Func<SetupWindow> make = () => new SetupWindow(theme, pc.Installer, () => opened++);
                 SetupWindow window = make();
                 Border inside = Screen.Inside(window.Window);
-                Action<string> shoot = name => Screen.Shoot("setup-" + name, inside, 460, double.PositiveInfinity);
+                Action<string> shoot = name => Screen.Shoot("setup-" + name, inside, window.Window.Width, double.PositiveInfinity);
                 Func<string> says = () => Part<TextBlock>(inside, "Heading").Text;
                 Action<string, string> press = (button, then) =>
                 {
                     Part<Button>(inside, button).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-                    Screen.Wait(Until(() => says() == then || Part<TextBlock>(inside, "Problem").IsVisibleIn()));
+                    Screen.Wait(Until(() => says() == then || Part<DockPanel>(inside, "ProblemPart").IsVisibleIn()));
                 };
 
                 Expect.Same("Install Skippr", says());
@@ -179,12 +183,18 @@ namespace Skippr.Tests.Window
                 Expect.Same("Skippr is already installed", says());
                 Expect.True(!Part<StackPanel>(inside, "KeyPart").IsVisibleIn(), "it has its key");
                 shoot("4-again");
+                press("Main", "Skippr is updated");
+                Expect.Same("Skippr is updated", says());
+                shoot("5-updated");
+
+                window = make();
+                inside = Screen.Inside(window.Window);
                 press("Second", "Remove Skippr?");
-                shoot("5-remove");
-                press("Main", "Skippr is removed");
+                shoot("6-remove");
+                press("Second", "Skippr is removed");
                 Expect.Same("Skippr is removed", says());
                 Expect.True(!pc.Installer.IsInstalled && opened == 0, "it is gone");
-                shoot("6-removed");
+                shoot("7-removed");
             }
         }
 
