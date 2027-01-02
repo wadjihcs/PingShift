@@ -2,21 +2,24 @@
 
 usage: python tools/proof.py [folder with the proof-*.csv files]
 
-Skippr writes one line for each of League's readings, every 10 s (NotesFile.cs, so both have to change together). In the first
-matches it also gives the game back to the normal route for one reading, 2 minutes after it took over. That look is the only fair
+Skippr writes one line for each of League's readings, every 10 s (NotesFile.cs, so both have to change together). On the first
+evenings it also gives the game back to the normal route for one reading, 2 minutes after it took over. That look is the only fair
 comparison: the same match, seconds apart. What the normal route took BEFORE Skippr took over flatters Skippr, because it only
 takes over in a bad moment.
 
-The rule was fixed on 2027-01-02, before there was any data. It looks at the first 8 looks, or more until they come from 4 evenings:
-  Skippr helps    if so many of them found the normal route at least 5 ms slower that luck would do it in less than 1 of 20 tries.
-                  With 8 looks that takes 7. A tie counts against Skippr.
+The rule was fixed on 2027-01-02, before there was any look. It takes the first look of each of the first 8 evenings. The matches of
+one evening resemble each other, so more looks don't prove more, and the app asks for the later ones only while its ping is high:
+  Skippr helps    if the normal route was at least 5 ms slower on so many evenings that luck would do it in less than 1 of 20 tries.
+                  With 8 evenings that takes 7. A tie counts against Skippr.
   Its estimate    (the path to the server plus 10 ms) is good if half of it is within 5 ms of League's ping, and 90 % within 15.
 """
-import csv, glob, itertools, os, statistics, sys
-from datetime import datetime, timedelta
+import glob, itertools, os, statistics, sys
+from datetime import datetime, timedelta, timezone
 from math import comb
 
-LOOKS, EVENINGS, LUCK = 8, 4, 0.05
+FIELDS = "time,way,since,ping,jitter,lost,sent,first,second,direct,google,through_google".split(",")
+PATHS = FIELDS[7:11]                # empty while Skippr is off
+EVENINGS, LUCK = 8, 0.05
 GAIN = 5                            # ms, the same as in SpeedCheck.cs
 BEYOND = 10                         # ms from the server on to Riot, the same as in SpeedCheck.cs
 WHOLE = 6                           # seconds; with less, a reading belongs mostly to the way before
@@ -25,14 +28,26 @@ NEW_MATCH = timedelta(seconds=60)
 EARLY = timedelta(minutes=3)        # a takeover before that means that the match began badly
 
 
+def reading(line):
+    """One line of the notes, or None if it is damaged. Only the paths can be unknown."""
+    values = line.split(",")
+    if len(values) != len(FIELDS):
+        return None
+    try:
+        row = {name: float(v) if v or name not in PATHS else None for name, v in zip(FIELDS[2:], values[2:])}
+        return dict(row, way=values[1], time=datetime.strptime(values[0], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).astimezone())
+    except ValueError:
+        return None
+
+
 def read(folder):
-    rows = []
+    """All readings in order, and how many lines are damaged. After a power cut, a line can be cut off or full of zeros."""
+    lines = []
     for path in sorted(glob.glob(os.path.join(folder, "proof-*.csv"))):
-        with open(path, encoding="utf-8", newline="") as f:
-            for r in csv.DictReader(f):
-                row = {k: float(v) if v else None for k, v in r.items() if k not in ("time", "way")}
-                rows.append(dict(row, way=r["way"], time=datetime.fromisoformat(r["time"].replace("Z", "+00:00")).astimezone()))
-    return sorted(rows, key=lambda r: r["time"])
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines += [line for line in f.read().replace("\0", "").splitlines() if line and line != ",".join(FIELDS)]
+    rows = [r for r in map(reading, lines) if r]
+    return sorted(rows, key=lambda r: r["time"]), len(lines) - len(rows)
 
 
 def matches(rows):
@@ -57,7 +72,13 @@ def first_look(match):
 
 
 def evening(time):
+    """A match after midnight still belongs to the evening before, the same as in Proof.cs."""
     return (time - timedelta(hours=4)).date()
+
+
+def counted(looks):
+    """The looks that the rule is about."""
+    return [next(same) for _, same in itertools.groupby(looks, key=lambda look: evening(look[0]))][:EVENINGS]
 
 
 def luck(wins, of):
@@ -66,13 +87,12 @@ def luck(wins, of):
 
 
 def verdict(looks):
-    for n in range(LOOKS, len(looks) + 1):
-        if len({evening(t) for t, *_ in looks[:n]}) >= EVENINGS:
-            wins = sum(normal - skippr >= GAIN for _, _, skippr, normal in looks[:n])
-            said = f"The normal route was at least {GAIN} ms slower in {wins} of the first {n} looks. Luck alone does that in {100 * luck(wins, n):.1f} % of all tries."
-            return ("PROVEN: Skippr helps. " if luck(wins, n) < LUCK else "NOT PROVEN: this could be luck. ") + said
-    evenings = len({evening(t) for t, *_ in looks})
-    return f"Not enough yet: {len(looks)} looks from {evenings} evenings, and it takes {LOOKS} from {EVENINGS}. Keep playing with Skippr on."
+    first = counted(looks)
+    if len(first) < EVENINGS:
+        return f"Not enough yet: {len(first)} evenings with a look, and it takes {EVENINGS}. Keep playing with Skippr on."
+    wins = sum(normal - skippr >= GAIN for _, _, skippr, normal in first)
+    said = f"The normal route was at least {GAIN} ms slower on {wins} of the first {EVENINGS} evenings. Luck alone does that in {100 * luck(wins, EVENINGS):.1f} % of all tries."
+    return ("PROVEN: Skippr helps in the matches that it takes over. " if luck(wins, EVENINGS) < LUCK else "NOT PROVEN: this could be luck. ") + said
 
 
 def share(part, of):
@@ -87,16 +107,17 @@ def loss(rows):
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.environ["LOCALAPPDATA"], "Skippr")
-    rows = read(folder)
+    rows, damaged = read(folder)
     if not rows:
         sys.exit(f"There are no notes in {folder} yet. Skippr writes them during a match.")
     played = matches(rows)
     looks = [l for l in map(first_look, played) if l]
     print(verdict(looks))
     if looks:
-        print("\n| look | Skippr ms | normal ms | gain ms | match began badly |\n|---|---|---|---|---|")
-        for time, after, skippr, normal in looks:
-            print(f"| {time:%d %b %H:%M} | {skippr:.0f} | {normal:.0f} | {normal - skippr:+.0f} | {'yes' if after <= EARLY else 'no'} |")
+        print("\n| look | Skippr ms | normal ms | gain ms | match began badly | counts |\n|---|---|---|---|---|---|")
+        for look in looks:
+            time, after, skippr, normal = look
+            print(f"| {time:%d %b %H:%M} | {skippr:.0f} | {normal:.0f} | {normal - skippr:+.0f} | {'yes' if after <= EARLY else 'no'} | {'yes' if look in counted(looks) else 'no'} |")
         for name, early in (("began badly", True), ("got bad later", False)):
             gains = [n - s for _, after, s, n in looks if (after <= EARLY) == early]
             if gains:
@@ -119,6 +140,8 @@ def main():
     google = sum(r["through_google"] > 0 for r in carried)
     if google:
         print(f"Skippr used Google in {share(google, len(carried))} of its readings.")
+    if damaged:
+        print(f"{damaged} damaged {'line was' if damaged == 1 else 'lines were'} left out.")
 
 
 if __name__ == "__main__":

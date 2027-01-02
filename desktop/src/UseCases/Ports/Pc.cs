@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -16,8 +17,10 @@ namespace Skippr.UseCases.Ports
         double Normal { get; set; }
         /// <summary>Whether the start animation was shown in its long version, which is for a new installation.</summary>
         bool Greeted { get; set; }
-        /// <summary>How many matches had a look at the normal route for the proof that Skippr helps.</summary>
-        int Looks { get; set; }
+        /// <summary>On how many evenings there was a look at the normal route, for the proof that Skippr helps.</summary>
+        int Evenings { get; set; }
+        /// <summary>When the last of them was, in UTC, or null.</summary>
+        DateTime? LastLook { get; set; }
     }
 
     /// <summary>Keeps the notes about each match on this PC. One that can't be kept is no reason to stop.</summary>

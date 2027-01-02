@@ -174,9 +174,10 @@ namespace Skippr.Tests
         public bool Notify { get; set; }
         public double Normal { get; set; }
         public bool Greeted { get; set; }
-        public int Looks { get; set; }
+        public int Evenings { get; set; }
+        public DateTime? LastLook { get; set; }
         /// <summary>The proof is complete, so that only its own tests see its looks.</summary>
-        public FakePreferences() { Tray = Notify = true; Looks = 8; }
+        public FakePreferences() { Tray = Notify = true; Evenings = 8; }
     }
 
     class FakeNotes : INotes

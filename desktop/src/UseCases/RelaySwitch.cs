@@ -202,7 +202,7 @@ namespace Skippr.UseCases
         async Task EndLook(MatchReadings readings)
         {
             bool? better = look.Judge(readings, clock.Now);
-            if (better != null && look.IsFirst && readings != null) proof.Looked();
+            if (better != null && look.IsFirst && readings != null) proof.Looked(clock.Now);
             if (better != false) return;
             if (!connection.Relay.Answering) { look.Reset(); return; }
             // One reading can be a bad moment, so it doesn't raise what the relay has to beat.
@@ -231,7 +231,7 @@ namespace Skippr.UseCases
             string problem = health.Look(relay.Running, relay.Answering, status == null ? (long?)null : status.Received, true, taken, clock.Now);
             Set(RelayState.On, health.Silent ? "Your match isn't using Skippr yet." : null);
             if (problem == null && slow != null) await Rest(slow + ". Your normal route took over.");
-            else if (problem == null && taken && !asking && readings != null && look.IsDue(readings, clock.Now, proof.NeedsLook)) await BeginLook(readings);
+            else if (problem == null && taken && !asking && readings != null && look.IsDue(readings, clock.Now, proof.NeedsLook(clock.Now))) await BeginLook(readings);
             if (problem == null) return;
             if (await TurnOff(false))
             {

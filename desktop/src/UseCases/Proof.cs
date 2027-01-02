@@ -8,12 +8,13 @@ namespace Skippr.UseCases
 {
     /// <summary>
     /// Collects what it takes to say whether Skippr helps. It notes every reading of League's next to what Skippr measured, and asks for a
-    /// short look at the normal route in the first matches, because nothing else shows what that one would have taken. tools/proof.py
+    /// short look at the normal route on the first evenings, because nothing else shows what that one would have taken. tools/proof.py
     /// draws the conclusion.
     /// </summary>
     public class Proof
     {
-        // By luck alone, seven of eight looks would speak for Skippr only once in 28 times.
+        // By luck alone, seven of eight evenings would speak for Skippr only once in 28 times. Matches of the same evening don't count
+        // as more, because the same route is slow in all of them.
         const int Enough = 8;
         readonly IPreferences preferences;
         readonly INotes notes;
@@ -27,11 +28,19 @@ namespace Skippr.UseCases
             this.notes = notes;
         }
 
-        /// <summary>Whether the first look of a match is wanted even if there is nothing to win.</summary>
-        public bool NeedsLook { get { return preferences.Looks < Enough; } }
+        /// <summary>Whether the first look of a match is wanted even if there is nothing to win: once on each of the first evenings.</summary>
+        public bool NeedsLook(DateTime now) { return preferences.Evenings < Enough && (preferences.LastLook == null || Evening(preferences.LastLook.Value) != Evening(now)); }
 
         /// <summary>The first look of a match gave a reading over the normal route.</summary>
-        public void Looked() { if (NeedsLook) preferences.Looks++; }
+        public void Looked(DateTime now)
+        {
+            if (!NeedsLook(now)) return;
+            preferences.Evenings++;
+            preferences.LastLook = now;
+        }
+
+        // A match after midnight still belongs to the evening before. tools/proof.py counts the same way.
+        static DateTime Evening(DateTime time) { return time.ToLocalTime().AddHours(-4).Date; }
 
         /// <summary>Takes in one look at a running match. "status" is what the relay said, or null.</summary>
         public void Look(MatchReadings match, Way now, PathStatus status, DateTime time)

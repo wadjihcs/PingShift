@@ -38,7 +38,7 @@ desktop/src/
 | UseCases | `RelaySwitch` | The power button, the change to the faster way, and switching off when something is wrong |
 | | `RelayConnection` | Relay first, then the tunnel to it; closing it again |
 | | `Overview` | One look every two seconds, and everything there is to show (`Status`) |
-| | `Proof` | Notes every reading, and asks for a look at the normal route in the first eight matches |
+| | `Proof` | Notes every reading, and asks for a look at the normal route on the first eight evenings |
 | | `Updates` | When to look for a notice, when to offer an update, and when the app has to end |
 | | `NormalRoute`, `Announcer`, `Diagnosis` | The ping to compare with, the message when League opens, the lag test |
 | Infrastructure | `Service/` | The Windows service: install it, switch it, take and give back the address |
@@ -82,7 +82,7 @@ desktop/src/
 pathrelay/src/
   domain/     cipher, key, session     Encryption, and refusing copies and old packets
               protocol                 What the messages look like
-              measure, select          How fast each path is, and which two to use
+              measure, select          How fast each path is, which two to use, and which one to trade for a new port
               network, riot.txt        Riot's networks
   client/     door, path, prober       The PC's side: the game's ports, the 16 connections, measuring them
               state, report            What they share, and what the app is told
@@ -136,7 +136,7 @@ The database's rules (`server/detour-rules.json`) only open a place to somebody 
 | Riot's networks (`riot.txt`) | Nothing: app, service and server read this one file. Rebuild, raise `ServiceInstaller.Version`, update the server. |
 | What the service does or is started with | Raise `ServiceInstaller.Version`, so that the app replaces the installed one |
 | `settings.txt`, `keys.txt`, `server.txt` | Old files must still be read |
-| The notes for the proof (`Files/NotesFile.cs`) | `tools/proof.py` |
+| The notes for the proof (`Files/NotesFile.cs`), or what counts as one evening (`Proof.cs`) | `tools/proof.py`. `tools/test_proof.py` compares the columns |
 | What decides between the ways (`SpeedCheck.cs`: 5 ms, 10 ms) | The same numbers in `tools/proof.py`, but not while it is collecting: the rule was fixed before the data |
 | The app's name (`Domain/Product.cs`) | The old name goes into `FormerName`, so that PCs move over; `desktop/build.ps1`; raise `ServiceInstaller.Version`. Not the labels in `protocol.rs` and `session.rs`: the server knows those. |
 

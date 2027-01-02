@@ -493,10 +493,12 @@ namespace Skippr.Tests.Fast
     public static class ProofTests
     {
         // A match that Skippr takes over, and in which it has the better ping the whole time.
-        static async Task<FakePc> Match(int looks)
+        static async Task<FakePc> Match(int evenings, DateTime? last = null, DateTime? now = null)
         {
             var pc = new FakePc();
-            pc.Preferences.Looks = looks;
+            pc.Preferences.Evenings = evenings;
+            pc.Preferences.LastLook = last;
+            pc.Clock.Now = now ?? pc.Clock.Now;
             await pc.Switch.Press();
             await pc.Measured(90, 113, 57);
             Expect.Same("On: ", pc.Now, "the relay is faster");
@@ -555,17 +557,17 @@ namespace Skippr.Tests.Fast
             FakePc pc = await Match(3);
             await pc.Measured(40 * 60, 113, 57);
             Expect.Same(1, pc.Tunnel.Downs, "looks: only the first one is for the proof");
-            Expect.Same(4, pc.Preferences.Looks, "counted");
+            Expect.Same(4, pc.Preferences.Evenings, "counted");
             Expect.True(pc.OnNormal <= 90 + 12, "on the slow route for " + pc.OnNormal + " s, and it began with up to 90");
             Note look = pc.Notes.All.SkipWhile(n => n.Way == Way.Normal).First(n => n.Way == Way.Normal);
             Expect.True(look.Since >= 7 && look.Reading.Ping > 100, "nearly all of its ten seconds belong to the normal route: " + look.Since + " s, " + look.Reading.Ping + " ms");
         }
 
-        public static async Task AfterEightLooksThereAreNoMoreOfThem()
+        public static async Task AfterEightEveningsThereAreNoMoreOfThem()
         {
             FakePc pc = await Match(7);
             await pc.Measured(5 * 60, 113, 57);
-            Expect.Same(8, pc.Preferences.Looks);
+            Expect.Same(8, pc.Preferences.Evenings);
             pc = await Match(8);
             await pc.Measured(40 * 60, 113, 57);
             Expect.Same(0, pc.Tunnel.Downs, "looks");
@@ -582,7 +584,21 @@ namespace Skippr.Tests.Fast
                 await pc.Overview.Refresh(true);
             }
             Expect.True(pc.Tunnel.IsUp, "the relay has it again");
-            Expect.Same(3, pc.Preferences.Looks);
+            Expect.Same(3, pc.Preferences.Evenings);
+        }
+
+        public static async Task AnEveningCountsOnce()
+        {
+            DateTime last = new DateTime(2027, 1, 2, 21, 0, 0, DateTimeKind.Local).ToUniversalTime();
+            foreach (double later in new[] { 0.5, 6.5, 7.5, 24 })       // at 21:30 and 3:30 in the same night, at 4:30, and the next evening
+            {
+                FakePc pc = await Match(3, last, last.AddHours(later));
+                await pc.Measured(5 * 60, 113, 57);
+                int more = later < 7 ? 0 : 1;
+                Expect.Same(more, pc.Tunnel.Downs, "looks " + later + " hours after the last one");
+                Expect.Same(3 + more, pc.Preferences.Evenings, "evenings " + later + " hours after the last one");
+                Expect.True(more == 0 ? pc.Preferences.LastLook == last : pc.Preferences.LastLook > last.AddHours(later), "when it was: " + pc.Preferences.LastLook);
+            }
         }
     }
 

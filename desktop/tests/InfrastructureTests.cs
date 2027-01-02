@@ -28,18 +28,20 @@ namespace Skippr.Tests.Fast
         {
             string folder = New("preferences");
             var first = new PreferencesFile(folder);
-            Expect.True(first.Tray && first.Notify && first.Normal == 0 && !first.Greeted && first.Installed == "", "the defaults");
+            Expect.True(first.Tray && first.Notify && first.Normal == 0 && !first.Greeted && first.Installed == "" && first.Evenings == 0 && first.LastLook == null, "the defaults");
             first.Installed = "ABC";
             first.Tray = false;
             first.Normal = 146.2;
             first.Greeted = true;
-            first.Looks = 3;
+            first.Evenings = 3;
+            first.LastLook = new DateTime(2027, 1, 2, 21, 5, 7, DateTimeKind.Utc);
             var again = new PreferencesFile(folder);
-            Expect.True(again.Installed == "ABC" && !again.Tray && again.Notify && again.Normal == 146.2 && again.Greeted && again.Looks == 3, "what was saved");
+            Expect.True(again.Installed == "ABC" && !again.Tray && again.Notify && again.Normal == 146.2 && again.Greeted && again.Evenings == 3, "what was saved");
+            Expect.True(again.LastLook == first.LastLook && again.LastLook.Value.Kind == DateTimeKind.Utc, "the last look: " + again.LastLook);
             string none = Path.Combine(Run.Folder, "a PC without a key", "data");
             new PreferencesFile(none).Tray = false;
             Expect.True(!new PreferencesFile(none).Tray, "the first thing to be saved makes the folder");
-            Expect.Same("installed=ABC\r\ntray=no\r\nnotify=yes\r\nnormal=146.2\r\ngreeted=yes\r\nlooks=3\r\n", File.ReadAllText(Path.Combine(folder, "settings.txt")), "the file that older versions know");
+            Expect.Same("installed=ABC\r\ntray=no\r\nnotify=yes\r\nnormal=146.2\r\ngreeted=yes\r\nevenings=3\r\nlooked=2027-01-02T21:05:07Z\r\n", File.ReadAllText(Path.Combine(folder, "settings.txt")), "the file that older versions know");
         }
 
         public static void TheNotesOfAMonthAreInOneFile()
