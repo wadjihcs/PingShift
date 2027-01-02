@@ -65,7 +65,7 @@ namespace Skippr.Tests.Window
         public void Dispose() { Main.Window.Close(); }
 
         /// <summary>Everything in the window, in its real size.</summary>
-        public FrameworkElement All { get { return (FrameworkElement)((Viewbox)Main.Window.Content).Child; } }
+        public FrameworkElement Whole { get { return (FrameworkElement)((Viewbox)Main.Window.Content).Child; } }
 
         /// <summary>The pages that can be seen right now.</summary>
         public string Shown { get { return string.Join(" and ", Pages.Where(p => p.View.Visibility == Visibility.Visible).Select(p => p.Title)); } }
@@ -100,7 +100,7 @@ namespace Skippr.Tests.Window
             return image;
         }
 
-        public void Shoot(string name) { Save(name, Picture(All)); }
+        public void Shoot(string name) { Save(name, Picture(Whole)); }
 
         public static void Shoot(string name, FrameworkElement what, double width, double height)
         {
@@ -198,7 +198,7 @@ namespace Skippr.Tests.Window
         {
             using (var s = new Screen())
             {
-                List<RadioButton> menu = Screen.All<RadioButton>(s.All).ToList();
+                List<RadioButton> menu = Screen.All<RadioButton>(s.Whole).ToList();
                 Expect.SameList(new[] { "Home", "Games", "Routes", "Test", "Settings" }, menu.Select(b => (string)b.Content));
                 Expect.Same("Home", s.Shown, "at the start");
                 menu[3].IsChecked = true;
@@ -218,7 +218,7 @@ namespace Skippr.Tests.Window
         {
             Screen.Pass(0.7);
             var dot = new byte[4];
-            Screen.Picture(s.All).CopyPixels(new Int32Rect(1113, 640, 1, 1), dot, 4, 0);
+            Screen.Picture(s.Whole).CopyPixels(new Int32Rect(1113, 640, 1, 1), dot, 4, 0);
             return dot[0] > 200 && dot[3] == 255;
         }
 
@@ -277,7 +277,7 @@ namespace Skippr.Tests.Window
 
         static byte[] Dots(Screen s)
         {
-            RenderTargetBitmap image = Screen.Picture(s.All);
+            RenderTargetBitmap image = Screen.Picture(s.Whole);
             var dots = new byte[image.PixelHeight * image.PixelWidth * 4];
             image.CopyPixels(dots, image.PixelWidth * 4, 0);
             return dots;

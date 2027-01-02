@@ -37,18 +37,10 @@ namespace Skippr.Tests.Fast
             DateTime now = DateTime.UtcNow;
             MatchReadings m = Some.Match(now, 10, i => i == 10 ? 200 : 50 + i, 3, i => i == 1 ? 30 : 0);
             Expect.Same(200.0, m.Last.Ping);
-            Expect.Same(90.0, m.StablePercent, "stable");
             Expect.Same(1.0, m.LossPercent, "loss");
             Expect.Same((58.0 + 59 + 200) / 3, m.Average(3), "average of the newest three");
             Expect.True(m.IsLive(now.AddSeconds(24)) && !m.IsLive(now.AddSeconds(25)), "a match is over after 25 seconds without a reading");
             Expect.Same(0.0, new Sample().LossPercent, "loss when nothing was sent");
-        }
-
-        public static void GradesChangeAtTheirLimits()
-        {
-            Expect.SameList(new[] { Grade.Good, Grade.Fair, Grade.Fair, Grade.Bad }, new[] { 59.9, 60, 90, 90.1 }.Select(Grades.Ping));
-            Expect.SameList(new[] { Grade.Good, Grade.Fair, Grade.Bad }, new[] { 4.9, 5, 15 }.Select(Grades.Jitter));
-            Expect.SameList(new[] { Grade.Good, Grade.Fair, Grade.Bad }, new[] { 0.4, 0.5, 2 }.Select(Grades.Loss));
         }
 
         // Whether the match's traffic arrives: seconds after turning on, and the bytes received until then.

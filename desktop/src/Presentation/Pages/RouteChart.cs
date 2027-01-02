@@ -6,6 +6,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using Skippr.Domain;
 using Skippr.Presentation.Steel;
 
 namespace Skippr.Presentation.Pages

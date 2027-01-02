@@ -37,9 +37,5 @@ namespace Skippr.UseCases
         public bool Ready { get { return Access.Ready; } }
         /// <summary>Another program carries the game, so the relay can't.</summary>
         public bool Blocked { get { return State == RelayState.Off && Other != null; } }
-        /// <summary>Whether the game takes another way than the provider's.</summary>
-        public bool Helped { get { return State.Carries() || Blocked; } }
-        /// <summary>The colour of the running match's ping.</summary>
-        public Grade PingGrade { get { return Live ? Grades.Ping(Match.Last.Ping) : Grade.None; } }
     }
 }

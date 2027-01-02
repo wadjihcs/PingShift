@@ -39,16 +39,6 @@ namespace Skippr.Domain
         /// <summary>The share of packets lost in these readings, in percent.</summary>
         public double LossPercent { get { return new Sample { Lost = Samples.Sum(s => s.Lost), Sent = Samples.Sum(s => s.Sent) }.LossPercent; } }
 
-        /// <summary>The share of readings within 15 ms of the middle one, in percent.</summary>
-        public double StablePercent
-        {
-            get
-            {
-                double middle = Statistics.Median(Samples.Select(s => s.Ping));
-                return 100.0 * Samples.Count(s => Math.Abs(s.Ping - middle) <= 15) / Samples.Count;
-            }
-        }
-
         /// <summary>The average ping of the newest readings.</summary>
         public double Average(int newest) { return Samples.Skip(Samples.Count - newest).Average(s => s.Ping); }
     }
