@@ -36,6 +36,9 @@ namespace Skippr.Tests.Fast
             first.Looks = 3;
             var again = new PreferencesFile(folder);
             Expect.True(again.Installed == "ABC" && !again.Tray && again.Notify && again.Normal == 146.2 && again.Greeted && again.Looks == 3, "what was saved");
+            string none = Path.Combine(Run.Folder, "a PC without a key", "data");
+            new PreferencesFile(none).Tray = false;
+            Expect.True(!new PreferencesFile(none).Tray, "the first thing to be saved makes the folder");
             Expect.Same("installed=ABC\r\ntray=no\r\nnotify=yes\r\nnormal=146.2\r\ngreeted=yes\r\nlooks=3\r\n", File.ReadAllText(Path.Combine(folder, "settings.txt")), "the file that older versions know");
         }
 

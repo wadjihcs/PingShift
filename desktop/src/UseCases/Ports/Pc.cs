@@ -23,6 +23,9 @@ namespace Skippr.UseCases.Ports
     /// <summary>Keeps the notes about each match on this PC. One that can't be kept is no reason to stop.</summary>
     public interface INotes { void Add(Note note); }
 
+    /// <summary>Puts a text where the user can paste it from. It returns false if that didn't work, because another program uses the clipboard.</summary>
+    public interface IClipboard { bool Copy(string text); }
+
     /// <summary>Whether Windows opens the app when it starts.</summary>
     public interface IAutoStart { bool On { get; set; } }
 

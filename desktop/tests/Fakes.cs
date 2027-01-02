@@ -148,6 +148,13 @@ namespace Skippr.Tests
         public void Add(Note note) { All.Add(note); }
     }
 
+    class FakeClipboard : IClipboard
+    {
+        public bool Busy;
+        public string Text;
+        public bool Copy(string text) { if (!Busy) Text = text; return !Busy; }
+    }
+
     class FakeAutoStart : IAutoStart { public bool On { get; set; } }
 
     class FakeProbe : INetworkProbe

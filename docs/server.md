@@ -91,6 +91,8 @@ How to rebuild the app is in the [README](../README.md).
 
 ## 4. Test it before a real match
 
+Since version 0.6 the app collects the better proof by itself during normal matches: `python tools\proof.py` reads it. The steps below are the older way, by hand.
+
 Use the Practice Tool: switching the relay can disconnect the game for a moment.
 
 1. Start `tools/log-relay.ps1 -Relay RELAY_IP`.

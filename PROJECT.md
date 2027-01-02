@@ -1,6 +1,6 @@
 # Skippr: the whole project in one file
 
-As of 2 January 2027, version 0.4. This file explains the project from start to finish. Keys, passwords, the server's address and the
+As of 2 January 2027, version 0.6. This file explains the project from start to finish. Keys, passwords, the server's address and the
 database's address are left out on purpose.
 
 **Contents**
@@ -107,7 +107,8 @@ There is also a picture: [docs/parts.svg](docs/parts.svg).
 5. **It keeps checking.** If a path gets worse, another one replaces it. If Skippr is more than 15 ms slower than your normal route was for 30 seconds, the
    normal route takes over and the comparison starts again.
 6. **It looks back at your normal route.** If your ping through Skippr is 70 ms or more, the match goes back to its normal route for about ten seconds: two minutes
-   after Skippr took over, then every 20 minutes. If that route has recovered, the match stays there. If not, Skippr takes it again at once.
+   after Skippr took over, then every 20 minutes. If that route has recovered, the match stays there. If not, Skippr takes it again at once. In the first eight
+   matches the first look comes in any case, because Skippr is collecting proof (chapter 15).
 7. **The match ends.** The paths close and the app is "Ready" again.
 
 **If something breaks, you are back on your normal route.** pathrelay ends after 10 silent seconds, and the Windows service gives the address back as soon as
@@ -150,7 +151,7 @@ leave the PC. The address is never saved, so a restart of Windows clears it.
 
 | Rule | Value |
 |---|---|
-| Only if the ping through Skippr is at least | 70 ms |
+| Only if the ping through Skippr is at least | 70 ms. The first look of a match comes in any case until eight matches had one (`UseCases/Proof.cs`) |
 | First look, and the ones after it | after 2 minutes, then every 20 |
 | The normal route keeps the match if it is better by at least | 5 ms, in two of League's readings in a row |
 | Skippr gets it back later if the route is worse than Skippr was by more than | 15 ms, in two readings in a row |
@@ -239,8 +240,8 @@ server knows them by that name.
 - **The Windows service checks every order,** because any program of this user could start it. Its copy lies in a folder only administrators can change.
 - **Google can't read anything.** Packets are encrypted before they get there. PC and server meet under a name of 64 characters that is a one-way hash of the key.
 
-**What is stored about players:** no names, no matches and no addresses. The server's log only says when something starts or fails. Google's database keeps the last encrypted message of each path.
-As with any internet service, Microsoft and Google can see which addresses connect.
+**What is stored about players:** on the server no names, no matches and no addresses. The server's log only says when something starts or fails. Google's database keeps the last encrypted message of each path.
+As with any internet service, Microsoft and Google can see which addresses connect. The notes for the proof stay on the player's own PC.
 
 **Weak points, honestly:**
 
@@ -298,6 +299,9 @@ It looks at four places, from your home outwards, and is light enough to run dur
 | Links abroad | 16 connections at once to a public DNS server | 12 or more under 70 ms |
 | Skippr server | The fastest path in use | up to 90 ms |
 
+After the test, **Copy report** puts everything a helper needs on the clipboard, as one chat message: versions, state, ping, the four results, the routes and the last 30
+readings. It holds no address, no folder, no name and no key. Skippr never sends it anywhere.
+
 ### Settings
 
 | Switch | At first |
@@ -319,6 +323,7 @@ nobody knows the real course of the cables.
 | `%LOCALAPPDATA%\Programs\Skippr` | The app, pathrelay, `server.txt`, and a copy of the installer |
 | `%LOCALAPPDATA%\Skippr\keys.txt`, `relay.key` | This PC's key. **Don't delete it:** the server only knows this one |
 | `%LOCALAPPDATA%\Skippr\settings.txt` | The settings, the average of your normal route, and whether the long start animation was shown |
+| `%LOCALAPPDATA%\Skippr\proof-2027-01.csv`, one for each month | The notes for the proof: League's readings next to Skippr's. About 1 MB a month |
 | `C:\Program Files\Skippr\Skippr.exe` | The service's own copy |
 | Windows service `Skippr` | Only runs while a match goes through Skippr. "Stopped" is normal otherwise |
 
@@ -334,16 +339,16 @@ nobody knows the real course of the cables.
 
 ## 10. The installer
 
-`Skippr-Setup.exe` is one file of about 1 MB and a program of its own. The one with the silver design is version 0.5.0.
+`Skippr-Setup.exe` is one file of about 1 MB and a program of its own. The newest is version 0.6.0.
 
 - It installs for one user and needs no permission. Only the Windows service asks, the first time you turn Skippr on.
 - It is the same file for everybody. It holds the server's address but never a key.
 - On a new PC it asks for the key the server made for it, and doesn't install without one.
 - It closes the running app by itself, but never during a match.
-- Removing works from Windows' **Installed apps**. It keeps your key and settings unless you say otherwise.
+- Removing works from Windows' **Installed apps**. It keeps your key and settings unless you say otherwise, and asks once more before it deletes a key.
 
 **Giving Skippr to someone else:** get their key from the server (`pc1.txt` to `pc7.txt`), and send them the two lines privately together with the installer.
-Never send them your own key. The steps are in [docs/server.md](docs/server.md).
+Never send them your own key. The steps are in [docs/server.md](docs/server.md), also for a PC that lost its key.
 
 ## 11. The server
 
@@ -362,6 +367,7 @@ Never send them your own key. The steps are in [docs/server.md](docs/server.md).
 |---|---|
 | `/root/relay/clients.conf` | The list of keys. A `#` in front of a line takes that PC off |
 | `/root/relay/pc1.txt` to `pc7.txt` | Keys for the other PCs |
+| `/root/relay/pc0.txt` | The first PC's key, in case it gets lost. Comes with the next server update |
 | `/root/setup.log` | The setup's log. It ends with READY |
 | Service `pathrelay` | The relay |
 | Service `skippr-detour` | The way through Google |
@@ -430,14 +436,14 @@ The server can keep up: with 8 simulated players who all play through Google at 
 
 | Part | Lines |
 |---|---|
-| App (C#, XAML) | 9,131 |
-| Installer | 592 |
-| App tests | 3,282 |
+| App (C#, XAML) | 9,467 |
+| Installer | 583 |
+| App tests | 3,526 |
 | pathrelay (Rust), with the tests inside its files | 2,341 |
 | pathrelay's tests with real connections | 615 |
 | pathrelay's checks by other programs (Python) | 273 |
-| Server scripts | 381 |
-| Measuring scripts | 427 |
+| Server scripts | 401 |
+| Measuring scripts | 552 |
 
 ### How it is arranged
 
@@ -474,7 +480,8 @@ What every file does, and what has to change together: [docs/architecture.md](do
 
 | Script | What for |
 |---|---|
-| `tools/log-relay.ps1`, `compare.py` | Compares a match with Skippr on and off |
+| `tools/proof.py` | Does Skippr help? Reads the notes the app keeps about every match |
+| `tools/log-relay.ps1`, `compare.py` | The older comparison by hand, with Skippr on and off in turns |
 | `tools/paths.py` | Does each connection get its own fast or slow path? |
 | `tools/servers.py` | Which place would be fastest for a server right now? |
 | `tools/firebase_road.py` | How fast is the way through Google, there and back? |
@@ -496,7 +503,7 @@ powershell -ExecutionPolicy Bypass -File desktop\setup\build.ps1
 
 | Tests | Result |
 |---|---|
-| App: rules, windows, start animation, pictures, start, real relay | 140 of 140 passed, and all layers stand on their own |
+| App: rules, windows, start animation, pictures, start, real relay | 155 of 155 passed, and all layers stand on their own |
 | pathrelay: inside its files | 32 of 32 passed |
 | pathrelay: simulated networks | 5 of 5 passed |
 | pathrelay: real server with players | 8 of 8 passed. Also in all 12 runs on an overloaded PC |
@@ -515,14 +522,20 @@ Ping as League measured it. "Median" is the middle value.
 | 29 Dec, 15:30 | 43 ms | 57 to 60 ms | In the afternoon the normal route was faster. This version didn't compare yet |
 | 29 Dec, 21:41 | 102 ms median | not used | Skippr's paths were as slow that evening |
 | 31 Dec, 21:48 | 64 ms after switching off | 337 to 395 ms | Every way to Azure was bad. This led to the comparison and the way through Google |
+| 1 Jan, 20:59 | 100 ms before the change | **91 ms** | Took over by itself. A small gain |
 | 1 Jan, 21:19 | 129 ms (first 1.7 min) | **89 ms** (20 min) | Took over by itself |
 | 1 Jan, 23:29 | 159 ms at the start, 66 ms at the end | **65 ms** | Took over by itself. The normal route recovered later |
 
-**What this shows:** on 1 January Skippr helped twice, by about 40 and 90 ms. In the second match the normal route recovered at an unknown moment, so Skippr's share of
-the gain isn't certain for the whole match.
+**What this shows:** on 1 January Skippr took over in three matches, and the ping after that was about 10, 40 and 90 ms lower. That isn't proof yet. What the normal route took before
+the change flatters Skippr, because it only takes over in a bad moment, and in the last match the normal route recovered at an unknown time.
 
-**What is still missing:** a fair comparison in the same evening, switching between both ways several times. The goal set for it is a ping at least 15 ms lower in the
-bad moments (95th percentile), or clearly less loss.
+**How it gets proven.** From version 0.6 on, Skippr notes every reading of League's next to its own measurements. In the first eight matches that it takes over, it also gives the game back to the
+normal route for one reading after two minutes. That is the fair comparison: the same match, seconds apart. The rule was fixed before there was any data:
+
+- **Skippr helps** if the normal route was at least 5 ms slower in 7 of the first 8 looks, and these come from at least 4 evenings. Luck alone does that in 3.5 % of all tries.
+- **Its estimate is good** if half of the readings are within 5 ms of it, and 90 % within 15.
+
+`python tools\proof.py` gives the verdict at any time. With three or four bad matches a week it takes three to five weeks.
 
 **The best that can be expected:** the match server takes about 42 ms on a perfect day. Skippr's way over Brussels adds about 10 ms, so it can't beat a good normal route.
 It is for the bad evenings.
@@ -564,7 +577,7 @@ it the app was dark blue, with cyan and green. Another preview, `docs/design/app
 | Only one copy through Google | Half the data, but the worst moments go from 135 to over 226 ms |
 | A shorter packet | Saves a few bytes of about 209, and every PC and the server would have to change on the same day |
 
-All 207 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
+All 215 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 ## 18. History
 
@@ -575,7 +588,7 @@ All 207 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 | 29 Dec | The server in Brussels, our own encrypted tunnel, the first real match, the new structure, the name Skippr, the installer |
 | 31 Dec | A bad evening: Skippr now compares both ways, and has 4 paths through Google |
 | 1 Jan 2027 | Two evening matches where Skippr took over by itself. Logo, start animation and the silver design |
-| 2 Jan | This file. Two outside reviews were checked point by point against the code and new measurements. Skippr now looks back at the normal route. The silver design is built into the app |
+| 2 Jan | This file. Two outside reviews were checked point by point against the code and new measurements. Skippr now looks back at the normal route. The silver design is built into the app. Skippr collects its own proof, and is ready for other PCs: League in any folder, lost keys, a report to send |
 
 ## 19. Limits, risks and open points
 
@@ -595,7 +608,7 @@ All 207 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 **Open**
 
-- The fair evening comparison from chapter 15.
+- The proof from chapter 15. Skippr is collecting it.
 - The full text from `--server-update` hasn't run on a server since the way through Google was added. Only that part was installed by hand.
 - The secret keys should be replaced once, because they were shown in a chat during the work. Best before anyone else gets a key.
 - Two empty resource groups in Azure can be deleted.
@@ -604,7 +617,7 @@ All 207 decisions with their reasons: [docs/decisions.md](docs/decisions.md).
 
 1. Install the new version and try it in a match.
 2. See on real bad evenings what the looks back at the normal route win and cost (decision 180).
-3. Do the fair comparison on the next bad evening.
+3. Play normally until eight matches had their look, then run `tools\proof.py`.
 4. Before friends play with it regularly: let the paths through Google use less, for example two instead of four while they aren't needed.
 5. Later: more games, starting with Teamfight Tactics. A second server only if it costs nothing and isn't reached through Microsoft's network.
 

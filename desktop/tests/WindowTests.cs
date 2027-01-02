@@ -51,7 +51,7 @@ namespace Skippr.Tests.Window
         public Screen()
         {
             Games = new GamesPage(Theme, new GameFinder(new RiotGames(), new SteamGames()));
-            Test = new TestPage(Theme, new Diagnosis(new FakeProbe { Links = new Queue<double?>(Enumerable.Range(0, 16).Select(i => (double?)(i < 6 ? 41 : 128))) }, Pc.Switch, Pc.Connection));
+            Test = new TestPage(Theme, new Diagnosis(new FakeProbe { Links = new Queue<double?>(Enumerable.Range(0, 16).Select(i => (double?)(i < 6 ? 41 : 128))) }, Pc.Switch, Pc.Connection), new Report(Pc.Clock, "Skippr"), new FakeClipboard());
             Pages = new IPage[] { new HomePage(Theme, Assets), Games, new RoutesPage(Theme), Test, new SettingsPage(Theme, Pc.Preferences, new FakeAutoStart()) };
             Main = new MainWindow(Theme, Assets, Pages);
             System.Windows.Window w = Main.Window;

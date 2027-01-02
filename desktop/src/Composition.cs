@@ -56,7 +56,7 @@ namespace Skippr
             var overview = new Overview(connection, relaySwitch, log, league, servers, normal, proof, new Announcer(league, preferences, toasts), clock);
 
             var window = new MainWindow(theme, assets, new HomePage(theme, assets), new GamesPage(theme, new GameFinder(new RiotGames(), new SteamGames())), new RoutesPage(theme),
-                new TestPage(theme, new Diagnosis(new NetworkProbe(), relaySwitch, connection)), new SettingsPage(theme, preferences, new AutoStart(EmbeddedAssets.Program)));
+                new TestPage(theme, new Diagnosis(new NetworkProbe(), relaySwitch, connection), new Report(clock, Product.Name + " " + Versions.App + ", Windows build " + Versions.Windows), new TextClipboard()), new SettingsPage(theme, preferences, new AutoStart(EmbeddedAssets.Program)));
             Application.Current.MainWindow = window.Window;
 
             var desktop = new DesktopApp(overview, relaySwitch, preferences, prompt, toasts, window, new MiniWindow(theme), new TrayIcon(EmbeddedAssets.Program));

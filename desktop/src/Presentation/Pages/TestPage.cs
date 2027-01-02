@@ -7,6 +7,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using Skippr.Domain;
 using Skippr.UseCases;
+using Skippr.UseCases.Ports;
 
 namespace Skippr.Presentation.Pages
 {
@@ -14,22 +15,31 @@ namespace Skippr.Presentation.Pages
     public class TestPage : IPage, IArrives, IMoves
     {
         const int NotRunning = -1;
+        const string CopyReport = "Copy report";
+        static readonly TimeSpan Said = TimeSpan.FromSeconds(2);
         readonly Diagnosis diagnosis;
+        readonly Report report;
+        readonly IClipboard clipboard;
         readonly View view;
-        readonly Button run;
+        readonly Button run, copy;
         readonly TextBlock heading, text;
         readonly TestRow[] rows;
         readonly TestTrack track = new TestTrack();
         readonly Finding[] found;               // null where nothing was measured yet
-        int running = NotRunning;
+        int running = NotRunning, copies;
+        string results;                         // the finished test, for the report
         bool failed, wasOn, moving = true;
         Status now;
 
-        public TestPage(Theme theme, Diagnosis diagnosis)
+        public TestPage(Theme theme, Diagnosis diagnosis, Report report, IClipboard clipboard)
         {
             this.diagnosis = diagnosis;
+            this.report = report;
+            this.clipboard = clipboard;
             view = theme.Load("Test.xaml");
             run = view.Get<Button>("Run");
+            copy = view.Get<Button>("Copy");
+            copy.Content = CopyReport;
             heading = view.Get<TextBlock>("Heading");
             text = view.Get<TextBlock>("Text");
             rows = diagnosis.Steps.Select(s => new TestRow(theme, s.Name)).ToArray();
@@ -37,6 +47,7 @@ namespace Skippr.Presentation.Pages
             foreach (TestRow row in rows) view.Get<Panel>("Rows").Children.Add(row);
             view.Get<Grid>("Results").Children.Insert(0, track);
             run.Click += async (o, e) => await Run();
+            copy.Click += async (o, e) => await Copy();
         }
 
         public string Title { get { return "Test"; } }
@@ -80,12 +91,26 @@ namespace Skippr.Presentation.Pages
             running = NotRunning;
             run.IsEnabled = true;
             if (focused) run.Focus();           // a button that is off loses it
+            results = report.Test(Answer().Heading, diagnosis.Steps.Select(s => s.Name), found);
             Show();
         }
 
+        // The button itself says whether it worked, and goes back to its own words after a moment.
+        async Task Copy()
+        {
+            copy.Content = clipboard.Copy(report.Of(now, results)) ? "Copied" : "Couldn't copy";
+            Announce(copy);
+            int mine = ++copies;
+            await Task.Delay(Said);
+            if (mine == copies) copy.Content = CopyReport;
+        }
+
+        TestAnswer Answer() { return running != NotRunning ? TestAnswer.Running : failed ? TestAnswer.Failed : found.Contains(null) ? TestAnswer.Before : TestAnswer.Of(found, now); }
+
         void Show()
         {
-            TestAnswer answer = running != NotRunning ? TestAnswer.Running : failed ? TestAnswer.Failed : found.Contains(null) ? TestAnswer.Before : TestAnswer.Of(found, now);
+            TestAnswer answer = Answer();
+            copy.Visibility = running != NotRunning || results == null ? Visibility.Collapsed : Visibility.Visible;
             track.Stops = rows.Select((r, i) => StopOf(i, answer)).ToArray();
             for (int i = 0; i < rows.Length; i++)
             {
@@ -114,9 +139,9 @@ namespace Skippr.Presentation.Pages
         }
 
         // A screen reader says it without being asked.
-        static void Announce(TextBlock text)
+        static void Announce(UIElement said)
         {
-            AutomationPeer peer = UIElementAutomationPeer.FromElement(text);
+            AutomationPeer peer = UIElementAutomationPeer.FromElement(said);
             if (peer != null) peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
         }
     }

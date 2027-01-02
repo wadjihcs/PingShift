@@ -37,10 +37,14 @@ namespace Skippr.Infrastructure.Files
         // If it can't be saved, the choice still counts until the app closes.
         void Save()
         {
-            SafeFiles.Try(() => File.WriteAllLines(file, new[]
+            SafeFiles.Try(() =>
             {
-                "installed=" + installed, "tray=" + Word(tray), "notify=" + Word(notify), "normal=" + normal.ToString("0.0", CultureInfo.InvariantCulture), "greeted=" + Word(greeted), "looks=" + looks
-            }));
+                Directory.CreateDirectory(Path.GetDirectoryName(file));
+                File.WriteAllLines(file, new[]
+                {
+                    "installed=" + installed, "tray=" + Word(tray), "notify=" + Word(notify), "normal=" + normal.ToString("0.0", CultureInfo.InvariantCulture), "greeted=" + Word(greeted), "looks=" + looks
+                });
+            });
         }
 
         static string Word(bool on) { return on ? "yes" : "no"; }

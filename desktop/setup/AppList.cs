@@ -1,4 +1,3 @@
-using System.Reflection;
 using Microsoft.Win32;
 using Skippr.Domain;
 using Skippr.Infrastructure;
@@ -13,7 +12,7 @@ namespace Skippr.Setup
             using (RegistryKey entry = Registry.CurrentUser.CreateSubKey(places.Apps + "\\" + Product.Name))
             {
                 entry.SetValue("DisplayName", Product.Name);
-                entry.SetValue("DisplayVersion", Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
+                entry.SetValue("DisplayVersion", Versions.App);
                 entry.SetValue("DisplayIcon", places.App);
                 entry.SetValue("Publisher", Product.Name);
                 entry.SetValue("InstallLocation", places.Program);

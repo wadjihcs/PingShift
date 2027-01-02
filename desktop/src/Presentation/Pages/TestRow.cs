@@ -9,7 +9,6 @@ namespace Skippr.Presentation.Pages
     class TestRow : Grid
     {
         static readonly double[] Columns = { 44, 164, 122, 124, 208 };
-        static readonly string Unknown = new Finding(Grade.None, "").Loss;
         readonly Theme theme;
         readonly TextBlock ping, loss, result;
         readonly Scanner scanner = new Scanner { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
@@ -43,7 +42,7 @@ namespace Skippr.Presentation.Pages
         public void Show(Finding f, bool slow)
         {
             bool tested = f.Grade != Grade.None;
-            Show(tested ? f.Ping : "", !tested ? "" : f.Loss == Unknown ? Unknown : f.Loss + " lost", f.Text, slow ? Tone.White : Tone.Silver);
+            Show(tested ? f.Ping : "", tested ? f.Lost : "", f.Text, slow ? Tone.White : Tone.Silver);
             foreach (TextBlock t in new[] { ping, loss, result }) t.FontWeight = slow ? FontWeights.SemiBold : FontWeights.Normal;
         }
 

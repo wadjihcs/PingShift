@@ -515,3 +515,6 @@
 212. **A lost key can be had again, and a wrong one isn't made in silence.** Without `keys.txt`, the app made a new key that the server didn't know, so nothing ever answered and nobody could see why. Now it only makes one while there is no server
     built in. Otherwise it says that the key is missing, and the installer asks for it. The server keeps the first PC's key in `pc0.txt` like the others, and the installer takes place 0 too.
 213. **Removing the key takes a second question.** It was one switch in the removal window, and it happened by mistake once. The second window says what it costs, and its main button keeps the key.
+214. **A friend can send a report with one button.** After the lag test, **Copy report** puts one chat message on the clipboard: versions, state, ping, the four results, the routes and the last 30 readings. It holds no address, folder,
+    name or key, and is under 2000 characters, which is what Discord takes. It is never sent by itself. The button only shows once there is a result, so nobody sends a report without the test.
+215. **Version 0.6.0:** the proof log, and what other PCs need: League in any folder, a key that can be had again, the report.

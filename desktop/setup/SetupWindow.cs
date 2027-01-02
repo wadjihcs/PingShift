@@ -1,11 +1,11 @@
 using System;
-using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Skippr.Domain;
+using Skippr.Infrastructure;
 using Skippr.Presentation;
 using Skippr.Presentation.Steel;
 
@@ -38,7 +38,7 @@ namespace Skippr.Setup
             Window = (Window)view.Root;
             Window.FontFamily = theme.Text;
             Window.Title = Name;
-            view.Get<TextBlock>("Version").Text = "Version " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+            view.Get<TextBlock>("Version").Text = "Version " + Versions.App;
             view.Get<Viewbox>("Emblem").Child = emblem;
             back = view.Get<BackPlate>("Back");
             heading = view.Get<TextBlock>("Heading");

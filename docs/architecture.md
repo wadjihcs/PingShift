@@ -32,22 +32,24 @@ desktop/src/
 | | `LookBack` | When does a match on the relay look back at its normal route, and does it stay there? |
 | | `MatchServers`, `Networks` | Which servers the relay takes, and which addresses are Riot's |
 | | `MatchReadings`, `Statistics`, `Ways` | League's readings, what they add up to, and which of them went through Skippr |
+| | `Note` | One reading next to what Skippr measured at the same time, for the proof |
 | | `RelayServer`, `PathStatus`, `Route`, `RelayState`, `Finding`, `Grade`, `Game` | What the rest talks about |
 | UseCases | `RelaySwitch` | The power button, the change to the faster way, and switching off when something is wrong |
 | | `RelayConnection` | Relay first, then the tunnel to it; closing it again |
 | | `Overview` | One look every two seconds, and everything there is to show (`Status`) |
+| | `Proof` | Notes every reading, and asks for a look at the normal route in the first eight matches |
 | | `NormalRoute`, `Announcer`, `Diagnosis` | The ping to compare with, the message when League opens, the lag test |
 | Infrastructure | `Service/` | The Windows service: install it, switch it, take and give back the address |
 | | `Relay/` | Runs pathrelay and reads its status line; the PC's end of the detour through Google |
-| | `League/`, `Games/` | Reads League's log and programs; finds installed games |
-| | `Files/` | Where the app's folder is; settings, key, server address, and what is built into the program |
-| | `Network/`, `AutoStart`, `SystemClock` | Pings, other programs' tunnels, start with Windows, time |
+| | `League/`, `Games/` | Reads League's log and programs, and where Riot's client has installed them; finds installed games |
+| | `Files/` | Where the app's folder is; settings, notes for the proof, key, server address, and what is built into the program |
+| | `Network/`, `AutoStart`, `SystemClock`, `Versions` | Pings, other programs' tunnels, start with Windows, time, what runs here |
 | Presentation | `Theme` | Colours and the look of buttons, switches and text, once for all windows |
 | | `Wording` | Every sentence about a state, once for window and tray |
 | | `Steel/` | What everything drawn by hand is made of: metal plates, edges, the lettering, the curves things move by |
 | | `Shell/` | The window: its metal and its shape, the menu, the change of pages, the question window. `DesktopApp` connects it all with the use cases |
 | | `Instruments/` | What is on the metal: the dial, the state, the ping, the last minutes |
-| | `Home/`, `Pages/` | The map; the pages Games, Routes, Test and Settings |
+| | `Home/`, `Pages/` | The map; the pages Games, Routes, Test and Settings. `Report` is what the Test page copies |
 | | `Start/` | The start animation |
 | | `Tray/` | The icon next to the clock, its small window and the messages in the corner |
 
@@ -129,6 +131,8 @@ The database's rules (`server/detour-rules.json`) only open a place to somebody 
 | Riot's networks (`riot.txt`) | Nothing: app, service and server read this one file. Rebuild, raise `ServiceInstaller.Version`, update the server. |
 | What the service does or is started with | Raise `ServiceInstaller.Version`, so that the app replaces the installed one |
 | `settings.txt`, `keys.txt`, `server.txt` | Old files must still be read |
+| The notes for the proof (`Files/NotesFile.cs`) | `tools/proof.py` |
+| What decides between the ways (`SpeedCheck.cs`: 5 ms, 10 ms) | The same numbers in `tools/proof.py`, but not while it is collecting: the rule was fixed before the data |
 | The app's name (`Domain/Product.cs`) | The old name goes into `FormerName`, so that PCs move over; `desktop/build.ps1`; raise `ServiceInstaller.Version`. Not the labels in `protocol.rs` and `session.rs`: the server knows those. |
 
 ## Limits on purpose

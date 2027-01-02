@@ -7,6 +7,8 @@ namespace Skippr.Domain
 
         public readonly string Ping, Loss, Text;
         public readonly Grade Grade;
+        /// <summary>The loss in words.</summary>
+        public string Lost { get { return Loss == Unknown ? Unknown : Loss + " lost"; } }
 
         public Finding(Grade grade, string text, string ping = Unknown, string loss = Unknown)
         {

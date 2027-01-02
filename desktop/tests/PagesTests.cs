@@ -167,11 +167,13 @@ namespace Skippr.Tests.Window
 
         static Status Now(bool on) { return new Status { Access = new Access(new RelayServer("203.0.113.7", ""), null), TurnedOn = on, State = on ? RelayState.On : RelayState.Off }; }
 
-        static TestPage Test(params Func<Task<Finding>>[] steps)
+        static TestPage Test(params Func<Task<Finding>>[] steps) { return Test(new FakeClipboard(), steps); }
+
+        static TestPage Test(FakeClipboard clipboard, params Func<Task<Finding>>[] steps)
         {
             var diagnosis = new Diagnosis(null, null, null);
             for (int i = 0; i < steps.Length; i++) diagnosis.Steps[i] = new DiagnosisStep(diagnosis.Steps[i].Name, steps[i]);
-            var page = new TestPage(Screen.Theme, diagnosis);
+            var page = new TestPage(Screen.Theme, diagnosis, new Report(new FakeClock(), "Skippr 9.8.7"), clipboard);
             page.Draw(Now(false));
             return page;
         }
@@ -215,6 +217,35 @@ namespace Skippr.Tests.Window
             Has(page.View, "43 to 129 ms");
             Has(page.View, "Skippr is on and uses the fastest ones");
             Expect.True(!Words(page.View).Contains("Turn Skippr on to test it"), "it doesn't ask for what is done already");
+        }
+
+        public static void TheReportCanBeCopiedAfterTheTest()
+        {
+            var clipboard = new FakeClipboard();
+            var wait = new TaskCompletionSource<Finding>();
+            bool again = false;
+            TestPage page = Test(clipboard, Gives(Good), Gives(Good), () => again ? wait.Task : Task.FromResult(Crowded), Gives(NotOn));
+            Button copy = Screen.All<Button>(page.View).Single();
+            Action press = () => copy.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Expect.Same(Visibility.Collapsed, copy.Visibility, "there is nothing to copy yet");
+            Screen.Wait(page.Run());
+            Expect.Same("Visible Copy report", copy.Visibility + " " + copy.Content);
+            page.Draw(Now(true));
+            press();
+            Expect.Same("Copied", copy.Content);
+            foreach (string part in new[] { "Skippr 9.8.7", "Skippr is on.", "The links abroad slow you down", "Links abroad: 43 to 129 ms, 6 % lost, Only 7 of 16 are fast", "Skippr server: Turn Skippr on to test it" })
+                Expect.True(clipboard.Text.Contains(part), "'" + part + "' is missing in: " + clipboard.Text);
+            clipboard.Busy = true;
+            press();
+            Expect.Same("Couldn't copy", copy.Content, "another program keeps the clipboard");
+            Screen.Pass(2.3);
+            Expect.Same("Copy report", copy.Content, "ready for the next time");
+            again = true;
+            Task second = page.Run();
+            Expect.Same(Visibility.Collapsed, copy.Visibility, "the old result is gone, and the new one isn't there yet");
+            wait.SetResult(Good);
+            Screen.Wait(second);
+            Expect.Same(Visibility.Visible, copy.Visibility);
         }
 
         public static void ASwitchThatWindowsRefusesGoesBack()
