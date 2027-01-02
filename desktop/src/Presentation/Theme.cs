@@ -1,53 +1,46 @@
 using System;
 using System.IO;
+using System.Reflection;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
-using Skippr.Domain;
+using Skippr.Presentation.Steel;
 using Skippr.UseCases.Ports;
 
 namespace Skippr.Presentation
 {
     /// <summary>The colours by name. Theme.xaml says what they look like.</summary>
-    public enum Tone { Base, Card, Edge, Raised, Rim, Ink, Dim, Cyan, Good, Mid, Bad, Dots, Black }
+    public enum Tone { Page, Black, Dark, DarkSoft, Gun, Rest, Steel, Quiet, Silver, White, PureWhite, Blue, Lit, BlueHover }
 
     /// <summary>What everything on the screen looks like. Making it gives the look to all windows of the program.</summary>
     public class Theme
     {
-        const string MonoKey = "Mono";
         readonly ResourceDictionary look;
         readonly IAssets assets;
-        public readonly FontFamily Text, Mono;
+        /// <summary>A font of Windows 10 and 11.</summary>
+        public readonly FontFamily Text = new FontFamily("Bahnschrift, Segoe UI");
 
-        /// <summary>app: the folder that holds the fonts.</summary>
-        public Theme(IAssets assets, string app)
+        public Theme(IAssets assets)
         {
             this.assets = assets;
-            var fonts = new Uri(Path.Combine(Path.GetFullPath(app), "fonts") + "\\");
-            Text = new FontFamily(fonts, "./#Space Grotesk, Segoe UI");
-            Mono = new FontFamily(fonts, "./#JetBrains Mono, Consolas");
-            using (Stream s = assets.Open("Theme.xaml")) look = (ResourceDictionary)XamlReader.Load(s);
-            look[MonoKey] = Mono;
+            look = (ResourceDictionary)Read("Theme.xaml");
             Application.Current.Resources = look;
         }
 
         /// <summary>Loads a part of the screen from its file.</summary>
-        public View Load(string name) { return new View(assets, name); }
+        public View Load(string name) { return new View(name, (FrameworkElement)Read(name)); }
+
+        // In the files, "steel" stands for the parts in Steel. They are in whichever program this was built into.
+        object Read(string name)
+        {
+            var context = new ParserContext { XamlTypeMapper = new XamlTypeMapper(new string[0]) };
+            context.XamlTypeMapper.AddMappingProcessingInstruction("steel", typeof(Metal).Namespace, Assembly.GetExecutingAssembly().GetName().Name);
+            using (Stream s = assets.Open(name)) return XamlReader.Load(s, context);
+        }
 
         public Brush Paint(Tone tone) { return (Brush)look[tone.ToString()]; }
 
-        public static Tone ToneOf(Grade grade) { return grade == Grade.Good ? Tone.Good : grade == Grade.Fair ? Tone.Mid : grade == Grade.Bad ? Tone.Bad : Tone.Dim; }
-
-        public Brush Paint(Grade grade) { return Paint(ToneOf(grade)); }
-
         public T Find<T>(string name) where T : class { return (T)look[name]; }
-
-        /// <summary>A line of text that stands out.</summary>
-        public TextBlock Strong(string text, double size = 14) { return new TextBlock { Text = text, FontWeight = FontWeights.SemiBold, FontSize = size }; }
-
-        /// <summary>A smaller text that explains something.</summary>
-        public TextBlock Note(string text, Tone tone = Tone.Dim) { return new TextBlock { Text = text, Style = Find<Style>("Note"), Foreground = Paint(tone) }; }
     }
 
     /// <summary>A part of the screen that was loaded from a file.</summary>
@@ -56,10 +49,10 @@ namespace Skippr.Presentation
         readonly string name;
         public readonly FrameworkElement Root;
 
-        public View(IAssets assets, string name)
+        public View(string name, FrameworkElement root)
         {
             this.name = name;
-            using (Stream s = assets.Open(name)) Root = (FrameworkElement)XamlReader.Load(s);
+            Root = root;
         }
 
         /// <summary>The element with this name in the file.</summary>

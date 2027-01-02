@@ -82,12 +82,16 @@ namespace Skippr.Tests
     {
         public DateTime Now { get; set; }
         public FakeClock() { Now = new DateTime(2026, 12, 29, 20, 0, 0, DateTimeKind.Utc); }
+        /// <summary>If set, the next wait takes until this is done.</summary>
+        public TaskCompletionSource<bool> Slow;
         public void Pass(double seconds) { Now = Now.AddSeconds(seconds); }
 
         public Task Wait(TimeSpan time)
         {
             Now += time;
-            return Task.FromResult(0);
+            TaskCompletionSource<bool> slow = Slow;
+            Slow = null;
+            return slow == null ? Task.FromResult(true) : slow.Task;
         }
     }
 

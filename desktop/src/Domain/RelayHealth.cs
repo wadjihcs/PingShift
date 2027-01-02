@@ -32,8 +32,8 @@ namespace Skippr.Domain
         {
             misses = !running ? MostMisses : answering ? 0 : misses + 1;
             Listen(playing, received ?? heard, now);
-            if (Silent && taken) return "Your match got no answer through the relay";
-            return misses >= MostMisses ? "Your server stopped answering" : null;
+            if (Silent && taken) return "Your match got no answer through Skippr";
+            return misses >= MostMisses ? "The Skippr server stopped answering" : null;
         }
 
         // Outside a match silence is normal.

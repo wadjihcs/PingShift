@@ -6,6 +6,8 @@ namespace Skippr.UseCases
     public class Status
     {
         public RelayState State;
+        /// <summary>Whether the user has Skippr turned on. It stays so while the match changes its way.</summary>
+        public bool TurnedOn;
         public string Message;
         /// <summary>The relay's paths, or null while it is off.</summary>
         public PathStatus Paths;
@@ -17,6 +19,8 @@ namespace Skippr.UseCases
 
         /// <summary>The newest match, or null if none was seen.</summary>
         public MatchReadings Match;
+        /// <summary>For each of its readings whether it was made through Skippr, or null where that isn't known.</summary>
+        public bool?[] Carried;
         /// <summary>Whether that match runs right now.</summary>
         public bool Live;
         /// <summary>Whether League's log is on this PC.</summary>

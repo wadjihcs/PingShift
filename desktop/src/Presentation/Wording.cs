@@ -8,58 +8,82 @@ namespace Skippr.Presentation
     /// <summary>What the app says in each state. The window, the tray and the small window all take their words from here.</summary>
     public static class Wording
     {
-        const string NoServer = "No server yet", NoMatch = "No match running";
+        const string NormalRoute = "On your normal route", NoServer = "No server is built in. Install " + Product.Name + " again";
 
-        public static string Badge(Status s) { return s.Live ? "League of Legends, in a match" : NoMatch; }
-        public static string Match(Status s) { return s.Live ? "Match running" : NoMatch; }
+        /// <summary>The state in a few words.</summary>
+        public static string Title(Status s)
+        {
+            return s.State == RelayState.NoReply ? Product.Name + " has a problem" : s.TurnedOn ? Product.Name + " is on"
+                : s.State == RelayState.Starting ? "Connecting" : s.State == RelayState.Stopping ? "Turning off" : Product.Name + " is off";
+        }
 
-        public static string State(Status s)
+        /// <summary>What there is to say about the state. It is at most two lines under the dial.</summary>
+        public static string Line(Status s) { return Plain(s.Message ?? Usual(s)); }
+
+        static string Usual(Status s)
         {
             switch (s.State)
             {
-                case RelayState.Starting: return "Connecting";
-                case RelayState.Stopping: return "Disconnecting";
-                case RelayState.Standby: return s.Live ? "Normal route" : "Ready";
-                case RelayState.On: return "Connected";
-                case RelayState.NoReply: return "Server not answering";
-                default: return s.Blocked ? s.Other + " is on" : s.Ready ? "Connect" : NoServer;
+                case RelayState.Starting: return s.TurnedOn ? "Changing your route" : "Finding the fastest routes";
+                case RelayState.Stopping: return "Your normal route comes back";
+                case RelayState.Standby: return s.Live ? NormalRoute : "Ready for your next match";
+                case RelayState.On: return s.Paths != null && s.Paths.Detoured ? "Your game goes through Google now, because that is faster" : "Your game uses the two fastest routes";
+                default: return s.Access.KeyError ?? (!s.Ready ? NoServer : s.Blocked ? s.Other + " is on. Close it to use " + Product.Name : "Turn it on for a lower ping in League");
             }
         }
 
-        public static string Why(Status s)
-        {
-            return s.Message ?? (s.State == RelayState.On ? "Your game uses the fastest routes."
-                : s.State == RelayState.Standby ? "Your next match gets the faster way, relay or normal."
-                : s.Blocked ? (s.Ready ? "Turn it off to use your own relay." : "It carries your game right now.")
-                : s.Ready ? "Every match then gets the faster way, relay or normal." : "The button works once a server is added.");
-        }
+        // One sentence alone is a label, and labels have no full stop.
+        static string Plain(string text) { return text.Contains(". ") ? text.TrimEnd('.') + "." : text.TrimEnd('.'); }
 
-        /// <summary>What the power button does. "missing" is what it says without a server.</summary>
-        public static string Switch(Status s, string missing = NoServer) { return s.State.IsTurnedOn() ? "Turn off relay" : s.Ready ? "Turn on relay" : missing; }
+        /// <summary>The word on the dial.</summary>
+        public static string Button(Status s) { return s.TurnedOn || s.State == RelayState.Stopping ? "Turn off" : s.State == RelayState.Starting ? "Cancel" : "Turn on"; }
 
-        public static string Route(Status s) { return s.State.Carries() ? "Your relay" : s.Blocked ? s.Other : "Normal"; }
+        /// <summary>The same for a menu or a screen reader.</summary>
+        public static string Action(Status s) { return Button(s) + (Button(s) == "Cancel" ? " connecting" : " " + Product.Name); }
 
-        public static string RouteNote(Status s)
-        {
-            if (s.State == RelayState.NoReply) return "No route answers";
-            if (s.State != RelayState.On) return s.Blocked ? "Its server's place on the map is a guess" : "Your provider picks the route";
-            string[] times = s.Paths == null ? new string[0] : s.Paths.Answers.Select(x => x.ToString("0")).ToArray();
-            return times.Length == 0 ? "Measuring the routes" : "Routes at " + string.Join(" and ", times) + " ms" + (s.Paths.Detoured ? ", through Google" : "");
-        }
+        /// <summary>Whether pressing the button does something.</summary>
+        public static bool CanPress(Status s) { return s.Ready && s.State != RelayState.Stopping && !(s.TurnedOn && s.State == RelayState.Starting); }
 
-        /// <summary>The way the game takes, in one sentence.</summary>
+        /// <summary>The way the game takes.</summary>
         public static string Way(Status s)
         {
-            return s.State == RelayState.On ? "The relay is on" : s.State == RelayState.NoReply ? "Your server isn't answering" : s.Other != null ? "Through " + s.Other : "On your normal route";
+            return s.State == RelayState.On ? "With " + Product.Name : s.State == RelayState.NoReply ? "The Skippr server doesn't answer" : s.Other != null ? "Through " + s.Other : NormalRoute;
         }
 
-        public static string Ping(Status s) { return s.Match.Last.Ping.ToString("0") + " ms"; }
+        public static string PingTitle(Status s) { return s.Match == null ? "Your ping" : s.Live ? "Your ping right now" : "Your last match"; }
 
-        /// <summary>The time these readings cover.</summary>
+        /// <summary>The ping the window shows, or null if League never measured one. After a match it is the average of its end.</summary>
+        public static double? Ping(Status s) { return s.Match == null ? (double?)null : s.Live ? s.Match.Last.Ping : s.Match.Average(s.Match.Samples.Count); }
+
+        /// <summary>What there is to say about that ping.</summary>
+        public static string PingNote(Status s)
+        {
+            if (s.Match == null) return s.HasLog ? "It shows during a match" : "League wasn't found on this PC";
+            if (!s.Live) return s.Carried.All(c => c == true) ? "With " + Product.Name : s.Carried.All(c => c == false) ? NormalRoute : "Average of its end";
+            if (s.State != RelayState.On || s.Normal == 0) return Way(s);
+            double won = Math.Round(s.Normal) - Math.Round(s.Match.Last.Ping);
+            return won == 0 ? "As fast as normal" : Ms(Math.Abs(won)) + (won > 0 ? " faster" : " slower than normal");
+        }
+
+        /// <summary>The time that the readings cover.</summary>
         public static string Span(Status s)
         {
-            int minutes = Math.Max(1, (int)Math.Round(s.Match.Samples.Count / 6.0));
-            return !s.Live ? "last match" : minutes == 1 ? "last minute" : "last " + minutes + " min";
+            int minutes = s.Match == null ? 5 : Math.Max(1, (int)Math.Round(s.Match.Samples.Count / 6.0));
+            return s.Match != null && !s.Live ? "Last match" : minutes == 1 ? "Last minute" : "Last " + minutes + " minutes";
         }
+
+        /// <summary>From the lowest ping to the highest.</summary>
+        public static string Range(MatchReadings m)
+        {
+            double low = Math.Round(m.Samples.Min(x => x.Ping)), high = Math.Round(m.Samples.Max(x => x.Ping));
+            return low == high ? Ms(low) : low + " to " + Ms(high);
+        }
+
+        public static string Jitter(MatchReadings m) { return Ms(m.Samples.Average(x => x.Jitter)); }
+
+        /// <summary>A small share gets more digits, because there 0.03 % and 0.1 % are far apart.</summary>
+        public static string Lost(MatchReadings m) { return (m.LossPercent < 0.005 ? "0" : m.LossPercent.ToString(m.LossPercent < 0.1 ? "0.00" : m.LossPercent < 10 ? "0.#" : "0", System.Globalization.CultureInfo.InvariantCulture)) + " %"; }
+
+        public static string Ms(double time) { return time.ToString("0") + " ms"; }
     }
 }

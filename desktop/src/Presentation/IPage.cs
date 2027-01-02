@@ -8,12 +8,21 @@ namespace Skippr.Presentation
     {
         /// <summary>Its name in the menu.</summary>
         string Title { get; }
-        /// <summary>The name of its icon in Theme.xaml.</summary>
-        string Icon { get; }
+        /// <summary>742 wide and 526 high, which is the size of the window's screen.</summary>
         FrameworkElement View { get; }
         void Draw(Status status);
     }
 
-    /// <summary>A page that can be searched with the box in the top bar.</summary>
-    public interface ISearchable { void Search(string text); }
+    /// <summary>A page whose content comes in one piece after the other when it is opened.</summary>
+    public interface IArrives
+    {
+        /// <summary>forward: whether the page is further right in the menu than the one before it.</summary>
+        void Arrive(bool forward);
+    }
+
+    /// <summary>Something that moves all the time. It stands still while nobody looks, because the PC then belongs to the game.</summary>
+    public interface IMoves
+    {
+        bool Moving { set; }
+    }
 }

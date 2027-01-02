@@ -24,12 +24,15 @@ namespace Skippr.UseCases
         readonly SpeedCheck speed = new SpeedCheck();
         readonly LookBack look = new LookBack();
         bool asking;            // a question to the user is open
+        bool cancelled;         // the button was pressed again before it was on
 
         public RelayState State { get; private set; }
         /// <summary>What there is to say about the state, or null if there is nothing special.</summary>
         public string Message { get; private set; }
         /// <summary>Another program that carries League's traffic, or null.</summary>
         public string Other { get; private set; }
+        /// <summary>Whether the user has it turned on. That doesn't change while the match changes its way, but State does.</summary>
+        public bool TurnedOn { get; private set; }
         public event Action Changed = delegate { };
 
         public RelaySwitch(RelayConnection connection, NormalRoute normal, ILeague league, IOtherTunnels others, IPrompt prompt, INotifier notifier, IClock clock)
@@ -53,6 +56,15 @@ namespace Skippr.UseCases
         {
             if (State.IsTurnedOn()) await TurnOff(true);
             else if (State == RelayState.Off && Ready) await TurnOn(false);
+            else if (State == RelayState.Starting && !TurnedOn) Cancel();
+        }
+
+        // Without the relay, what TurnOn waits for ends by itself.
+        void Cancel()
+        {
+            cancelled = true;
+            Set(RelayState.Stopping, null);
+            connection.Relay.Stop();
         }
 
         /// <summary>
@@ -69,9 +81,11 @@ namespace Skippr.UseCases
             await LookForOthers();
             if (Other != null || State != RelayState.Off) { Changed(); return; }
             State = RelayState.Starting;
+            cancelled = false;
             look.Reset();
             string problem = await connection.Prepare();
-            if (problem != null) await GiveUp(problem);
+            if (cancelled) await GiveUp(null);
+            else if (problem != null) await GiveUp(problem);
             else if (carrying) await Carry(normal.Average);
             else Set(RelayState.Standby, null);
         }
@@ -101,9 +115,10 @@ namespace Skippr.UseCases
         {
             if (ask && State.Carries() && !Allowed()) return false;
             RelayState before = State;
+            TurnedOn = false;
             Set(RelayState.Stopping, null);
             bool off = await connection.Close();
-            if (off) Set(RelayState.Off, null); else Set(before, "It's still on, because Windows didn't switch it off.");
+            if (off) Set(RelayState.Off, null); else Set(before, "It's still on, because Windows didn't turn it off.");
             return off;
         }
 
@@ -114,7 +129,7 @@ namespace Skippr.UseCases
         {
             if (!league.InMatch) return true;
             asking = true;
-            try { return prompt.Ask("You're in a match. Turning the relay off can disconnect you for a moment. Turn it off now?"); }
+            try { return prompt.Ask("You're in a match. Turning Skippr off can disconnect you for a moment. Turn it off now?"); }
             finally { asking = false; }
         }
 
@@ -154,11 +169,11 @@ namespace Skippr.UseCases
                 beaten = readings.Last.Ping;
             }
             if (worth && match != null) { await ChangeOver(beaten.Value); return; }
-            Set(RelayState.Standby, path == null ? "Your server doesn't answer, so your game keeps its normal route."
+            Set(RelayState.Standby, path == null ? "The Skippr server doesn't answer, so your game keeps its normal route."
                 : beaten == null ? "Measuring your normal route for a minute." : speed.Compare(path.Value, beaten.Value));
         }
 
-        async Task ChangeOver(double beaten) { if (!await Carry(beaten)) notifier.Tell("The relay didn't start", Message); }
+        async Task ChangeOver(double beaten) { if (!await Carry(beaten)) notifier.Tell("Skippr didn't take over", Message); }
 
         /// <summary>Lets the match take its normal route for a moment, to see whether that has recovered.</summary>
         async Task BeginLook(MatchReadings readings)
@@ -186,7 +201,7 @@ namespace Skippr.UseCases
         {
             Set(RelayState.Stopping, null);
             if (await connection.Close()) Set(RelayState.Standby, why);
-            else Set(RelayState.NoReply, "Windows didn't switch the relay off. Press the button to try again.");
+            else Set(RelayState.NoReply, "Windows didn't turn Skippr off. Press the button to try again.");
         }
 
         /// <summary>
@@ -206,17 +221,18 @@ namespace Skippr.UseCases
             if (problem == null) return;
             if (await TurnOff(false))
             {
-                Set(RelayState.Off, problem + ", so the relay was switched off" + NormalAgain);
-                notifier.Tell("The relay was switched off", problem + NormalAgain);
+                Set(RelayState.Off, problem + ", so Skippr was turned off" + NormalAgain);
+                notifier.Tell("Skippr was turned off", problem + NormalAgain);
             }
             // Windows refused. Trying again every few seconds would put a permission prompt over the game each time.
-            else Set(RelayState.NoReply, problem + ", but Windows didn't switch the relay off. Press the button to try again.");
+            else Set(RelayState.NoReply, problem + ". Press the button to turn it off.");
         }
 
         void Set(RelayState state, string message)
         {
             if (state == State && message == Message) return;
             State = state;
+            if (!state.IsWaiting()) TurnedOn = state.IsTurnedOn();
             Message = message;
             Changed();
         }

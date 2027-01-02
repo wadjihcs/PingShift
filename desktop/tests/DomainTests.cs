@@ -91,8 +91,8 @@ namespace Skippr.Tests.Fast
             var health = new RelayHealth();
             health.Start(0, now);
             Func<bool, string> look = answering => health.Look(true, answering, 0, false, false, now);
-            Expect.SameList(new string[] { null, null, null, null, null, "Your server stopped answering" }, new[] { false, false, true, false, false, false }.Select(look));
-            Expect.Same("Your server stopped answering", health.Look(false, false, null, false, false, now), "a relay that is gone");
+            Expect.SameList(new string[] { null, null, null, null, null, "The Skippr server stopped answering" }, new[] { false, false, true, false, false, false }.Select(look));
+            Expect.Same("The Skippr server stopped answering", health.Look(false, false, null, false, false, now), "a relay that is gone");
         }
     }
 }

@@ -49,15 +49,15 @@ namespace Skippr.UseCases
         /// </summary>
         public async Task<string> Prepare()
         {
-            Progress("Checking your server.");
-            if (!Measure()) return "pathrelay.exe is missing. It belongs in the same folder as " + Product.Name + ".";
+            Progress("Finding the fastest routes.");
+            if (!Measure()) return "A part of " + Product.Name + " is missing. Install it again.";
             if (!await Until(() => relay.Answering || !relay.Running, 8) || !relay.Answering)
-                return relay.Error ?? "The server didn't answer. Your game keeps its normal route.";
+                return relay.Error ?? "The Skippr server didn't answer. Your game keeps its normal route.";
             if (tunnel.Installed && !broken) return null;
             Progress("First time only: say yes to Windows.");
             Installation result = await tunnel.Install();
             if (result == Installation.Refused) return "Windows wasn't allowed to do it, so nothing changed.";
-            if (result == Installation.Failed) return "Windows couldn't set up the relay. Restart your PC and try again.";
+            if (result == Installation.Failed) return "Windows couldn't set up Skippr. Restart your PC and try again.";
             broken = false;
             return null;
         }
@@ -65,10 +65,10 @@ namespace Skippr.UseCases
         /// <summary>Gives the game to a relay that is running. Returns what went wrong, or null. After a problem it has to be closed.</summary>
         public async Task<string> Carry()
         {
-            Progress("Changing to the relay.");
+            Progress("Changing over to Skippr.");
             broken = !await tunnel.On(relay.Id, Taken);
-            if (broken) return "Windows couldn't start the relay. Try again.";
-            return await Until(() => relay.Answering && relay.Status.Open > 0, 8) ? null : relay.Error ?? "The relay couldn't listen for your game, so it was switched off again.";
+            if (broken) return "Windows couldn't change your route. Try again.";
+            return await Until(() => relay.Answering && relay.Status.Open > 0, 8) ? null : relay.Error ?? "Skippr couldn't take over your game, so it was turned off again.";
         }
 
         /// <summary>Gives the game back to its normal route, while the relay goes on measuring. Returns false if that didn't work.</summary>

@@ -23,8 +23,8 @@ namespace Skippr.UseCases
         {
             bool open = league.IsOpen;
             if (open && !wasOpen && preferences.Notify && !league.InMatch)
-                notifier.Tell("League of Legends is open", other != null ? "Your game goes through " + other + "." : state.IsTurnedOn() ? "The relay is on."
-                    : ready ? "Turn the relay on before champion select." : Product.Name + " shows your ping once a match starts.");
+                notifier.Tell("League of Legends is open", other != null ? "Your game goes through " + other + "." : state.IsTurnedOn() ? Product.Name + " is on."
+                    : ready ? "Turn Skippr on before champion select." : Product.Name + " shows your ping once a match starts.");
             wasOpen = open;
         }
     }

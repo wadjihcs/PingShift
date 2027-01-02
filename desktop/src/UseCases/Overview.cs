@@ -18,6 +18,7 @@ namespace Skippr.UseCases
         readonly NormalRoute normal;
         readonly Announcer announcer;
         readonly IClock clock;
+        readonly Ways ways = new Ways();
         MatchReadings match;
         bool busy;
         int looks;
@@ -48,6 +49,7 @@ namespace Skippr.UseCases
                 string server = playing ? await Task.Run(() => log.MatchServer()) : null;
                 if (server != null) servers.Learn(server);
                 normal.Look(match, !relaySwitch.State.Carries() && !relaySwitch.State.IsWaiting() && relaySwitch.Other == null, clock.Now);
+                if (match != null && match.IsLive(clock.Now)) ways.Look(match, relaySwitch.State.Carries());
                 announcer.Look(relaySwitch.State, relaySwitch.Other, connection.Access.Ready);
                 await relaySwitch.Watch(playing, server, match != null && match.IsLive(clock.Now) ? match : null);
                 return true;
@@ -61,8 +63,9 @@ namespace Skippr.UseCases
             {
                 return new Status
                 {
-                    State = relaySwitch.State, Message = relaySwitch.Message, Other = relaySwitch.Other, Paths = connection.Relay.Status, Access = connection.Access, Installed = connection.Installed,
-                    Match = match, Live = match != null && match.IsLive(clock.Now), HasLog = log.Exists, Normal = normal.Average
+                    State = relaySwitch.State, TurnedOn = relaySwitch.TurnedOn, Message = relaySwitch.Message, Other = relaySwitch.Other, Paths = connection.Relay.Status, Access = connection.Access, Installed = connection.Installed,
+                    Match = match, Live = match != null && match.IsLive(clock.Now), HasLog = log.Exists, Normal = normal.Average,
+                    Carried = match == null ? null : ways.Of(match)
                 };
             }
         }

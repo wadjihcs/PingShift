@@ -32,7 +32,7 @@ namespace Skippr.Domain
         /// <summary>Says how the two ways compare.</summary>
         public string Compare(double path, double normal)
         {
-            string both = normal.ToString("0") + " ms, and the relay would take " + Expected(path).ToString("0") + ".";
+            string both = normal.ToString("0") + " ms, and Skippr would take " + Expected(path).ToString("0") + ".";
             return Math.Abs(Expected(path) - normal) < Gain ? "Both ways are about as fast: normal takes " + both : "Your normal route takes " + both;
         }
 
@@ -67,7 +67,7 @@ namespace Skippr.Domain
             double slowest = Math.Max(path == null ? 0 : Expected(path.Value), ping ?? 0);
             if (slowest <= (Normal > 0 ? Normal + Slower : Unplayable)) since = now;
             if (now - since < Patience) return null;
-            return "Your ping through the relay was " + slowest.ToString("0") + " ms" + (Normal > 0 ? ", normally " + Normal.ToString("0") : "");
+            return "Your ping through Skippr was " + slowest.ToString("0") + " ms" + (Normal > 0 ? ", normally " + Normal.ToString("0") : "");
         }
     }
 }

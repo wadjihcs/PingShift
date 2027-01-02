@@ -24,7 +24,7 @@ namespace Skippr.UseCases
     public class Diagnosis
     {
         const int Pings = 10, Connections = 16, FastRoute = 70;
-        const string Good = "Good", NoAnswer = "It doesn't answer pings", AllLost = "100%";
+        const string Good = "Good", NoAnswer = "It doesn't answer pings", AllLost = "100 %";
         readonly INetworkProbe probe;
         readonly RelaySwitch relaySwitch;
         readonly RelayConnection connection;
@@ -36,7 +36,7 @@ namespace Skippr.UseCases
             this.probe = probe;
             this.relaySwitch = relaySwitch;
             this.connection = connection;
-            Steps = new[] { new DiagnosisStep("Your router", Router), new DiagnosisStep("Your provider", Provider), new DiagnosisStep("Links abroad", Abroad), new DiagnosisStep("Your relay", Relay) };
+            Steps = new[] { new DiagnosisStep("Your router", Router), new DiagnosisStep("Your provider", Provider), new DiagnosisStep("Links abroad", Abroad), new DiagnosisStep("Skippr server", Relay) };
         }
 
         /// <summary>The router: slow or lossy here means Wi-Fi or the router itself.</summary>
@@ -50,7 +50,7 @@ namespace Skippr.UseCases
         async Task<Finding> Provider()
         {
             string provider = await probe.Provider();
-            return provider == null ? new Finding(Grade.Fair, NoAnswer) : await Near(provider, 30, "The line to your provider is slow");
+            return provider == null ? new Finding(Grade.Fair, NoAnswer) : await Near(provider, 30, "Your provider is slow");
         }
 
         async Task<Finding> Near(string address, double limit, string slow)
@@ -72,7 +72,7 @@ namespace Skippr.UseCases
             List<double> answers = times.Where(t => t != null).Select(t => t.Value).ToList();
             if (answers.Count == 0) return new Finding(Grade.Bad, "Nothing abroad answers", loss: AllLost);
             int fast = answers.Count(t => t < FastRoute);
-            return new Finding(fast >= 12 ? Grade.Good : fast >= 4 ? Grade.Fair : Grade.Bad, fast + " of " + Connections + " routes are fast" + (fast < 12 ? ". Your provider is crowded" : ""),
+            return new Finding(fast >= 12 ? Grade.Good : fast >= 4 ? Grade.Fair : Grade.Bad, fast >= 12 ? Good : "Only " + fast + " of " + Connections + " are fast",
                 answers.Min().ToString("0") + " to " + Ms(answers.Max()), Percent(Lost(answers.Count, Connections)));
         }
 
@@ -81,8 +81,8 @@ namespace Skippr.UseCases
         {
             PathStatus status = connection.Relay.Status;
             double[] answers = status == null ? new double[0] : status.Answers;
-            Finding found = !relaySwitch.State.IsTurnedOn() ? new Finding(Grade.None, connection.Access.Ready ? "The relay is off" : "No server yet")
-                : status == null ? new Finding(Grade.None, "It starts with your next match")
+            Finding found = !relaySwitch.TurnedOn ? new Finding(Grade.None, connection.Access.Ready ? "Turn Skippr on to test it" : "No server yet")
+                : status == null ? new Finding(Grade.None, "It is tested during a match")
                 : answers.Length == 0 ? new Finding(Grade.Bad, "It doesn't answer", loss: AllLost)
                 : Grades.Ping(answers.Min()) == Grade.Good ? new Finding(Grade.Good, Good, Ms(answers.Min())) : new Finding(Grade.Fair, "Slow", Ms(answers.Min()));
             return Task.FromResult(found);
@@ -90,6 +90,6 @@ namespace Skippr.UseCases
 
         static double Lost(int answers, int sent) { return 100.0 * (sent - answers) / sent; }
         static string Ms(double time) { return time.ToString("0") + " ms"; }
-        static string Percent(double share) { return share.ToString("0") + "%"; }
+        static string Percent(double share) { return share.ToString("0") + " %"; }
     }
 }
