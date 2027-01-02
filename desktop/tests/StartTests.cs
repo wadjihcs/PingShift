@@ -8,8 +8,8 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using Skippr.Infrastructure.Service;
-using Skippr.Presentation.Shell;
 using Skippr.Tests.Window;
+using DesktopApp = Skippr.Presentation.Shell.DesktopApp;
 
 namespace Skippr.Tests.Start
 {
@@ -30,11 +30,11 @@ namespace Skippr.Tests.Start
             w.WindowStartupLocation = WindowStartupLocation.Manual;
             w.Left = -9000;
             w.ShowActivated = w.ShowInTaskbar = false;
-            string badge = null, saved = null;
+            string power = null, saved = null;
             bool stayed = false, late = false;
             var steps = new Queue<Action>(new Action[]
             {
-                () => badge = ((TextBlock)w.FindName("Badge")).Text,
+                () => power = string.Join(" ", Screen.All<Button>(w).Select(AutomationProperties.GetName).Where(n => n.EndsWith(" Skippr"))),
                 w.Close,
                 () =>
                 {
@@ -59,7 +59,7 @@ namespace Skippr.Tests.Start
             };
             windows.Run();
             app.Leave();
-            Expect.True(badge == "No match running" || badge == "League of Legends, in a match", "the top bar says something: " + badge);
+            Expect.Same("Turn on Skippr", power, "what the dial offers");
             Expect.True(stayed, "closing the window leaves the app in the tray");
             Expect.Same("tray=no", saved, "the saved setting");
             Expect.True(!late, "then closing it quits");
